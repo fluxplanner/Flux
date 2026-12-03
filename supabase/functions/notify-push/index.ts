@@ -1,23 +1,32 @@
 /**
- * notify-push — C7: due-soon Web Push reminders (flag enable_web_push).
+ * notify-push — the daily due-soon reminder, on every channel a student set up:
+ * phone/browser notifications (flag enable_web_push) and the Telegram and
+ * Discord bots (flag enable_chat_bots).
  *
- * Runs on a schedule (hourly pg_cron → pg_net POST) with the service role.
- * For every user with a push subscription it reads the planner blob and
- * sends AT MOST ONE calm reminder per run when tasks are due within 24h.
+ * Runs hourly (pg_cron → pg_net POST with x-cron-secret; see migration
+ * 20261203120000_student_reminders.sql). Each student gets AT MOST ONE
+ * reminder a day per channel, from REMIND_AT (default 15:00, after school)
+ * onward, and only when something is due today or tomorrow. Each channel
+ * remembers the day it last reminded (last_reminded_on), so later runs that
+ * day skip it.
  *
  * Server-side guardrails (a stale client can never cause a 2am buzz):
- *   - flag registry kill switch (same pattern as family-digest)
- *   - settings.notifyDueSoon must be true (existing Alerts setting)
- *   - quiet hours: settings.quiet + dndStart/dndEnd (school hours) are
- *     honored in PUSH_TZ (defaults to America/Detroit for the pilot
- *     district; override with the PUSH_TZ env var)
- *   - overnight suppression: nothing sends between 21:00 and 07:00
- *   - dead endpoints (404/410) are pruned
+ *   - flag registry kill switches (global default or the student's school)
+ *   - settings.notifyDueSoon must not be false (existing Alerts setting)
+ *   - quiet hours: settings.quiet + dndStart/dndEnd are honored; a student
+ *     inside them is tried again next hour
+ *   - overnight suppression: nothing sends from 21:00 to REMIND_AT
+ *   - all times in PUSH_TZ (default America/Detroit, the pilot district)
+ *   - dead push endpoints (404/410) and blocked Telegram chats are removed
  *
- * Env: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:).
+ * Env: CRON_SECRET, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT,
+ * TELEGRAM_BOT_TOKEN, DISCORD_BOT_TOKEN, optional PUSH_TZ, REMIND_AT.
  */
+// deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { flagOnAnywhere, flagOnFor, sendDiscordDM, sendTelegram } from "../_shared/chat-send.ts";
+import { dueSoonFor, formatTaskList, localDate, localHM, pushPayload } from "../_shared/reminders.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -26,109 +35,99 @@ const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:support@fluxplanner.app";
 const PUSH_TZ = Deno.env.get("PUSH_TZ") ?? "America/Detroit";
+const REMIND_AT = /^\d{2}:\d{2}$/.test(Deno.env.get("REMIND_AT") ?? "") ? Deno.env.get("REMIND_AT")! : "15:00";
 
-function localHM(tz: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+function reply(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 }
-function inWindow(hm: string, start: string, end: string): boolean {
-  if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) return false;
-  return start <= end ? hm >= start && hm <= end : hm >= start || hm <= end;
-}
-function iso(d: Date) { return d.toISOString().slice(0, 10); }
 
 Deno.serve(async (req) => {
   const secret = req.headers.get("x-cron-secret") ?? "";
   const auth = req.headers.get("authorization") ?? "";
   if (!(CRON_SECRET && secret === CRON_SECRET) && auth !== `Bearer ${SERVICE_ROLE}`) {
-    return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 });
+    return reply({ error: "unauthorized" }, 401);
   }
-  if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
-    return new Response(JSON.stringify({ ok: true, skipped: "no_vapid_keys" }), {
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
+
+  const nowHM = localHM(PUSH_TZ);
+  if (nowHM < REMIND_AT || nowHM >= "21:00") return reply({ ok: true, skipped: "not_reminder_time" });
 
   const sb = createClient(SUPABASE_URL, SERVICE_ROLE);
+  const pushOn = !!(VAPID_PUBLIC && VAPID_PRIVATE) && await flagOnAnywhere(sb, "enable_web_push");
+  const chatOn = await flagOnAnywhere(sb, "enable_chat_bots");
+  if (!pushOn && !chatOn) return reply({ ok: true, skipped: "flag_off" });
+  if (pushOn) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
 
-  // Kill switch: flag registry (global default or any school override).
-  const { data: flag } = await sb.from("flux_feature_flags")
-    .select("default_enabled").eq("key", "enable_web_push").maybeSingle();
-  if (!flag?.default_enabled) {
-    const { count } = await sb.from("flux_school_feature_flags")
-      .select("id", { count: "exact", head: true })
-      .eq("flag_key", "enable_web_push").eq("enabled", true);
-    if (!(count ?? 0)) {
-      return new Response(JSON.stringify({ ok: true, skipped: "flag_off" }), {
-        headers: { "Content-Type": "application/json" },
-      });
-    }
+  const today = localDate(PUSH_TZ);
+  const notToday = `last_reminded_on.is.null,last_reminded_on.lt.${today}`;
+
+  // Everyone with a channel that hasn't reminded them yet today.
+  const byUser = new Map<string, { subs: any[]; links: any[] }>();
+  const slot = (id: string) => {
+    if (!byUser.has(id)) byUser.set(id, { subs: [], links: [] });
+    return byUser.get(id)!;
+  };
+  if (pushOn) {
+    const { data, error } = await sb.from("push_subscriptions")
+      .select("id, user_id, endpoint, p256dh, auth").or(notToday);
+    if (error) return reply({ error: error.message }, 500);
+    (data ?? []).forEach((s) => slot(s.user_id).subs.push(s));
+  }
+  if (chatOn) {
+    const { data, error } = await sb.from("flux_chat_links")
+      .select("id, user_id, platform, external_id").or(notToday);
+    if (error) return reply({ error: error.message }, 500);
+    (data ?? []).forEach((l) => slot(l.user_id).links.push(l));
   }
 
-  // Overnight suppression regardless of per-user settings.
-  const nowHM = localHM(PUSH_TZ);
-  if (nowHM >= "21:00" || nowHM < "07:00") {
-    return new Response(JSON.stringify({ ok: true, skipped: "overnight" }), {
-      headers: { "Content-Type": "application/json" },
-    });
-  }
+  const counts = { push: 0, telegram: 0, discord: 0, pruned: 0 };
 
-  const { data: subs, error } = await sb.from("push_subscriptions")
-    .select("id, user_id, endpoint, p256dh, auth");
-  if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
-
-  const byUser = new Map<string, any[]>();
-  (subs ?? []).forEach((s) => {
-    const list = byUser.get(s.user_id) ?? [];
-    list.push(s);
-    byUser.set(s.user_id, list);
-  });
-
-  const today = iso(new Date());
-  const tomorrow = iso(new Date(Date.now() + 864e5));
-  let sent = 0, pruned = 0;
-
-  for (const [userId, userSubs] of byUser) {
+  for (const [userId, { subs, links }] of byUser) {
     try {
-      const { data: ud } = await sb.from("user_data").select("data").eq("user_id", userId).maybeSingle();
-      const blob: any = ud?.data ?? {};
-      const settings = blob.flux_settings ?? blob.settings ?? {};
-      if (settings.notifyDueSoon === false) continue;
-      // Quiet hours (school DND window) — server-enforced.
-      if (settings.quiet && inWindow(nowHM, String(settings.dndStart || ""), String(settings.dndEnd || ""))) continue;
+      const { data: ud } = await sb.from("user_data").select("data").eq("id", userId).maybeSingle();
+      const due = dueSoonFor(ud?.data ?? {}, today, nowHM);
+      if (!due.length) continue;
 
-      const tasks = (Array.isArray(blob.tasks) ? blob.tasks : []) as any[];
-      const dueSoon = tasks.filter((t) => t && !t.done && (t.date === today || t.date === tomorrow));
-      if (!dueSoon.length) continue;
-
-      const first = dueSoon[0];
-      const more = dueSoon.length - 1;
-      const payload = JSON.stringify({
-        title: dueSoon.length === 1 ? "Due soon" : `${dueSoon.length} tasks due soon`,
-        body: more > 0 ? `${first.name} and ${more} more by tomorrow.` : `${first.name} — due ${first.date === today ? "today" : "tomorrow"}.`,
-        tag: "flux-due-soon",
-      });
-
-      for (const s of userSubs) {
-        try {
-          await webpush.sendNotification(
-            { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-            payload,
-          );
-          sent++;
-          await sb.from("push_subscriptions").update({ last_ok_at: new Date().toISOString() }).eq("id", s.id);
-        } catch (err: any) {
-          const code = err?.statusCode ?? 0;
-          if (code === 404 || code === 410) {
-            await sb.from("push_subscriptions").delete().eq("id", s.id);
-            pruned++;
+      if (subs.length && await flagOnFor(sb, "enable_web_push", userId)) {
+        const payload = JSON.stringify(pushPayload(due, today));
+        for (const s of subs) {
+          try {
+            await webpush.sendNotification(
+              { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+              payload,
+            );
+            counts.push++;
+            await sb.from("push_subscriptions")
+              .update({ last_ok_at: new Date().toISOString(), last_reminded_on: today }).eq("id", s.id);
+          } catch (err: any) {
+            const code = err?.statusCode ?? 0;
+            if (code === 404 || code === 410) {
+              await sb.from("push_subscriptions").delete().eq("id", s.id);
+              counts.pruned++;
+            }
           }
         }
       }
-    } catch (_) { /* one user never blocks the batch */ }
+
+      if (links.length && await flagOnFor(sb, "enable_chat_bots", userId)) {
+        const text = formatTaskList(due, today, "📚 Flux reminder — due soon:") +
+          "\n\nSend /due to see the whole week.";
+        for (const l of links) {
+          const r = l.platform === "telegram"
+            ? await sendTelegram(l.external_id, text)
+            : await sendDiscordDM(l.external_id, text.replace("Send /due", "Use /due"));
+          if (r === "sent") {
+            counts[l.platform as "telegram" | "discord"]++;
+            await sb.from("flux_chat_links").update({ last_reminded_on: today }).eq("id", l.id);
+          } else if (r === "gone") {
+            await sb.from("flux_chat_links").delete().eq("id", l.id);
+            counts.pruned++;
+          }
+        }
+      }
+    } catch (e) {
+      console.error("notify-push: user failed", e); // one user never blocks the batch
+    }
   }
 
-  return new Response(JSON.stringify({ ok: true, sent, pruned }), {
-    headers: { "Content-Type": "application/json" },
-  });
+  return reply({ ok: true, ...counts });
 });

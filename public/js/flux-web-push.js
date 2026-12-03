@@ -114,6 +114,8 @@
   }
 
   async function injectCard() {
+    // Settings → Reminders (flux-reminders.js) now carries this switch.
+    if (window.FluxReminders) { document.getElementById('fluxWebPushCard')?.remove(); return; }
     if (!enabled()) { document.getElementById('fluxWebPushCard')?.remove(); return; }
     const panel = document.getElementById('settings');
     if (!panel || document.getElementById('fluxWebPushCard')) return;
