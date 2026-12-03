@@ -15,6 +15,7 @@ const src = (n) => readFileSync(new URL(`${n}/index.ts`, dir), 'utf8');
 
 /* Called by cron or a webhook with a secret, never by a signed-in browser. */
 const SECRET_GATED = {
+  'chat-bot': /equalSecret\(req\.headers\.get\("x-telegram-bot-api-secret-token"\)[\s\S]*discordSignatureOk\(req, body\)/,
   'compute-benchmarks': /Bearer \$\{serviceKey\}/,
   'daily-briefing': /CRON_SECRET|x-cron/,
   'family-digest': /CRON_SECRET|x-cron/,

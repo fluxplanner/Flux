@@ -2448,6 +2448,9 @@
              so a rename would quietly lose six features' settings. -->
         <button type="button" class="stab" role="tab" aria-selected="false" id="stab-appearance" aria-controls="spane-appearance" onclick="switchStab('appearance',this)">Layout</button>
         <button type="button" class="stab" role="tab" aria-selected="false" id="stab-account" aria-controls="spane-account" onclick="switchStab('account',this)">Account</button>
+        <!-- Shown by flux-reminders.js only while a reminder feature
+             (push, calendar feed or the chat bots) is switched on. -->
+        <button type="button" class="stab" role="tab" aria-selected="false" id="stab-reminders" aria-controls="spane-reminders" onclick="switchStab('reminders',this)" hidden>Reminders</button>
         <!-- `data` id kept for the same reason as `appearance`:
              flux-email-task-inbox and flux-automation-hooks both call
              switchStab('data') to reveal their own injected card. -->
@@ -2679,6 +2682,9 @@
             <button type="button" onclick="openQuestionnaireRedo()" class="btn-sec" style="padding:6px 12px;font-size:.78rem;white-space:nowrap">Redo questionnaire</button>
           </div>
         </div>
+      </div>
+      <div class="spane" id="spane-reminders" role="tabpanel" aria-labelledby="stab-reminders">
+        <div class="card" id="fluxRemindersMount"></div>
       </div>
       <div class="spane" id="spane-data" role="tabpanel" aria-labelledby="stab-data">
         <!-- Your data — the export/delete rights the Privacy Policy promises.
@@ -3043,7 +3049,7 @@
 <!-- Bundled: 197 per-file scripts collapsed into 3 (see scripts/build-web-bundles.mjs + web-bundle-manifest.json; run npm run build:web to rebuild) -->
 <script type="module" src="public/bundles/flux-vendor.c9e011ba.js"></script>
 <script defer src="public/bundles/flux-core.1397b20a.js"></script>
-<script defer src="public/bundles/flux-features.e24e9f87.js"></script>
+<script defer src="public/bundles/flux-features.20c585b6.js"></script>
 <!-- flux-pulse-layout.js + flux-pulse-perf.js REMOVED (Pulse layout retired) -->
 
 <!-- Feedback modal (vanilla; Radix/shadcn-style dialog pattern) -->
