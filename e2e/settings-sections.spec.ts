@@ -34,11 +34,21 @@ test.describe('Settings sections', () => {
       [...document.querySelectorAll('#settings .stab')].map((btn) => {
         const onclick = btn.getAttribute('onclick') || '';
         const id = (onclick.match(/switchStab\('([^']+)'/) || [])[1] || '';
-        return { label: btn.textContent!.trim(), id, hasPane: !!document.getElementById('spane-' + id) };
+        return {
+          label: btn.textContent!.trim(),
+          id,
+          hasPane: !!document.getElementById('spane-' + id),
+          hidden: (btn as HTMLElement).hidden,
+        };
       }),
     );
 
-    expect(wiring.map((w) => w.label)).toEqual([
+    // Reminders (flux-reminders.js) is in the page but hidden until one of its
+    // features — push, calendar feed or the chat bots — is switched on. All are
+    // off in this scenario, so it must not show.
+    expect(wiring.filter((w) => w.hidden).map((w) => w.label)).toEqual(['Reminders']);
+
+    expect(wiring.filter((w) => !w.hidden).map((w) => w.label)).toEqual([
       // "Look" was eleven cards doing three jobs, so it is three sections now:
       // what the app looks like, what makes it readable, and where things sit.
       'Theme',
@@ -135,7 +145,7 @@ test.describe('Settings sections', () => {
     // screen entirely with nothing to suggest they existed.
     const strip = await page.evaluate(() => {
       const s = document.querySelector('#settings .stabs') as HTMLElement;
-      const tabs = [...s.querySelectorAll('.stab')] as HTMLElement[];
+      const tabs = ([...s.querySelectorAll('.stab')] as HTMLElement[]).filter((b) => !b.hidden);
       const box = s.getBoundingClientRect();
       return {
         rows: new Set(tabs.map((b) => Math.round(b.getBoundingClientRect().top))).size,

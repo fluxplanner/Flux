@@ -21,7 +21,7 @@
      VAPID_PRIVATE_KEY function secret. */
   const CONFIG = {
     telegramBot: '', // bot username without @, e.g. FluxPlannerBot
-    discordInvite: '', // invite link to the Flux Discord server
+    discordInvite: 'https://discord.gg/9H6WvuDJH', // invite link to the Flux Discord server
     vapidPublicKey: '',
   };
   if (CONFIG.vapidPublicKey && !window.FLUX_VAPID_PUBLIC_KEY) window.FLUX_VAPID_PUBLIC_KEY = CONFIG.vapidPublicKey;
