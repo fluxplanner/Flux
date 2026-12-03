@@ -17,6 +17,7 @@
  * DISCORD_BOT_TOKEN, DISCORD_APP_ID, GROQ_API_KEY, optional PUSH_TZ.
  */
 // deno-lint-ignore-file no-explicit-any
+import nacl from "npm:tweetnacl@1.0.3";
 import { serviceClient } from "../_shared/auth.ts";
 import { overDailyLimit } from "../_shared/rate-limit.ts";
 import { askFluxAI, flagOnFor, sendTelegram } from "../_shared/chat-send.ts";
@@ -66,10 +67,21 @@ function hexBytes(hex: string): Uint8Array<ArrayBuffer> {
 async function discordSignatureOk(req: Request, body: string): Promise<boolean> {
   const sig = req.headers.get("x-signature-ed25519") ?? "";
   const ts = req.headers.get("x-signature-timestamp") ?? "";
-  if (!DISCORD_PUBLIC_KEY || !/^[0-9a-f]{128}$/i.test(sig) || !ts) return false;
+  if (!DISCORD_PUBLIC_KEY) {
+    console.warn("discord: DISCORD_PUBLIC_KEY is not set");
+    return false;
+  }
+  if (!/^[0-9a-f]{128}$/i.test(sig) || !ts) return false;
   try {
-    const key = await crypto.subtle.importKey("raw", hexBytes(DISCORD_PUBLIC_KEY), { name: "Ed25519" }, false, ["verify"]);
-    return await crypto.subtle.verify("Ed25519", key, hexBytes(sig), new TextEncoder().encode(ts + body));
+    // tweetnacl, as in Supabase's own Discord example: WebCrypto Ed25519
+    // turned away Discord's genuine endpoint check on the edge runtime.
+    const good = nacl.sign.detached.verify(
+      new TextEncoder().encode(ts + body),
+      hexBytes(sig),
+      hexBytes(DISCORD_PUBLIC_KEY),
+    );
+    if (!good) console.warn("discord: signature did not match");
+    return good;
   } catch (e) {
     console.warn("discord signature check failed", e);
     return false;
