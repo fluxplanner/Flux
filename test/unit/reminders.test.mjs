@@ -104,3 +104,74 @@ test('link codes: 8 characters with no look-alikes', () => {
   assert.ok(!R.isLinkCode('K7QM2XPI')); // I
   assert.ok(!R.isLinkCode('k7qm2xpa'));
 });
+
+/* ── Canvas in the reminder ── */
+
+// Shaped like GET /api/v1/planner/items.
+const P = (type, id, title, due, extra = {}) => ({
+  plannable_type: type,
+  plannable_id: id,
+  plannable_date: due,
+  plannable: { title, due_at: due, ...(extra.assignment_id ? { assignment_id: extra.assignment_id } : {}) },
+  submissions: extra.submissions ?? { submitted: false, excused: false },
+  planner_override: extra.override ?? null,
+  context_name: extra.course ?? 'Biology',
+});
+
+test('Canvas: work the planner never imported is added, in local days', () => {
+  const b = blob([T('Essay', '2026-12-03')]);
+  const items = R.canvasItemsFrom([
+    // 23:59 Detroit on Dec 4 is 04:59 UTC on Dec 5: still "tomorrow".
+    P('assignment', 11, 'Lab report', '2026-12-05T04:59:00Z'),
+    P('assignment', 12, 'Next week', '2026-12-10T04:59:00Z'),
+    P('planner_note', 13, 'My own note', '2026-12-03T20:00:00Z'),
+    P('wiki_page', 14, 'Reading', '2026-12-03T20:00:00Z'),
+  ]);
+  const out = R.withCanvas(R.dueSoonFor(b, '2026-12-03', '15:05'), b, items, '2026-12-03', 'America/Detroit');
+  assert.deepEqual(out.map((t) => [t.name, t.date]), [['Essay', '2026-12-03'], ['Lab report', '2026-12-04']]);
+  assert.equal(out[1].subject, 'Biology');
+});
+
+test('Canvas: work already in the planner is not listed twice, even when ticked off there', () => {
+  const b = blob([
+    { id: 1, name: 'Lab (my name)', date: '2026-12-04', canvasAssignmentId: 11 },
+    { id: 2, name: 'Quiz done', date: '2026-12-04', done: true, canvasQuizId: 21 },
+    { id: 3, name: 'Forum', date: '2026-12-04', done: true, canvasAssignmentId: 31 },
+  ]);
+  const items = R.canvasItemsFrom([
+    P('assignment', 11, 'Lab report', '2026-12-04T20:00:00Z'),
+    P('quiz', 21, 'Quiz 3', '2026-12-04T20:00:00Z', { assignment_id: 22 }),
+    // A graded discussion: its assignment id is the one Flux imported.
+    P('discussion_topic', 30, 'Forum post', '2026-12-04T20:00:00Z', { assignment_id: 31 }),
+  ]);
+  const out = R.withCanvas(R.dueSoonFor(b, '2026-12-03', '15:05'), b, items, '2026-12-03', 'America/Detroit');
+  assert.deepEqual(out.map((t) => t.name), ['Lab (my name)']);
+});
+
+test('Canvas: work handed in on Canvas drops out, planner copy included', () => {
+  const b = blob([
+    { id: 1, name: 'Lab', date: '2026-12-04', canvasAssignmentId: 11 },
+    T('Flux-only task', '2026-12-04'),
+  ]);
+  const items = R.canvasItemsFrom([
+    P('assignment', 11, 'Lab', '2026-12-04T20:00:00Z', { submissions: { submitted: true } }),
+    P('assignment', 12, 'Excused', '2026-12-04T20:00:00Z', { submissions: { excused: true } }),
+    P('assignment', 13, 'Ticked in Canvas', '2026-12-04T20:00:00Z', { override: { marked_complete: true } }),
+    P('assignment', 15, 'Marked on paper', '2026-12-04T20:00:00Z', { submissions: { graded: true } }),
+    P('assignment', 16, 'Still to do', '2026-12-04T20:00:00Z'),
+  ]);
+  const out = R.withCanvas(R.dueSoonFor(b, '2026-12-03', '15:05'), b, items, '2026-12-03', 'America/Detroit');
+  assert.deepEqual(out.map((t) => t.name), ['Flux-only task', 'Still to do']);
+});
+
+test('Canvas: bad answers are ignored, and quiet hours still win', () => {
+  assert.deepEqual(R.canvasItemsFrom({ errors: [{ message: 'Invalid access token.' }] }), []);
+  assert.deepEqual(R.canvasItemsFrom([null, P('assignment', 1, 'No date', null)]), []);
+  // An ungraded discussion: plannable_date is when it was posted, not a due date.
+  const posted = { ...P('discussion_topic', 2, 'Chat thread', null, { submissions: false }), plannable_date: '2026-12-03T20:00:00Z' };
+  assert.deepEqual(R.canvasItemsFrom([posted]), []);
+  const quiet = blob([], { quiet: true, dndStart: '15:00', dndEnd: '16:00' });
+  assert.equal(R.remindersAllowed(quiet, '15:30'), false);
+  assert.equal(R.remindersAllowed(quiet, '16:30'), true);
+  assert.equal(R.remindersAllowed(blob([], { notifyDueSoon: false }), '16:30'), false);
+});

@@ -69,13 +69,101 @@ export function tasksBetween(blob: unknown, from: string, to: string): Task[] {
  * inside their quiet hours.
  */
 export function dueSoonFor(blob: unknown, today: string, nowHM: string): Task[] {
+  if (!remindersAllowed(blob, nowHM)) return [];
+  return tasksBetween(blob, today, nextDay(today));
+}
+
+/** False when the student switched due-soon alerts off or is in quiet hours. */
+export function remindersAllowed(blob: unknown, nowHM: string): boolean {
   const b = (blob ?? {}) as Record<string, any>;
   const settings = b.settings ?? b.flux_settings ?? {};
-  if (settings.notifyDueSoon === false) return [];
-  if (settings.quiet && inWindow(nowHM, String(settings.dndStart || ""), String(settings.dndEnd || ""))) {
-    return [];
+  if (settings.notifyDueSoon === false) return false;
+  return !(settings.quiet && inWindow(nowHM, String(settings.dndStart || ""), String(settings.dndEnd || "")));
+}
+
+/* ── Canvas ──
+   Importing Canvas work into the planner is a button the student presses, so
+   the planner misses anything a teacher posted since. The reminder asks Canvas
+   itself (planner/items, with the key the student saved to their account) and
+   folds the answer in. It only changes the message, never the planner: a
+   server write to the task list would race the student's own devices. */
+
+/** One piece of Canvas work from GET /api/v1/planner/items. */
+export type CanvasItem = {
+  kind: string; // assignment, quiz, discussion_topic, sub_assignment
+  id: string; // plannable_id
+  assignmentId: string; // plannable.assignment_id, for quizzes and graded discussions
+  name: string;
+  dueAt: string; // ISO instant
+  course: string;
+  finished: boolean; // handed in, excused, or ticked off in Canvas
+};
+
+const CANVAS_WORK = new Set(["assignment", "quiz", "discussion_topic", "sub_assignment"]);
+
+export function canvasItemsFrom(raw: unknown): CanvasItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: CanvasItem[] = [];
+  for (const it of raw as any[]) {
+    if (!it || typeof it !== "object" || !CANVAS_WORK.has(it.plannable_type)) continue;
+    const p = it.plannable ?? {};
+    const sub = it.submissions && typeof it.submissions === "object" ? it.submissions : null;
+    // plannable_date is the due date only for work with an assignment behind
+    // it; for an ungraded discussion it is just when it was posted.
+    const dueAt = String(p.due_at ?? (sub ? it.plannable_date : "") ?? "");
+    if (!dueAt || Number.isNaN(Date.parse(dueAt))) continue;
+    out.push({
+      kind: String(it.plannable_type),
+      id: String(it.plannable_id ?? ""),
+      assignmentId: p.assignment_id != null ? String(p.assignment_id) : "",
+      name: String(p.title ?? p.name ?? "Canvas assignment"),
+      dueAt,
+      course: String(it.context_name ?? ""),
+      // graded: a mark with no upload, e.g. work handed in on paper.
+      finished: !!(sub?.submitted || sub?.excused || sub?.graded || it.planner_override?.marked_complete),
+    });
   }
-  return tasksBetween(blob, today, nextDay(today));
+  return out;
+}
+
+/**
+ * The reminder list with Canvas folded in. A planner task linked to Canvas
+ * work stays as the student has it (their date, their tick), except that work
+ * already handed in on Canvas is dropped. Canvas work the planner doesn't
+ * have yet is added when it is due today or tomorrow in `tz`.
+ */
+export function withCanvas(due: Task[], blob: unknown, items: CanvasItem[], today: string, tz: string): Task[] {
+  const all = (Array.isArray((blob as any)?.tasks) ? (blob as any).tasks : []) as Record<string, unknown>[];
+  const key = (kind: string, id: unknown) => `${kind}:${String(id)}`;
+  const known = new Set<string>();
+  for (const t of all) {
+    if (!t || typeof t !== "object") continue;
+    if (t.canvasAssignmentId != null) known.add(key("assignment", t.canvasAssignmentId));
+    if (t.canvasQuizId != null) known.add(key("quiz", t.canvasQuizId));
+  }
+  const keysOf = (c: CanvasItem) => [
+    key(c.kind === "quiz" ? "quiz" : "assignment", c.id),
+    ...(c.assignmentId ? [key("assignment", c.assignmentId)] : []),
+  ];
+  const finished = new Set(items.filter((c) => c.finished).flatMap(keysOf));
+  const linked = (t: Record<string, unknown>) => [
+    t.canvasAssignmentId != null ? key("assignment", t.canvasAssignmentId) : "",
+    t.canvasQuizId != null ? key("quiz", t.canvasQuizId) : "",
+  ].filter(Boolean);
+
+  const kept = due.filter((t) => !linked(t as Record<string, unknown>).some((k) => finished.has(k)));
+  const tomorrow = nextDay(today);
+  const seen = new Set<string>();
+  for (const c of items) {
+    if (c.finished) continue;
+    const ks = keysOf(c);
+    if (ks.some((k) => known.has(k) || seen.has(k))) continue;
+    const date = localDate(tz, new Date(c.dueAt));
+    if (date !== today && date !== tomorrow) continue;
+    ks.forEach((k) => seen.add(k));
+    kept.push({ name: c.name, date, subject: c.course });
+  }
+  return kept.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 }
 
 function when(date: unknown, today: string): string {
