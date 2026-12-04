@@ -16,6 +16,13 @@ bot. The tab stays hidden until at least one of these is switched on.
 due today or tomorrow. The student's quiet hours and their "due soon" alert
 setting are respected.
 
+**Canvas:** a student who saved a Canvas key to their account (Settings →
+Canvas, not "this session only") also hears about Canvas work the planner
+hasn't imported yet, and stops hearing about work already handed in.
+`notify-push` asks Canvas (`/api/v1/planner/items`) for that student before
+each reminder; it only changes the message, never the planner. Turn it off
+with the function secret `CANVAS_REMINDERS=off`.
+
 ## 1. Database + functions (once)
 
 1. Apply migration `20261203120000_student_reminders.sql`.

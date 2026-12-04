@@ -1,5 +1,6 @@
 import { verifyUserJWT, corsHeaders } from "../_shared/auth.ts";
 import { overDailyLimit } from "../_shared/rate-limit.ts";
+import { isAllowedCanvasHost, normalizeHost } from "../_shared/canvas.ts";
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 256 * 1024;
@@ -22,30 +23,6 @@ type StructuredBody = {
 
 function resolveOrigin(req: Request): string {
   return req.headers.get("origin") ?? "";
-}
-
-function isAllowedCanvasHost(host: string): boolean {
-  const h = host.trim().toLowerCase();
-  if (!h || h.includes("..") || h.includes("/")) return false;
-  const extra = (Deno.env.get("CANVAS_ALLOWED_HOSTS") || "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  if (extra.includes(h)) return true;
-  if (h.endsWith(".instructure.com") || h === "instructure.com") return true;
-  if (h.endsWith(".canvaslms.com") || h === "canvaslms.com") return true;
-  return false;
-}
-
-function normalizeHost(raw: string): string | null {
-  const s = String(raw || "").trim();
-  if (!s) return null;
-  try {
-    const u = s.includes("://") ? new URL(s) : new URL("https://" + s);
-    return u.hostname.toLowerCase() || null;
-  } catch {
-    return null;
-  }
 }
 
 function isApiV1Path(pathWithQuery: string): boolean {

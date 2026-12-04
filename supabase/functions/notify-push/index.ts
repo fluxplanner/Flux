@@ -19,14 +19,30 @@
  *   - all times in PUSH_TZ (default America/Detroit, the pilot district)
  *   - dead push endpoints (404/410) and blocked Telegram chats are removed
  *
+ * Canvas: a student who saved a Canvas key to their account also gets Canvas
+ * work the planner hasn't imported yet, and loses work already handed in
+ * (see withCanvas). `canvas` in the reply counts students whose Canvas
+ * answered. CANVAS_REMINDERS=off turns this off.
+ *
  * Env: CRON_SECRET, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT,
- * TELEGRAM_BOT_TOKEN, DISCORD_BOT_TOKEN, optional PUSH_TZ, REMIND_AT.
+ * TELEGRAM_BOT_TOKEN, DISCORD_BOT_TOKEN, optional PUSH_TZ, REMIND_AT,
+ * CANVAS_REMINDERS.
  */
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { flagOnAnywhere, flagOnFor, sendDiscordDM, sendTelegram } from "../_shared/chat-send.ts";
-import { dueSoonFor, formatTaskList, localDate, localHM, pushPayload } from "../_shared/reminders.ts";
+import { canvasPlannerItems } from "../_shared/canvas.ts";
+import {
+  canvasItemsFrom,
+  dueSoonFor,
+  formatTaskList,
+  localDate,
+  localHM,
+  pushPayload,
+  remindersAllowed,
+  withCanvas,
+} from "../_shared/reminders.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -36,6 +52,8 @@ const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:support@fluxplanner.app";
 const PUSH_TZ = Deno.env.get("PUSH_TZ") ?? "America/Detroit";
 const REMIND_AT = /^\d{2}:\d{2}$/.test(Deno.env.get("REMIND_AT") ?? "") ? Deno.env.get("REMIND_AT")! : "15:00";
+/** Set CANVAS_REMINDERS=off to stop asking Canvas and remind from the planner alone. */
+const CANVAS_ON = (Deno.env.get("CANVAS_REMINDERS") ?? "on") !== "off";
 
 function reply(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -79,12 +97,24 @@ Deno.serve(async (req) => {
     (data ?? []).forEach((l) => slot(l.user_id).links.push(l));
   }
 
-  const counts = { push: 0, telegram: 0, discord: 0, pruned: 0 };
+  const counts = { push: 0, telegram: 0, discord: 0, pruned: 0, canvas: 0 };
 
   for (const [userId, { subs, links }] of byUser) {
     try {
       const { data: ud } = await sb.from("user_data").select("data").eq("id", userId).maybeSingle();
-      const due = dueSoonFor(ud?.data ?? {}, today, nowHM);
+      const blob = ud?.data ?? {};
+      if (!remindersAllowed(blob, nowHM)) continue;
+      let due = dueSoonFor(blob, today, nowHM);
+      if (CANVAS_ON && blob.integrations?.canvasToken) {
+        // From yesterday to three days out: wide enough for any time zone's
+        // "today" and "tomorrow"; withCanvas picks those two days.
+        const now = Date.now();
+        const raw = await canvasPlannerItems(blob.integrations, new Date(now - 864e5), new Date(now + 3 * 864e5));
+        if (raw) {
+          due = withCanvas(due, blob, canvasItemsFrom(raw), today, PUSH_TZ);
+          counts.canvas++;
+        }
+      }
       if (!due.length) continue;
 
       if (subs.length && await flagOnFor(sb, "enable_web_push", userId)) {
