@@ -181,3 +181,40 @@ test('an account that already has an email is not asked', async ({ page }) => {
   await page.waitForTimeout(500);
   await expect(page.locator('#fluxRecoveryModal')).toHaveCount(0);
 });
+
+/** Sign-up starts the prompt's timer, then saves the address it was given. */
+async function justSignedUp(page: Page) {
+  await page.goto('/?e2e=1&scenario=teacher-workflow');
+  await page.waitForFunction(() => !!(window as any).FluxRecovery && !!(window as any).currentUser?.id, null, { timeout: 20000 });
+  await page.evaluate(() => {
+    const w = window as any;
+    w.FluxRecovery.promptIfMissing(w.currentUser.id);
+    w.__save = w.FluxRecovery.setAfterSignup('jane@example.com', 'Harbor-Lantern-42').then((r: unknown) => { w.__saved = r; });
+  });
+}
+
+test('someone who gave an email at sign-up is not asked again while it is still saving', async ({ page }) => {
+  let saved = '';
+  await page.route('**/functions/v1/account-recovery', async (route) => {
+    const c = route.request().postDataJSON() as Call;
+    if (c.action === 'set_email') {
+      await new Promise((r) => setTimeout(r, 7000)); // slower than the prompt's delay, as it is live
+      saved = String(c.email);
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, email: saved, verified: false, sent: true }) });
+  });
+  await justSignedUp(page);
+  await page.waitForTimeout(5500);
+  await expect(page.locator('#fluxRecoveryModal')).toHaveCount(0);
+  await page.waitForFunction(() => !!(window as any).__saved);
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#fluxRecoveryModal')).toHaveCount(0);
+});
+
+test('if sign-up could not save the email, the prompt already has it filled in', async ({ page }) => {
+  await mockRecovery(page, (c) => c.action === 'set_email'
+    ? { status: 500, body: { error: 'Could not save that address.' } }
+    : { body: { ok: true, email: '', verified: false, canSend: true } });
+  await justSignedUp(page);
+  await expect(page.locator('#frcEmail')).toHaveValue('jane@example.com', { timeout: 20000 });
+});

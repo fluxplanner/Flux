@@ -79,6 +79,10 @@ on every fetch, so students never have to press Publish again.
    link. A bot can only DM people who share a server with it.
 6. Put the invite in `CONFIG.discordInvite`, then `npm run build:web`.
 
+`enable_chat_bots` is on for everyone (2026-12-09). It was first on for one
+school only, but most accounts have no school saved and the rest spell it
+several ways, so almost nobody could see the page Discord sends them to.
+
 ## Rollback
 
 Turn the flag off — the row disappears from Settings and `notify-push` /

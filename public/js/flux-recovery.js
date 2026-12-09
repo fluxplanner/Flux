@@ -122,11 +122,17 @@
     });
   }
 
+  // The address typed at sign-up, and the save of it while that is running.
+  var signupEmail = '';
+  var signupSave = null;
+
   /** Right after sign-up, with the password the person has just typed. */
-  async function setAfterSignup(email, password) {
+  function setAfterSignup(email, password) {
     email = String(email || '').trim();
-    if (!email) return { ok: false, skipped: true };
-    return call('set_email', { email: email, password: password }, true);
+    if (!email) return Promise.resolve({ ok: false, skipped: true });
+    signupEmail = email;
+    signupSave = call('set_email', { email: email, password: password }, true);
+    return signupSave;
   }
 
   /* ── 4. Asking accounts that have no email yet ───────────────────────── */
@@ -142,8 +148,15 @@
   function promptIfMissing(userId) {
     if (!userId || promptedFor === userId) return;
     promptedFor = userId;
-    // Let sign-up finish saving the address it was given first.
+    /* Let sign-up finish saving the address it was given first. The save also
+       sends the confirmation email and can take over 6 seconds, so wait for
+       the save itself: a fixed delay asked people for the email they had just
+       typed. The delay is for sign-in, which starts this before the save. */
     setTimeout(async function () {
+      if (signupSave) {
+        var s = await signupSave;
+        if (s.ok || s.code === 'send_failed') return; // saved either way
+      }
       if (el(MODAL_ID)) return;
       var r = await call('status', null, true);
       if (!r.ok || r.email) return;
@@ -160,6 +173,7 @@
       '<div class="frc-foot"><button type="button" class="frc-btn frc-btn--primary" id="frcSave">Save email</button></div>');
     var msg = ov.querySelector('#frcMsg');
     var btn = ov.querySelector('#frcSave');
+    ov.querySelector('#frcEmail').value = signupEmail; // typed once already, if sign-up could not save it
     async function submit() {
       var email = ov.querySelector('#frcEmail').value.trim();
       var pw = ov.querySelector('#frcPw').value;
@@ -177,7 +191,7 @@
     }
     btn.addEventListener('click', submit);
     ov.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-    try { ov.querySelector('#frcEmail').focus(); } catch (e) {}
+    try { ov.querySelector(signupEmail ? '#frcPw' : '#frcEmail').focus(); } catch (e) {}
   }
 
   /* The card asks for its status when it scrolls into view, so it needs no

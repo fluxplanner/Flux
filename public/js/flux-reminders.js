@@ -145,6 +145,8 @@
 
   let rendering = false;
   async function render() {
+    // Until the switches arrive every channel reads as off and the tab hides.
+    try { if (user()?.id) await window.FluxFeatureFlags?.load?.(); } catch (_) {}
     const tab = document.getElementById('stab-reminders');
     const mount = document.getElementById('fluxRemindersMount');
     const on = anyOn();
