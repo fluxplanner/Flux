@@ -2202,6 +2202,7 @@
         // Escape in a field beside the page leaves the field, so the keys work on the page again.
         if (e.key === 'Escape' && !editing && e.target && e.target.closest && e.target.closest('#pxProps') && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.target.blur(); return; }
         if (editing || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
+        if (!e.key) return; // autofill fires keydown with no key
         var mod = e.metaKey || e.ctrlKey;
         if (e.key === ' ' && !mod && !(e.target && e.target.closest && e.target.closest('button,a'))) { e.preventDefault(); if (!spaceDown) { spaceDown = true; setHandCursor(); } return; }
         if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); zoomTo(st.zoom * 1.25); return; }
