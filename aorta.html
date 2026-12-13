@@ -231,7 +231,10 @@
   /* 5. Founders */
   .founders { background: linear-gradient(180deg, var(--sky), var(--paper)); }
   .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-top: 26px; }
-  .person { border-radius: 24px; padding: clamp(22px, 4vw, 32px); background: #fff; border: 1px solid rgba(28,18,176,.1); box-shadow: 0 24px 50px -36px rgba(28,18,176,.6); }
+  body { --fx-accent: var(--ink); }
+  .dict-box .fx-clearwrap input { padding-right: 46px; }
+  .dict-box .fx-clearbtn { color: var(--ink); }
+  .person { position: relative; border-radius: 24px; padding: clamp(22px, 4vw, 32px); background: #fff; border: 1px solid rgba(28,18,176,.1); box-shadow: 0 24px 50px -36px rgba(28,18,176,.6); }
   .person .photo { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 20%; border-radius: 18px; margin-bottom: 18px; background: var(--paper2); }
   .person h3 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 1.9rem; color: var(--ink); }
   .person .role { margin: 0 0 12px; font-size: .86rem; font-weight: 600; color: var(--coral); }
@@ -291,6 +294,7 @@
     .slide .line { transform: none; font-size: clamp(3rem, 12vw, 8rem); white-space: normal; text-align: center; }
   }
 </style>
+<link rel="stylesheet" href="public/css/flux-polish.css?v=5a39242d">
 </head>
 <body>
 
@@ -337,7 +341,7 @@
   <section class="sec" id="about" aria-labelledby="about-h">
     <div class="wrap">
       <span class="eyebrow">About us</span>
-      <h2 id="about-h">A student-led organization</h2>
+      <h2 id="about-h" data-fx-words>A student-led organization</h2>
       <p class="lede">The Aorta Project is dedicated to <strong>bridging the gap between immigrant communities and the American healthcare system</strong>. We strive to deliver essential medical knowledge to the immigrant communities and youth who need it most, through our AED initiative: <strong>Advocate, Educate, Decode</strong>.</p>
     </div>
   </section>
@@ -352,7 +356,7 @@
     <div class="stage">
       <div class="head">
         <span class="eyebrow">The AED initiative</span>
-        <h2 id="aed-h">Advocate. Educate. Decode.</h2>
+        <h2 id="aed-h" data-fx-words>Advocate. Educate. Decode.</h2>
       </div>
       <div class="deck">
         <article class="card"><span class="num">A</span><h3>Advocate</h3><p>Fighting for immigrant families to be seen and heard in clinical spaces, and teaching families how to advocate for themselves with providers and ask questions.</p></article>
@@ -365,13 +369,13 @@
   <section class="sec dict" id="dictionary" aria-labelledby="dict-h">
     <div class="wrap">
       <span class="eyebrow">Decode</span>
-      <h2 id="dict-h">Medical dictionary</h2>
+      <h2 id="dict-h" data-fx-words>Medical dictionary</h2>
       <p class="lede">Confusing medical words, in plain language. Free, for immigrants, seniors and anyone who has left an appointment unsure what they were told.</p>
       <div class="dict-box">
         <label for="dictSearch">Look up a word</label>
-        <input id="dictSearch" type="search" placeholder="e.g. blood pressure" autocomplete="off" disabled>
+        <input id="dictSearch" data-fx-clear type="search" placeholder="e.g. blood pressure" autocomplete="off" disabled>
         <p class="dict-count" id="dictCount" aria-live="polite"></p>
-        <ul class="dict-list" id="dictList"></ul>
+        <ul class="dict-list" id="dictList"><li class="fx-skel" aria-hidden="true"><i style="--w:34%"></i><i></i><i style="--w:72%"></i></li><li class="fx-skel" aria-hidden="true"><i style="--w:26%"></i><i style="--w:88%"></i></li></ul>
         <p class="dict-empty" id="dictEmpty" hidden></p>
         <div class="dict-online" id="dictOnline" aria-live="polite" hidden></div>
         <p class="dict-credit">Many meanings courtesy of <a href="https://medlineplus.gov/" target="_blank" rel="noopener">MedlinePlus</a> from the National Library of Medicine.</p>
@@ -382,7 +386,7 @@
   <section class="sec tracker" id="tracker" aria-labelledby="tracker-h">
     <div class="wrap">
       <span class="eyebrow">Heart health at home</span>
-      <h2 id="tracker-h">Blood pressure tracker</h2>
+      <h2 id="tracker-h" data-fx-words>Blood pressure tracker</h2>
       <p class="lede">High and low blood pressure are among the biggest health problems in the world, and seniors carry most of it. Our free tracker helps families keep watch: <strong>take your medicines, log your blood pressure, and see right away if a number needs attention</strong>.</p>
       <ul class="tracker-points">
         <li><b>Medicines checklist</b><span>Tick off each pill as it is taken, every day.</span></li>
@@ -401,16 +405,16 @@
   <section class="sec founders" id="founders" aria-labelledby="founders-h">
     <div class="wrap">
       <span class="eyebrow">Our founders</span>
-      <h2 id="founders-h">We aren’t special</h2>
+      <h2 id="founders-h" data-fx-words>We aren’t special</h2>
       <p class="lede">Just two motivated teens who kept watching the same thing happen in our own community.</p>
       <div class="pair">
-        <article class="person">
+        <article class="person" data-fx-tilt="3">
           <img class="photo" src="public/partners/aorta/arav.jpg" alt="Arav Sheth" width="640" height="800" loading="lazy">
           <h3>Arav Sheth</h3>
           <p class="role">Junior · Co-founder</p>
           <p>Hi, I’m Arav Sheth, a motivated junior and co-founder of The Aorta Project. I am very passionate about healthcare and serving my community in any way I can, and I am also very connected to my heritage. As part of an immigrant community myself, I kept seeing families around me struggle to navigate a healthcare system that was never made for them. So I decided to build something that was.</p>
         </article>
-        <article class="person">
+        <article class="person" data-fx-tilt="3">
           <img class="photo" src="public/partners/aorta/aryan.jpg" alt="Aryan Khedkar" width="640" height="800" loading="lazy">
           <h3>Aryan Khedkar</h3>
           <p class="role">Junior · Co-founder</p>
@@ -423,7 +427,7 @@
   <section class="sec events" id="events" aria-labelledby="events-h">
     <div class="wrap">
       <span class="eyebrow">Events</span>
-      <h2 id="events-h">Events</h2>
+      <h2 id="events-h" data-fx-words>Events</h2>
       <p class="lede">What we have planned. Dates are tentative and will be announced on <a href="https://www.instagram.com/aorta.project/" rel="noopener">our Instagram</a>.</p>
       <span class="note">Tentative · will update</span>
       <ul class="event-list">
@@ -437,7 +441,7 @@
   <section class="sec volunteer" id="volunteer" aria-labelledby="vol-h">
     <div class="wrap">
       <span class="eyebrow">Get involved</span>
-      <h2 id="vol-h">Volunteer</h2>
+      <h2 id="vol-h" data-fx-words>Volunteer</h2>
       <p class="lede">We are students building this ourselves, and there is room for you. Send us a message to join.</p>
       <div class="roles">
         <div><b>Tutor</b><span>Teach heart health at our monthly workshops.</span></div>
@@ -452,7 +456,7 @@
   <section class="sec donate" id="donate" aria-labelledby="donate-h">
     <div class="wrap">
       <span class="eyebrow">Support the work</span>
-      <h2 id="donate-h">Donate</h2>
+      <h2 id="donate-h" data-fx-words>Donate</h2>
       <p class="lede">Your gift pays for workshop materials, translated resources and the free medical dictionary, so more families can walk into an appointment ready to be heard.</p>
       <a class="btn btn-red" id="donateBtn" href="#donate" aria-disabled="true">Donate on GoFundMe</a>
       <p class="soon" id="donateSoon">Our fundraiser link is coming soon.</p>
@@ -594,6 +598,7 @@
       input.addEventListener('input', show);
       show();
     }).catch(function () {
+      list.innerHTML = '';
       empty.hidden = false;
       empty.textContent = 'The dictionary is on its way. Check back soon.';
     });
@@ -620,5 +625,6 @@
     update();
   })();
 </script>
+<script defer src="public/js/flux-polish.js?v=c6e86cf5"></script>
 </body>
 </html>

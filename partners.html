@@ -67,7 +67,8 @@
     border-bottom: 1px solid var(--border); background: #080c16;
   }
   .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
-  .brand-mark { width: 32px; height: 32px; border-radius: 9px; display: block; }
+  /* The logo file is square with the loop across the middle: crop to the loop. */
+  .brand-mark { width: 46px; height: 21px; }
   .brand-name { font-weight: 800; font-size: 1.05rem; letter-spacing: -.01em; }
   .grow { flex: 1; }
   main { max-width: 1040px; margin: 0 auto; padding: clamp(28px, 6vw, 64px) max(16px, env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
@@ -76,7 +77,7 @@
   .hero { text-align: center; max-width: 720px; margin: 0 auto clamp(30px, 5vw, 52px); }
   .eyebrow { display: inline-block; margin-bottom: 14px; padding: 4px 12px; border-radius: 999px; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #c4b5fd; background: rgba(156,122,255,.12); border: 1px solid rgba(156,122,255,.32); }
   .hero h1 { margin: 0 0 12px; font-size: clamp(2rem, 5.5vw, 3.1rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.07; }
-  .hero h1 span { background: linear-gradient(120deg, #7fe3ff, var(--accent) 35%, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero h1 .grad { background: linear-gradient(120deg, #7fe3ff, var(--accent) 35%, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .hero p { margin: 0 auto; max-width: 600px; color: var(--muted2); font-size: clamp(1rem, 2vw, 1.12rem); }
   .ctas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 22px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 12px; font: inherit; font-size: .92rem; font-weight: 800; text-decoration: none; cursor: pointer; border: 1px solid var(--border2); color: var(--text); background: rgba(255,255,255,.04); }
@@ -160,6 +161,12 @@
   .pt-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
   .pt-col li { display: flex; gap: 10px; font-size: .96rem; line-height: 1.45; }
   .pt-col li::before { content: '✓'; flex: none; font-weight: 900; color: #3fb950; }
+  .pt-col ul[data-fx-checklist] { --fx-accent: #9c7aff; }
+  .pt-col ul[data-fx-checklist] li::before { content: none; }
+  .pt-col ul[data-fx-checklist] li { align-items: flex-start; user-select: none; }
+  .pt-hint { margin: -6px 0 12px; font-size: .82rem; color: var(--muted, #9aa4b2); }
+  .pt-seal.fx-stamp { animation: pt-stamp .6s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes pt-stamp { 0% { transform: scale(1.6) rotate(-14deg); } 60% { transform: scale(.92); } }
   .pt-seal { position: absolute; left: 50%; top: 50%; z-index: 2; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; display: grid; place-items: center; text-align: center;
     font-family: var(--fs-serif); font-style: italic; font-size: 1.6rem; color: #fff; background: radial-gradient(circle at 35% 30%, #b49bff, #5926d4); box-shadow: 0 0 0 6px rgba(156,122,255,.18), 0 20px 50px -10px rgba(89,38,212,.9);
     --s: clamp(0, calc((var(--p) - .62) * 6), 1); opacity: var(--s); transform: scale(calc(1.8 - var(--s) * .8)) rotate(calc((1 - var(--s)) * -20deg)); }
@@ -241,12 +248,27 @@
 <script src="public/js/flux-theme-carry.js?v=c2d84cfb"></script>
 <script src="public/js/flux-purple-day.js?v=b8cd878a"></script>
 <link rel="stylesheet" href="public/css/flux-look-flat.css?v=8156dbe3">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Flux Partners — we build your app, you help students find Flux">
+<meta property="og:description" content="Flux builds and hosts free web apps for student organizations, clubs and nonprofits, with their own name, colours and logo.">
+<meta property="og:image" content="https://fluxplanner.github.io/Flux/public/og-partners.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Flux Partners — we build your app, you help students find Flux">
+<meta name="twitter:description" content="Free web apps for student organizations, built and hosted by Flux.">
+<link rel="canonical" href="https://fluxplanner.github.io/Flux/partners.html">
+<meta property="og:site_name" content="Flux">
+<meta property="og:url" content="https://fluxplanner.github.io/Flux/partners.html">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Flux Partners: we build your app, you help students find Flux.">
+<meta name="twitter:image" content="https://fluxplanner.github.io/Flux/public/og-partners.png">
+<link rel="stylesheet" href="public/css/flux-polish.css?v=5a39242d">
 </head>
 <body>
 <div data-fs-progress aria-hidden="true"></div>
   <header class="top">
     <a class="brand" href="suite.html" aria-label="All Flux apps">
-      <img class="brand-mark" src="public/flux-planner-logo.png" alt="" width="32" height="32">
+      <img class="brand-mark fx-mark" src="public/flux-planner-logo.png" alt="" width="46" height="21">
       <span class="brand-name">Flux</span>
     </a>
     <span class="grow"></span>
@@ -258,7 +280,7 @@
 
     <section class="hero">
       <span class="eyebrow">Flux Partners</span>
-      <h1>We build your app. <span>You help students find Flux.</span></h1>
+      <h1 data-fx-words>We build your app. <span class="grad">You help students find Flux.</span></h1>
       <p>Flux builds and hosts web apps for student organizations, clubs and nonprofits — free, with your own name, colours and logo. In return, you tell your community about Flux.</p>
       <div class="ctas">
         <a class="btn btn-pri" href="mailto:azfermohammed21@gmail.com?subject=Flux%20Partners">Become a partner</a>
@@ -422,7 +444,8 @@ https://fluxplanner.github.io/Flux/synara.html
           </div>
           <div class="pt-col">
             <h3>What we ask</h3>
-            <ul>
+            <p class="pt-hint">Tick what your group can do.</p>
+            <ul data-fx-checklist="#9c7aff,#7fe3ff,#00c2ff,#c9b6ff">
               <li>Tell your community about Flux</li>
               <li>A post, a newsletter mention or a link on your site</li>
               <li>A small “Powered by Flux” credit inside the app</li>
@@ -451,7 +474,19 @@ https://fluxplanner.github.io/Flux/synara.html
       prev.innerHTML = document.getElementById('badgeCode').textContent
         + '<span style="color:#57606a;font-size:.85rem">on a light page</span>';
 
+      var deal = document.querySelector('[data-fx-checklist]'), seal = document.querySelector('.pt-seal');
+      if (deal && seal) deal.addEventListener('fx-complete', function () {
+        seal.classList.remove('fx-stamp'); void seal.offsetWidth; seal.classList.add('fx-stamp');
+      });
+
       function flash(el, text) {
+        // Copy → Copied ✓ with a little slide, where the polish script loaded.
+        if (window.FluxPolish) {
+          el.setAttribute('data-done', '');
+          FluxPolish.swap(el, text, 1500);
+          setTimeout(function () { el.removeAttribute('data-done'); }, 1500);
+          return;
+        }
         var was = el.textContent;
         el.setAttribute('data-done', '');
         el.textContent = text;
@@ -494,5 +529,6 @@ https://fluxplanner.github.io/Flux/synara.html
     });
   })();
 </script>
+<script defer src="public/js/flux-polish.js?v=c6e86cf5"></script>
 </body>
 </html>
