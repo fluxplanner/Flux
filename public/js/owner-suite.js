@@ -547,6 +547,7 @@
     signups:     {label:'Sign-ups',         icon:'🎟', group:'people'},
     sessions:    {label:'Sign-ins',         icon:'🚪', group:'people'},
     profiles:    {label:'Profile review',   icon:'🪪', group:'people'},
+    operator:    {label:'Operator dashboard', icon:'📊', group:'insights'},
     analytics:   {label:'My analytics',     icon:'📈', group:'insights'},
     usage:       {label:'Platform usage',   icon:'🌐', group:'insights'},
     feedback:    {label:'Feedback inbox',   icon:'💬', group:'insights'},
@@ -1207,6 +1208,13 @@
           Numbers above reflect <b>your local browser</b>. For aggregate user analytics across the platform (anonymous task/focus counts), open <b>Platform usage</b> in the sidebar.
         </div>`;
       }
+
+      // operator.html, the passcode-locked owner dashboard, shown in place.
+      if(tab==='operator')return`
+        <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+          <a href="operator.html" target="_blank" rel="noopener" class="btn-sec" style="padding:6px 12px;font-size:.72rem;border-radius:8px;text-decoration:none">Open in its own tab ↗</a>
+        </div>
+        <iframe src="operator.html" title="Operator dashboard" style="width:100%;height:calc(100vh - 160px);min-height:600px;border:1px solid var(--border);border-radius:12px;background:transparent"></iframe>`;
 
       if(tab==='usage')return`
         <div style="font-size:.72rem;color:var(--muted2);line-height:1.55;margin-bottom:12px">
