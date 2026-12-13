@@ -199,6 +199,51 @@ function discordReply(content: string) {
   });
 }
 
+/** Runs one slash command and returns the reply. */
+async function runCommand(ix: any, discordUserId: string): Promise<string> {
+  if (await overDailyLimit("chat-bot", `dc:${discordUserId}`, DAILY_MESSAGES)) {
+    return "That's a lot of messages today — try again tomorrow.";
+  }
+  const sb = serviceClient();
+  const name = String(ix.data?.name ?? "");
+  const opt = (n: string) => String((ix.data?.options ?? []).find((o: any) => o.name === n)?.value ?? "");
+
+  if (name === "link") {
+    return (await redeemCode(sb, "discord", discordUserId, opt("code"))).replace(HELP, DISCORD_HELP);
+  }
+  if (name === "unlink") return await unlink(sb, "discord", discordUserId);
+
+  const userId = await linkedUser(sb, "discord", discordUserId);
+  if (!userId) return NOT_LINKED.replace("send me the 8-letter code it shows", "then use /link with the code it shows");
+  if (name === "due") return await dueThisWeek(sb, userId);
+  if (name === "ask") return await answer(sb, userId, opt("question"));
+  return DISCORD_HELP;
+}
+
+/**
+ * Fills in a "thinking…" reply. Discord answers 404 until it has processed our
+ * first response, which a quick command can beat, so try a few times.
+ */
+async function finishReply(ix: any, content: string): Promise<void> {
+  const appId = String(ix.application_id ?? "") || DISCORD_APP_ID;
+  let last = "";
+  for (let i = 0; i < 5; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 500 * i));
+    try {
+      const res = await fetch(`https://discord.com/api/v10/webhooks/${appId}/${ix.token}/messages/@original`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: content.slice(0, 1900), allowed_mentions: { parse: [] } }),
+      });
+      if (res.ok) return;
+      last = String(res.status);
+    } catch (e) {
+      last = e instanceof Error ? e.name : "error"; // never the URL: it holds the reply token
+    }
+  }
+  console.error("discord reply failed", last);
+}
+
 async function discord(req: Request): Promise<Response> {
   const body = await req.text();
   if (!(await discordSignatureOk(req, body))) return new Response("invalid request signature", { status: 401 });
@@ -206,44 +251,19 @@ async function discord(req: Request): Promise<Response> {
   try { ix = JSON.parse(body); } catch { return new Response("bad request", { status: 400 }); }
 
   if (ix.type === 1) return Response.json({ type: 1 }); // Discord's endpoint check.
-  if (ix.type !== 2) return discordReply(DISCORD_HELP);
-
   const discordUserId = String(ix.member?.user?.id ?? ix.user?.id ?? "");
-  if (!discordUserId) return discordReply(DISCORD_HELP);
-  if (await overDailyLimit("chat-bot", `dc:${discordUserId}`, DAILY_MESSAGES)) {
-    return discordReply("That's a lot of messages today — try again tomorrow.");
-  }
+  if (ix.type !== 2 || !discordUserId || ix.data?.name === "help") return discordReply(DISCORD_HELP);
 
-  const sb = serviceClient();
-  const name = String(ix.data?.name ?? "");
-  const opt = (n: string) => String((ix.data?.options ?? []).find((o: any) => o.name === n)?.value ?? "");
-
-  if (name === "link") {
-    return discordReply((await redeemCode(sb, "discord", discordUserId, opt("code"))).replace(HELP, DISCORD_HELP));
-  }
-  if (name === "unlink") return discordReply(await unlink(sb, "discord", discordUserId));
-  if (name === "help") return discordReply(DISCORD_HELP);
-
-  const userId = await linkedUser(sb, "discord", discordUserId);
-  if (!userId) {
-    return discordReply(NOT_LINKED.replace("send me the 8-letter code it shows", "then use /link with the code it shows"));
-  }
-  if (name === "due") return discordReply(await dueThisWeek(sb, userId));
-
-  if (name === "ask") {
-    // Discord wants an answer within 3 seconds; the AI can take longer. Say
-    // "thinking…" now and fill the answer in when it arrives.
-    const work = answer(sb, userId, opt("question")).then((content) =>
-      fetch(`https://discord.com/api/v10/webhooks/${DISCORD_APP_ID}/${ix.token}/messages/@original`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: content.slice(0, 1900), allowed_mentions: { parse: [] } }),
-      })
-    ).catch((e) => console.error("discord ask follow-up failed", e));
-    (globalThis as any).EdgeRuntime?.waitUntil?.(work);
-    return Response.json({ type: 5, data: { flags: EPHEMERAL } });
-  }
-  return discordReply(DISCORD_HELP);
+  /* Discord shows "The application did not respond" after 3 seconds, even if
+     the command then works: a slow database once linked an account 20 seconds
+     after Discord had said it failed. So say "thinking…" now, always, and fill
+     the answer in when it is ready. */
+  const work = runCommand(ix, discordUserId).catch((e) => {
+    console.error("discord command failed", e);
+    return "Something went wrong. Please try again in a minute.";
+  }).then((content) => finishReply(ix, content));
+  (globalThis as any).EdgeRuntime?.waitUntil?.(work);
+  return Response.json({ type: 5, data: { flags: EPHEMERAL } });
 }
 
 Deno.serve(async (req) => {
