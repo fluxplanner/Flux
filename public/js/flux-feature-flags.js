@@ -11,6 +11,7 @@
 
   let _flags = null;
   let _fetchedAt = 0;
+  let _flagsFor = ''; // whose flags _flags holds; '' is signed out
 
   function cacheKey() {
     const u = typeof currentUser !== 'undefined' ? currentUser : window.currentUser;
@@ -202,24 +203,31 @@
 
   async function load(opts) {
     const force = !!(opts && opts.force);
-    if (!force && _flags && Date.now() - _fetchedAt < CACHE_MS) return _flags;
+    /* Modules load flags at startup, before sign-in, and get the defaults.
+       Those must not be reused for the person who then signs in: that kept
+       every switch set on the server from reaching anyone. */
+    const uid = authUserId();
+    if (!force && _flags && _flagsFor === uid && Date.now() - _fetchedAt < CACHE_MS) return _flags;
 
     const cached = !force ? fromCache() : null;
     if (cached) {
       _flags = { ...defaults(), ...cached, ...experimentOverrides() };
+      _flagsFor = uid;
       _fetchedAt = Date.now();
+      window.FLUX_FEATURE_FLAGS = _flags;
       return _flags;
     }
 
     let merged = { ...defaults() };
     const sb = typeof window.getSB === 'function' ? window.getSB() : null;
-    const u = typeof currentUser !== 'undefined' ? currentUser : window.currentUser;
+    let answered = false;
 
-    if (sb && u?.id) {
+    if (sb && uid) {
       try {
         const { data, error } = await sb.rpc('flux_resolve_feature_flags');
         if (!error && data && typeof data === 'object') {
           merged = { ...merged, ...data };
+          answered = true;
         }
       } catch (e) {
         console.warn('[FluxFeatureFlags] load', e);
@@ -227,9 +235,13 @@
     }
 
     merged = { ...merged, ...experimentOverrides() };
+    // Signed in or out while waiting: this answer is for someone else.
+    if (authUserId() !== uid) return merged;
     _flags = merged;
+    _flagsFor = uid;
     _fetchedAt = Date.now();
-    saveCache(merged);
+    // A failed request leaves only the defaults; the next open should ask again.
+    if (answered) saveCache(merged);
     window.FLUX_FEATURE_FLAGS = merged;
     return merged;
   }
@@ -248,6 +260,7 @@
 
   function clear() {
     _flags = null;
+    _flagsFor = '';
     _fetchedAt = 0;
     try {
       const fs = store();
