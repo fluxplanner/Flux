@@ -24,6 +24,7 @@
 :root{--bg:#0b0d14;--panel:#121522;--line:#23283a;--fg:#e8eaf2;--muted:#9097ad;--accent:#7c8cff;--ok:#3ecf8e;--bad:#ff6b6b;--warn:#f5b84a}
 @media (prefers-color-scheme: light){:root{--bg:#f6f7fb;--panel:#fff;--line:#e2e5ee;--fg:#141724;--muted:#5d6377;--accent:#4f5bd5;--ok:#13996a;--bad:#d64545;--warn:#b7791f}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 32px}
 .wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
@@ -55,6 +56,9 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-s
 .note{font-size:12px;color:var(--muted);margin:8px 0 0}
 .gate{max-width:420px;margin:15vh auto;text-align:center}
 .gate a{color:var(--accent)}
+.gate form{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.gate input{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;width:200px}
+.gate .err{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -66,7 +70,7 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-s
       <h1>Flux Operator</h1>
       <p class="lede"><b data-k="new_7d">—</b> new signups in the last 7 days, against <b data-k="new_prev_7d">—</b> the week before. Uptime was <b data-k="uptime_24h_pct">—</b>% over the last 24 hours, and <b data-k="paid">—</b> accounts are on a paid plan.</p>
     </div>
-    <div class="meta"><span id="updated"></span><button id="refresh" type="button">Refresh</button></div>
+    <div class="meta"><span id="updated"></span><button id="refresh" type="button">Refresh</button><button id="lock" type="button">Lock</button></div>
   </header>
 
   <section class="kpis">
@@ -105,6 +109,25 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-s
   var gate = document.getElementById('gate');
   var app = document.getElementById('app');
   var client = null;
+  // The passcode is checked in the database. It is kept for this tab only.
+  var PASS_KEY = 'flux_operator_pass';
+  function getPass() { try { return sessionStorage.getItem(PASS_KEY); } catch (e) { return null; } }
+  function setPass(v) { try { if (v) sessionStorage.setItem(PASS_KEY, v); else sessionStorage.removeItem(PASS_KEY); } catch (e) { /* private mode */ } }
+
+  function askPass(note, isError) {
+    showGate('<h1>Flux Operator</h1><p class="lede"></p><form id="passForm" autocomplete="off"><input id="passInput" type="password" aria-label="Passcode" placeholder="Passcode" autocomplete="off"><button type="submit">Unlock</button></form>');
+    var p = gate.querySelector('p');
+    p.textContent = note || 'Enter your operator passcode.';
+    if (isError) p.classList.add('err');
+    var input = document.getElementById('passInput');
+    input.focus();
+    document.getElementById('passForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!input.value) return;
+      setPass(input.value);
+      load();
+    });
+  }
 
   function showGate(html) { app.hidden = true; gate.hidden = false; gate.innerHTML = html; }
 
@@ -210,7 +233,9 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-s
       var user = s && s.data && s.data.session && s.data.session.user;
       if (!user) { showGate('<h1>Sign in first</h1><p class="lede">Open <a href="./">Flux</a>, sign in with the owner account, then come back to this page.</p>'); return; }
       if (user.id !== SB.ownerUid) { showGate('<h1>Owner only</h1><p class="lede">This page is only for the Flux owner account.</p>'); return; }
-      var res = await client.rpc('flux_operator_stats');
+      var pass = getPass();
+      if (!pass) { askPass(); return; }
+      var res = await client.rpc('flux_operator_stats', { p_passcode: pass });
       if (res.error) {
         var msg = String(res.error.message || '');
         if (msg.indexOf('owner_mfa_required') >= 0) {
@@ -219,6 +244,15 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-s
           showGate('<h1>Could not load</h1><p class="lede"></p>');
           gate.querySelector('p').textContent = msg || 'The stats request failed.';
         }
+        return;
+      }
+      var err = res.data && res.data.error;
+      if (err) {
+        setPass(null);
+        if (err === 'passcode_wrong') askPass('Wrong passcode. ' + res.data.tries_left + ' tries left before a 15-minute lock.', true);
+        else if (err === 'passcode_locked') askPass('Too many wrong tries. Locked until ' + new Date(res.data.locked_until).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '.', true);
+        else if (err === 'passcode_not_set') showGate('<h1>No passcode set</h1><p class="lede">Set one in the Supabase SQL Editor first (see the note in the passcode migration).</p>');
+        else askPass('Could not check the passcode.', true);
         return;
       }
       gate.hidden = true; app.hidden = false;
@@ -232,9 +266,10 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-s
       auth: { detectSessionInUrl: false, persistSession: true, autoRefreshToken: true, storageKey: SB.sessionKey }
     });
     document.getElementById('refresh').addEventListener('click', load);
+    document.getElementById('lock').addEventListener('click', function () { setPass(null); last = null; askPass('Locked.'); });
     var t = 0;
     window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { if (last) render(last); }, 150); });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && client) load(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && client && !app.hidden) load(); });
     load();
   }
   start();
