@@ -86,7 +86,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* One focus ring, kept everywhere. */
 :focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:8px}
 ::selection{background:rgba(88,166,255,.35);color:#fff}
-main,header.top,footer{position:relative;z-index:1}
+main,footer{position:relative;z-index:1}
 
 /* Small labels: never thin, never tiny. */
 .kicker{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-feature-settings:'zero';font-size:.8rem;font-weight:600;color:var(--mut);letter-spacing:.02em;margin-bottom:22px}
@@ -311,7 +311,7 @@ main,header.top,footer{position:relative;z-index:1}
 }
 
 /* ── tabs: one part of the page at a time ──────────────────────────── */
-.tabs-bar{position:sticky;top:68px;z-index:40;margin-top:clamp(44px,7svh,72px);background:rgba(11,15,23,.86);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tabs-bar{position:relative;z-index:40;margin-top:clamp(44px,7svh,72px);background:rgba(11,15,23,.86);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .tabs{position:relative;display:flex;gap:4px}
 .tabs a{position:relative;z-index:1;padding:17px 16px 16px;font-weight:650;font-size:.98rem;color:var(--mut);white-space:nowrap;transition:color .25s}
 .tabs a:first-of-type{margin-left:-16px}
@@ -500,7 +500,7 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
 @media(max-width:760px){
   .wrap{padding:0 20px}
   .top-in{height:60px}
-  .tabs-bar{top:60px}
+
   .hero{padding-top:24px}
   .kicker{margin-bottom:14px}
   .hero h1{font-size:clamp(2.6rem,12.5vw,3.4rem)}
@@ -535,12 +535,52 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
   html{scroll-behavior:auto}
   .shimmer{animation:none;color:var(--am);background:none}
 }
+
+/* Logo intro: on the first scroll the Flux mark rises big in the middle, a
+   light runs once round its loop and lights up what Flux holds, then it flies
+   into the header and stays there as the corner logo. Plays once per visit. */
+html.lg-pending .brand-mark{opacity:0}
+.brand-mark{transition:opacity .35s}
+.lg-intro{position:fixed;inset:0;z-index:60;pointer-events:none;display:grid;place-items:center;opacity:0;
+  background:radial-gradient(70% 60% at 50% 50%,rgba(11,15,23,.9),rgba(11,15,23,.72) 70%,rgba(11,15,23,.4))}
+.lg-intro.on{opacity:1;transition:opacity .45s cubic-bezier(.2,.7,.2,1)}
+.lg-intro.fly{background:transparent}
+.lg-intro.done{opacity:0;transition:opacity .25s}
+.lg-box{position:relative;width:min(88vw,780px);aspect-ratio:430/230;transform-origin:0 0;will-change:transform}
+.lg-intro.on .lg-box{animation:lg-in .7s cubic-bezier(.2,.75,.2,1) both}
+@keyframes lg-in{from{transform:scale(.82) translateY(16px);opacity:0}}
+.lg-box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lg-base{fill:none;stroke:url(#lgMark);stroke-width:12;stroke-linecap:round;opacity:.22}
+.lg-trace{fill:none;stroke:url(#lgMark);stroke-width:13;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--c,0))}
+.lg-halo{fill:none;stroke:url(#lgMark);stroke-width:34;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--c,0));opacity:.18}
+.lg-comet-h{fill:none;stroke:#00c2ff;stroke-width:40;stroke-linecap:round;stroke-dasharray:.05 .95;stroke-dashoffset:calc(var(--c,0) * -1 + .04);opacity:calc(.4 * clamp(0,(1 - var(--c,0)) * 12,1))}
+.lg-comet{fill:none;stroke:#fff;stroke-width:17;stroke-linecap:round;stroke-dasharray:.03 .97;stroke-dashoffset:calc(var(--c,0) * -1 + .03);opacity:clamp(0,(1 - var(--c,0)) * 12,1)}
+.lg-dot{fill:#58a6ff;opacity:var(--c,0)}
+.lg-pin{position:absolute;left:var(--x);top:var(--y);display:flex;flex-direction:column;align-items:center;gap:6px;transform:translate(-50%,calc(-100% + 5px));opacity:0;transition:opacity .4s}
+.lg-pin.below{flex-direction:column-reverse;transform:translate(-50%,-5px)}
+.lg-pin b{padding:5px 11px;border-radius:999px;background:rgba(9,13,24,.9);border:1px solid rgba(255,255,255,.14);color:#eaf1ff;font-size:clamp(.66rem,1.6vw,.86rem);font-weight:700;white-space:nowrap}
+.lg-pin i{width:10px;height:10px;border-radius:50%;background:var(--k);box-shadow:0 0 0 4px color-mix(in srgb,var(--k) 25%,transparent)}
+.lg-pin.on{opacity:1}
+.lg-intro.fly .lg-pin{opacity:0;transition:opacity .2s}
+@media(prefers-reduced-motion:reduce){.lg-intro{display:none}html.lg-pending .brand-mark{opacity:1}}
 </style>
 <link rel="stylesheet" href="public/css/flux-scroll-story.css?v=cb163716">
 </head>
 <body>
+<script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('flux-logo-intro'))document.documentElement.classList.add('lg-pending')}catch(e){}</script>
 <div data-fs-progress aria-hidden="true"></div>
 <div class="amb" aria-hidden="true"><div class="amb-grid"></div></div>
+<div class="lg-intro" id="lgIntro" aria-hidden="true"><div class="lg-box">
+  <svg viewBox="-270 -115 430 230">
+    <defs><linearGradient id="lgMark" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#58a6ff" stop-opacity="0"/><stop offset="38%" stop-color="#58a6ff"/><stop offset="62%" stop-color="#5865F2"/><stop offset="100%" stop-color="#5865F2" stop-opacity="0"/></linearGradient></defs>
+    <path class="lg-base" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"/>
+    <path class="lg-halo" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"/>
+    <path class="lg-trace" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"/>
+    <path class="lg-comet-h" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"/>
+    <path class="lg-comet" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"/>
+    <circle class="lg-dot" cx="0" cy="0" r="14"/>
+  </svg>
+</div></div>
 <header class="top" id="topbar">
   <div class="wrap top-in">
     <a class="brand" href="#top" aria-label="Flux, back to top">
@@ -1151,7 +1191,7 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
     var tabs=$$('[role=tab]',bar),ink=$('.tab-ink',bar),ids=tabs.map(function(a){return a.getAttribute('aria-controls')});
     function cur(){return tabs.filter(function(a){return a.getAttribute('aria-selected')==='true'})[0]}
     function ink2(a){if(!a)return;var pd=parseFloat(getComputedStyle(a).paddingLeft)||0;ink.style.width=(a.offsetWidth-2*pd)+'px';ink.style.transform='translateX('+(a.offsetLeft+pd)+'px)'}
-    function top(){var h=$('#topbar').offsetHeight;return $('.panels').getBoundingClientRect().top+scrollY-h-bar.offsetHeight}
+    function top(){var h=$('#topbar').offsetHeight;return bar.getBoundingClientRect().top+scrollY-h}
     function select(id,how){
       if(ids.indexOf(id)<0)id='students';
       tabs.forEach(function(a){
@@ -1188,5 +1228,60 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
 })();
 </script>
 <script defer src="public/js/flux-scroll-story.js?v=afe817fc"></script>
+<script>
+// Logo intro (styles: "Logo intro" above). Runs once, on the first scroll.
+(function(){
+  var root=document.documentElement,el=document.getElementById('lgIntro'),mark=document.querySelector('.brand-mark');
+  if(!el||!mark)return;
+  function show(){root.classList.remove('lg-pending')}
+  if(!root.classList.contains('lg-pending')){el.remove();return}
+  var box=el.querySelector('.lg-box'),svg=box.querySelector('svg'),comet=svg.querySelector('.lg-comet');
+  var started=false;
+  // What one loop of Flux holds, lit as the light passes.
+  var PINS=[['Canvas',.07,'#E72429'],['Calendar',.25,'#58a6ff'],['Study tools',.43,'#3fb950'],['Grades',.56,'#e3b341'],['Focus timer',.76,'#f78166'],['Reading log',.9,'#a371f7']];
+  var pins=[];
+  function build(){
+    var len=comet.getTotalLength(),vb=svg.viewBox.baseVal;
+    PINS.forEach(function(p){
+      var pt=comet.getPointAtLength(len*p[1]),d=document.createElement('span');
+      d.className='lg-pin'+(pt.y>0?' below':'');
+      d.style.setProperty('--x',((pt.x-vb.x)/vb.width*100)+'%');d.style.setProperty('--y',((pt.y-vb.y)/vb.height*100)+'%');d.style.setProperty('--k',p[2]);
+      d.innerHTML='<i></i><b></b>';d.querySelector('b').textContent=p[0];
+      box.appendChild(d);pins.push([d,p[1]]);
+    });
+  }
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+  function play(){
+    if(started)return;started=true;
+    try{sessionStorage.setItem('flux-logo-intro','1')}catch(e){}
+    removeEventListener('scroll',onScroll);clearTimeout(fallback);
+    build();el.classList.add('on');
+    var t0=performance.now()+450,LAP=1700;
+    (function lap(now){
+      var c=Math.max(0,Math.min(1,(now-t0)/LAP)),e=ease(c);
+      svg.style.setProperty('--c',e.toFixed(4));
+      for(var i=0;i<pins.length;i++)pins[i][0].classList.toggle('on',c>0&&e>=pins[i][1]);
+      if(c<1)requestAnimationFrame(lap);else setTimeout(fly,420);
+    })(performance.now());
+  }
+  // Fly: move the loop onto the corner logo, which shows the same loop.
+  function fly(){
+    var from=svg.querySelector('.lg-base').getBoundingClientRect(),to=mark.getBoundingClientRect(),b=box.getBoundingClientRect();
+    // In the logo file (680 wide) the loop spans 400 units, centred.
+    var s=(to.width*400/680)/from.width;
+    var dx=(to.left+to.width/2)-(b.left+(from.left-b.left+from.width/2)*s),dy=(to.top+to.height/2)-(b.top+(from.top-b.top+from.height/2)*s);
+    el.classList.add('fly');
+    box.style.animation='none';
+    box.style.transition='transform .85s cubic-bezier(.65,0,.25,1)';
+    box.style.transform='translate('+dx+'px,'+dy+'px) scale('+s+')';
+    setTimeout(function(){show();el.classList.add('done')},700);
+    setTimeout(function(){el.remove()},1100);
+  }
+  function onScroll(){if(scrollY>30)play()}
+  addEventListener('scroll',onScroll,{passive:true});
+  // Never leave the corner empty: if nobody scrolls, play it anyway.
+  var fallback=setTimeout(play,9000);
+})();
+</script>
 </body>
 </html>
