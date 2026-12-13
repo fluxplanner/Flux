@@ -88,7 +88,7 @@
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const k = e.key.toLowerCase();
+    const k = (e.key || '').toLowerCase();
     if (k === 'm' && typeof window.openMathFormulas === 'function'){ e.preventDefault(); window.openMathFormulas(); }
     else if (k === 'h' && typeof window.openChemReference === 'function'){ e.preventDefault(); window.openChemReference(); }
     else if (k === 'u' && typeof window.openUnitConverter === 'function'){ e.preventDefault(); window.openUnitConverter(); }
