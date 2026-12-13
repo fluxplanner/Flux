@@ -87,9 +87,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:8px}
 ::selection{background:rgba(88,166,255,.35);color:#fff}
 main,header.top,footer{position:relative;z-index:1}
-/* The background mark only shows while the loop story lifts it; at rest it
-   sat on top of the headline. */
-body .fs-ghost{opacity:var(--fs-lift,0)}
 
 /* Small labels: never thin, never tiny. */
 .kicker{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-feature-settings:'zero';font-size:.8rem;font-weight:600;color:var(--mut);letter-spacing:.02em;margin-bottom:22px}
@@ -124,7 +121,10 @@ body .fs-ghost{opacity:var(--fs-lift,0)}
 .top{position:sticky;top:0;z-index:50;transition:background-color .3s,border-color .3s,backdrop-filter .3s;border-bottom:1px solid transparent}
 .top.scrolled{background:rgba(11,15,23,.78);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom-color:var(--line)}
 .top-in{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;letter-spacing:-.03em}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.18rem;letter-spacing:-.03em}
+/* The real mark (public/flux-planner-logo.png), cropped to its loop. */
+.brand-mark{width:58px;height:26px;object-fit:cover;object-position:50% 50%}
+.navlink.on{color:var(--txt)}
 .top-nav{display:flex;align-items:center;gap:6px;font-size:.94rem;font-weight:550;color:var(--mut)}
 .navlink{padding:8px 12px;border-radius:10px;transition:color .2s,background-color .2s}
 .navlink:hover{color:var(--txt);background:hsl(216 30% 60% / .08)}
@@ -310,6 +310,27 @@ body .fs-ghost{opacity:var(--fs-lift,0)}
   .ba-hint{bottom:14px}
 }
 
+/* ── tabs: one part of the page at a time ──────────────────────────── */
+.tabs-bar{position:sticky;top:68px;z-index:40;margin-top:clamp(44px,7svh,72px);background:rgba(11,15,23,.86);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tabs{position:relative;display:flex;gap:4px}
+.tabs a{position:relative;z-index:1;padding:17px 16px 16px;font-weight:650;font-size:.98rem;color:var(--mut);white-space:nowrap;transition:color .25s}
+.tabs a:first-of-type{margin-left:-16px}
+.tabs a:hover{color:var(--txt)}
+.tabs a[aria-selected="true"]{color:var(--txt)}
+.tab-ink{position:absolute;bottom:-1px;left:0;height:2px;width:0;border-radius:2px;background:var(--cy);box-shadow:0 0 14px var(--cy);transition:transform .5s var(--spring),width .5s var(--spring)}
+.panel[hidden]{display:none}
+.panel.enter{animation:panelIn .6s var(--out) both}
+@keyframes panelIn{from{opacity:0;transform:translateY(18px)}}
+.sec-first{padding-top:clamp(48px,7svh,80px)!important}
+/* Shorter than the shared default: the page was too long to scroll. */
+body .fs-week{height:230vh}
+@media(max-width:600px){
+  .tabs{justify-content:space-between;gap:0}
+  .tabs a{padding:15px 6px 14px;font-size:.9rem}
+  .tabs a:first-of-type{margin-left:-6px}
+  .tabs a:last-of-type{margin-right:-6px}
+}
+
 /* ── stats: digits roll into place ─────────────────────────────────── */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(60px,9svh,96px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .stat{padding:26px 0 24px;border-left:1px solid var(--line);padding-left:22px}
@@ -451,7 +472,7 @@ body .fs-ghost{opacity:var(--fs-lift,0)}
 @media(max-width:560px){.social{padding:22px}.social .btn{width:100%}}
 
 /* ── finale: the Flux loop, drawn in characters ────────────────────── */
-.finale{position:relative;margin-top:clamp(100px,14svh,150px);min-height:min(100svh,820px);display:grid;place-items:center;overflow:hidden;border-top:1px solid var(--line)}
+.finale{position:relative;margin-top:clamp(72px,10svh,110px);min-height:min(78svh,700px);display:grid;place-items:center;overflow:hidden;border-top:1px solid var(--line)}
 .ascii{position:absolute;inset:0;margin:0;font-family:var(--mono);font-feature-settings:'zero';font-size:12px;line-height:14px;letter-spacing:0;white-space:pre;overflow:hidden;
   color:transparent;background:linear-gradient(100deg,var(--cy) 20%,var(--vi) 80%);-webkit-background-clip:text;background-clip:text;
   -webkit-mask:var(--ease-b);mask:radial-gradient(ellipse 75% 70% at 50% 50%,#000 30%,transparent 100%);opacity:.95}
@@ -475,6 +496,40 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
 [data-fs-reveal]{opacity:0;transform:translateY(26px);transition:opacity .9s var(--out),transform .9s var(--out);transition-delay:calc(var(--i,0)*90ms)}
 [data-fs-reveal].fs-on{opacity:1;transform:none}
 
+/* Phones: tighter, even rhythm. */
+@media(max-width:760px){
+  .wrap{padding:0 20px}
+  .top-in{height:60px}
+  .tabs-bar{top:60px}
+  .hero{padding-top:24px}
+  .kicker{margin-bottom:14px}
+  .hero h1{font-size:clamp(2.6rem,12.5vw,3.4rem)}
+  .hero-top{gap:18px;margin-bottom:28px}
+  .hero .lede{margin-bottom:20px;font-size:1rem}
+  .hero-ctas{gap:4px 14px}
+  .ba{height:560px}
+  .stats{margin-top:36px}
+  .stat{padding:18px 0 16px 16px}
+  .stat b{font-size:2.2rem}
+  .sec{padding-top:64px}
+  .sec-first{padding-top:40px!important}
+  .head{margin-bottom:24px;gap:12px}
+  .head h2{font-size:2.1rem}
+  .manifesto blockquote{font-size:2.5rem}
+  .manifesto-body{margin-top:24px;gap:16px}
+  .manifesto-body p{font-size:1rem}
+  .also{margin-top:8px}
+  .also div{padding:18px 0 4px}
+  .also .mono{margin-bottom:10px}
+  .seg{margin-top:20px}
+  .mode-card{margin-top:4px}
+  .social{margin-top:44px}
+  .finale-in{padding:56px 20px}
+  .finale h2{font-size:2.3rem}
+  .finale p{font-size:1rem;margin-bottom:22px}
+  footer{padding:26px 0 34px}
+}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important}
   html{scroll-behavior:auto}
@@ -486,44 +541,17 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
 <body>
 <div data-fs-progress aria-hidden="true"></div>
 <div class="amb" aria-hidden="true"><div class="amb-grid"></div></div>
-<!-- The Flux mark, ghosted behind the page; the scroll story lifts it. -->
-<div class="fs-ghost" data-fs-logo aria-hidden="true">
-  <svg viewBox="0 0 680 680">
-    <defs>
-      <linearGradient id="fsMark" x1="0%" y1="0%" x2="100%" y2="0%">
-        <stop offset="0%" stop-color="#58a6ff" stop-opacity="0"/>
-        <stop offset="38%" stop-color="#58a6ff"/>
-        <stop offset="62%" stop-color="#5865F2"/>
-        <stop offset="100%" stop-color="#5865F2" stop-opacity="0"/>
-      </linearGradient>
-    </defs>
-    <g transform="translate(392,340)">
-      <path d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z" fill="none" stroke="url(#fsMark)" stroke-width="13" stroke-linecap="round" opacity=".7"/>
-      <path class="fs-logo-halo" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z" stroke="url(#fsMark)"/>
-      <path class="fs-logo-trace" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z" stroke="url(#fsMark)"/>
-      <path class="fs-logo-comet-halo" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"/>
-      <path class="fs-logo-comet" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"/>
-      <g class="fs-pins" data-fs-pins="Canvas@.07@#E72429|Calendar@.25@#58a6ff|Study tools@.43@#3fb950|Grades@.56@#e3b341|Focus timer@.76@#f78166|Reading log@.9@#a371f7"></g>
-    </g>
-    <circle class="fs-logo-dot" cx="392" cy="340" r="15" fill="#58a6ff"/>
-    <circle class="fs-logo-dot" cx="612" cy="300" r="13" fill="#58a6ff"/>
-  </svg>
-</div>
 <header class="top" id="topbar">
   <div class="wrap top-in">
     <a class="brand" href="#top" aria-label="Flux, back to top">
-      <svg width="40" height="24" viewBox="0 0 60 32" fill="none" aria-hidden="true">
-        <path d="M30,16 C32,5 46,5 46,16 C46,27 32,27 30,16 C28,27 14,27 14,16 C14,5 28,5 30,16 Z" fill="none" stroke="url(#lg)" stroke-width="3.5" stroke-linecap="round"/>
-        <circle cx="30" cy="16" r="2.5" fill="#58a6ff"/>
-        <defs><linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#58a6ff" stop-opacity="0"/><stop offset="25%" stop-color="#58a6ff"/><stop offset="75%" stop-color="#5865F2"/><stop offset="100%" stop-color="#5865F2" stop-opacity="0"/></linearGradient></defs>
-      </svg>
+      <img class="brand-mark" src="public/flux-planner-logo.png" alt="" width="58" height="26">
       <span>Flux</span>
     </a>
     <nav class="top-nav" aria-label="Main">
       <a class="navlink" href="#students">Students</a>
       <a class="navlink" href="#study">Study tools</a>
       <a class="navlink" href="#teachers">Teachers</a>
-      <a class="navlink" href="suite.html">All apps</a>
+      <a class="navlink" href="#apps">All apps</a>
       <a class="btn btn-pri btn-sm" href="index.html">Open Flux</a>
       <a class="ig-link" href="https://www.instagram.com/fluxplanner/" target="_blank" rel="noopener" aria-label="Follow Flux on Instagram, @fluxplanner">
         <span class="ig-dot" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span>
@@ -621,8 +649,30 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
     </div>
   </section>
 
+
+
+
+
+
+
+
+
+
+  <!-- One tab at a time: the page used to be one very long scroll. The top
+       bar's links pick a tab too, and each tab has its own #address. -->
+  <div class="tabs-bar" id="tabsBar">
+    <nav class="wrap tabs" role="tablist" aria-label="What Flux does">
+      <span class="tab-ink" aria-hidden="true"></span>
+      <a role="tab" href="#students" id="t-students" aria-controls="students" aria-selected="true">Students</a>
+      <a role="tab" href="#study" id="t-study" aria-controls="study" aria-selected="false" tabindex="-1">Study tools</a>
+      <a role="tab" href="#teachers" id="t-teachers" aria-controls="teachers" aria-selected="false" tabindex="-1">Teachers</a>
+      <a role="tab" href="#apps" id="t-apps" aria-controls="apps" aria-selected="false" tabindex="-1">All apps</a>
+    </nav>
+  </div>
+  <div class="panels">
+    <div class="panel" id="students" role="tabpanel" aria-labelledby="t-students">
   <!-- STUDENTS: the idea, then the scroll story -->
-  <section class="sec wrap manifesto" id="students" aria-labelledby="mfTitle">
+  <section class="sec sec-first wrap manifesto" aria-labelledby="mfTitle">
     <p class="kicker" data-fs-reveal>For students</p>
     <blockquote id="mfTitle" data-fs-reveal><p><span class="qo">“</span>I’ll start it <span class="swap" data-swap><span class="was">tomorrow</span><span class="now">tonight</span></span>.<span class="qc">”</span></p></blockquote>
     <div class="manifesto-body">
@@ -630,21 +680,6 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
       <p data-fs-reveal style="--i:1">Your Canvas work comes in on its own. Your classes, tests and no-school days sit on one calendar. <b>All that's left is the work itself</b>, a little at a time.</p>
     </div>
   </section>
-
-<!-- Scroll story (public/css/flux-scroll-story.css + public/js/flux-scroll-story.js):
-       the Flux mark in the background rises, a light runs once round its loop
-       and pins light up where it passes, then it sinks back; then a week gets
-       planned, then the rest of Flux locks into place. -->
-  <section class="fs-lift" id="fsLogoStory" data-fs data-fs-lift aria-labelledby="fsLiftTitle">
-    <div class="fs-stage">
-      <p class="fs-eyebrow fs-k" style="--from:.04;--to:.14">One line through all of it</p>
-      <ul class="fs-lift-list">
-        <li>Canvas assignments</li><li>Smart calendar</li><li>Study tools</li><li>Grades &amp; GPA</li><li>Focus timer</li><li>Reading log</li>
-      </ul>
-      <h2 class="fs-k" id="fsLiftTitle" style="--from:.66;--to:.78">Every class, every deadline, every test. <span class="fs-serif fs-grad-txt">One calm loop.</span></h2>
-    </div>
-  </section>
-
   <section class="fs-week" data-fs aria-labelledby="fsWeekTitle">
     <div class="fs-stage">
       <div class="fs-head">
@@ -668,41 +703,6 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
       </div>
     </div>
   </section>
-
-  <section class="fs-bento" data-fs aria-labelledby="fsBentoTitle">
-    <div class="fs-stage">
-      <div class="fs-head">
-        <p class="fs-eyebrow">And the rest</p>
-        <h2 id="fsBentoTitle">Everything else, <span class="fs-serif fs-grad-txt">already in place.</span></h2>
-      </div>
-      <div class="fs-tiles">
-        <article class="fs-tile wide" style="--from:.04;--sx:-60vw;--sy:-10vh;--r:-8deg">
-          <div class="fs-canvas" aria-hidden="true"><span>Problem set 4.2</span><span>Lab report</span></div>
-          <h3>Canvas, built in</h3><p>Connect once. Assignments, due dates and classes come straight in.</p>
-        </article>
-        <article class="fs-tile" style="--from:.1;--sx:30vw;--sy:-40vh;--r:10deg">
-          <span class="fs-big" data-fs-count="118" data-from=".1">118</span>
-          <h3>Study tools</h3><p>Across 16 subjects, sorted into the units you're taught.</p>
-        </article>
-        <article class="fs-tile" style="--from:.16;--sx:60vw;--sy:10vh;--r:12deg">
-          <span class="fs-ring" aria-hidden="true"></span>
-          <h3>Focus timer</h3><p>Pomodoro sessions, countdowns and a full-screen mode.</p>
-        </article>
-        <article class="fs-tile" style="--from:.22;--sx:-50vw;--sy:40vh;--r:-12deg">
-          <div class="fs-month" aria-hidden="true"><i></i><i class="d"></i><i></i><i></i><i class="d" style="--c:#e3b341"></i><i></i><i></i><i></i><i></i><i class="d" style="--c:#3fb950"></i><i></i><i></i><i class="d" style="--c:#f78166"></i><i></i></div>
-          <h3>Smart calendar</h3><p>Tasks, classes and tests on one month, no-school days built in.</p>
-        </article>
-        <article class="fs-tile" style="--from:.28;--sx:-10vw;--sy:60vh;--r:6deg">
-          <h3>College prep</h3><p>Your college list with deadlines, GPA, SAT, ACT and AP/IB scores.</p>
-        </article>
-        <article class="fs-tile wide" style="--from:.34;--sx:50vw;--sy:50vh;--r:-6deg">
-          <div class="fs-modes" aria-hidden="true"><span>Work</span><span>Personal</span></div>
-          <h3>For teachers, too</h3><p>Lesson Hub, classroom tools and staff messages in Work mode, and a private planner for after the last bell.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
   <section class="wrap" aria-label="Also in the planner">
     <div class="also">
       <div data-fs-reveal><span class="mono">01</span><h3>Focus &amp; time</h3><p>Pomodoro sessions, a stopwatch, countdowns and a full-screen classroom mode.</p></div>
@@ -711,9 +711,23 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
       <div data-fs-reveal style="--i:3"><span class="mono">04</span><h3>Private by design</h3><p>Never sold, never used for ads. Download everything you've put in, any time.</p></div>
     </div>
   </section>
-
+  <!-- AI -->
+  <section class="sec wrap" id="ai" aria-labelledby="aiTitle">
+    <p class="kicker" style="--k:var(--am)" data-fs-reveal><span class="shimmer">AI where it helps</span></p>
+    <div class="head">
+      <h2 id="aiTitle" data-fs-reveal>A hand when you're stuck. <em>Quiet when you're not.</em></h2>
+      <p data-fs-reveal style="--i:1">Flux's AI sits inside the tools you already use, for the jobs that go faster with help.</p>
+    </div>
+    <div class="ai-row">
+      <div data-fs-reveal><h3>Break it down</h3><p>Turn any task into clear first steps when you don't know where to start.</p></div>
+      <div data-fs-reveal style="--i:1"><h3>Reads your timetable</h3><p>Snap or upload your schedule and Flux fills in your classes and periods.</p></div>
+      <div data-fs-reveal style="--i:2"><h3>Activity advisor</h3><p>Ideas for activities, and how your list fits the colleges you're aiming for.</p></div>
+    </div>
+  </section>
+    </div>
+    <div class="panel" id="study" role="tabpanel" aria-labelledby="t-study">
   <!-- STUDY TOOLS -->
-  <section class="sec wrap" id="study" aria-labelledby="studyTitle">
+  <section class="sec sec-first wrap" aria-labelledby="studyTitle">
     <p class="kicker" style="--k:var(--gn)" data-fs-reveal>Study tools</p>
     <div class="head">
       <h2 id="studyTitle" data-fs-reveal>A real study lab, <em>not a page of links.</em></h2>
@@ -757,9 +771,10 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
       </button>
     </div>
   </section>
-
+    </div>
+    <div class="panel" id="teachers" role="tabpanel" aria-labelledby="t-teachers">
   <!-- TEACHERS -->
-  <section class="sec wrap" id="teachers" aria-labelledby="teaTitle">
+  <section class="sec sec-first wrap" aria-labelledby="teaTitle">
     <p class="kicker" style="--k:#b9a6ff" data-fs-reveal>Teachers, counselors &amp; admins</p>
     <div class="modes">
       <div>
@@ -799,23 +814,10 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
       </div>
     </div>
   </section>
-
-  <!-- AI -->
-  <section class="sec wrap" id="ai" aria-labelledby="aiTitle">
-    <p class="kicker" style="--k:var(--am)" data-fs-reveal><span class="shimmer">AI where it helps</span></p>
-    <div class="head">
-      <h2 id="aiTitle" data-fs-reveal>A hand when you're stuck. <em>Quiet when you're not.</em></h2>
-      <p data-fs-reveal style="--i:1">Flux's AI sits inside the tools you already use, for the jobs that go faster with help.</p>
     </div>
-    <div class="ai-row">
-      <div data-fs-reveal><h3>Break it down</h3><p>Turn any task into clear first steps when you don't know where to start.</p></div>
-      <div data-fs-reveal style="--i:1"><h3>Reads your timetable</h3><p>Snap or upload your schedule and Flux fills in your classes and periods.</p></div>
-      <div data-fs-reveal style="--i:2"><h3>Activity advisor</h3><p>Ideas for activities, and how your list fits the colleges you're aiming for.</p></div>
-    </div>
-  </section>
-
+    <div class="panel" id="apps" role="tabpanel" aria-labelledby="t-apps">
   <!-- FLUX SUITE -->
-  <section class="sec wrap" id="apps" aria-labelledby="appsTitle">
+  <section class="sec sec-first wrap" aria-labelledby="appsTitle">
     <p class="kicker" data-fs-reveal>Flux Suite</p>
     <div class="head">
       <h2 id="appsTitle" data-fs-reveal>Free study apps. <em>No account needed.</em></h2>
@@ -842,6 +844,8 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
       <a class="btn btn-ig" href="https://www.instagram.com/fluxplanner/" target="_blank" rel="noopener">Follow on Instagram</a>
     </div>
   </section>
+    </div>
+  </div>
 
   <!-- FINALE -->
   <section class="finale" aria-labelledby="endTitle">
@@ -1139,6 +1143,44 @@ footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);fon
     fin.addEventListener('pointermove',function(e){var r=pre.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top});
     fin.addEventListener('pointerleave',function(){mx=my=-1e4});
     var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){measure();draw()},150)});
+  })();
+
+  /* ── tabs ── */
+  (function(){
+    var bar=$('#tabsBar');if(!bar)return;
+    var tabs=$$('[role=tab]',bar),ink=$('.tab-ink',bar),ids=tabs.map(function(a){return a.getAttribute('aria-controls')});
+    function cur(){return tabs.filter(function(a){return a.getAttribute('aria-selected')==='true'})[0]}
+    function ink2(a){if(!a)return;var pd=parseFloat(getComputedStyle(a).paddingLeft)||0;ink.style.width=(a.offsetWidth-2*pd)+'px';ink.style.transform='translateX('+(a.offsetLeft+pd)+'px)'}
+    function top(){var h=$('#topbar').offsetHeight;return $('.panels').getBoundingClientRect().top+scrollY-h-bar.offsetHeight}
+    function select(id,how){
+      if(ids.indexOf(id)<0)id='students';
+      tabs.forEach(function(a){
+        var on=a.getAttribute('aria-controls')===id,p=document.getElementById(a.getAttribute('aria-controls'));
+        a.setAttribute('aria-selected',on);a.tabIndex=on?0:-1;
+        if(on){if(p.hidden){p.hidden=false;p.classList.remove('enter');void p.offsetWidth;p.classList.add('enter')}ink2(a)}else p.hidden=true;
+      });
+      $$('.navlink').forEach(function(n){n.classList.toggle('on',n.getAttribute('href')==='#'+id)});
+      if(window.FluxScrollStory)FluxScrollStory.refresh();
+      if(how&&how.scroll)window.scrollTo({top:top(),behavior:reduce?'auto':'smooth'});
+      setTimeout(check,60);
+    }
+    // Every link to a tab (top bar, tabs, "See how it works") picks it.
+    document.addEventListener('click',function(e){
+      var a=e.target.closest('a[href^="#"]');if(!a)return;
+      var id=a.getAttribute('href').slice(1);if(ids.indexOf(id)<0)return;
+      e.preventDefault();history.replaceState(null,'','#'+id);select(id,{scroll:true});
+      if(a.getAttribute('role')==='tab')a.focus({preventScroll:true});
+    });
+    bar.addEventListener('keydown',function(e){
+      var i=tabs.indexOf(document.activeElement);if(i<0)return;
+      var n=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:null;if(n===null)return;
+      e.preventDefault();var a=tabs[(n+tabs.length)%tabs.length];a.focus();a.click();
+    });
+    var h=location.hash.slice(1),deep=ids.indexOf(h)>=0;
+    select(deep?h:'students');
+    if(deep)addEventListener('load',function(){window.scrollTo(0,top())});
+    addEventListener('resize',function(){ink2(cur())});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){ink2(cur())});
   })();
 
   check();

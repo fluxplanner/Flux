@@ -1,0 +1,150 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Flux polish — the finishing layer shared by the marketing and partner
+ * pages (suite, partners, synara-welcome, aorta). Paired with
+ * public/js/flux-polish.js. Everything is opt-in by class or data attribute
+ * and keeps each page's own colours: it reads --fx-accent (falls back to
+ * currentColor) and never sets a palette.
+ *
+ *   .fx-mark              the Flux logo PNG, cropped to its loop (the file is
+ *                         a 680×680 square with the mark across the middle,
+ *                         so drawn square it came out tiny and squashed)
+ *   [data-fx-words]       headline words rise into place once, when on screen
+ *   [data-fx-count]       a number that counts up when it comes on screen
+ *   [data-fx-tilt]        a card that leans toward the pointer (3D tilt)
+ *   .fx-arrow             "Open →" style link: the arrow slides on hover
+ *   .fx-swap              a button whose label swaps (Copy → Copied ✓)
+ *   .fx-shake             one horizontal shake, for a field with an error
+ *   [data-fx-clear]       search field with a clear button: the text dissolves
+ *   [data-fx-checklist]   list whose items the reader ticks (checkbox check);
+ *                         ticking all of them fires a confetti burst
+ *   .fx-shimmer           a light that sweeps across text now and then
+ *   .fx-avatars           overlapping faces that fan out on hover
+ *   .fx-hang              a paragraph whose opening quote hangs in the margin
+ *   .fx-skel              a skeleton row that shimmers until real content lands
+ *
+ * Plus page-wide fixes: one visible focus ring, no sideways scroll, slashed
+ * zeros in code, buttons that never wrap, and the reduced-motion fallbacks.
+ * ────────────────────────────────────────────────────────────────────────*/
+
+:where(html) { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+:where(body) { overflow-x: clip; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--fx-accent, currentColor); outline-offset: 3px;
+}
+:where(code, kbd, pre, samp, .mono) { font-variant-numeric: slashed-zero; font-feature-settings: 'zero'; }
+:where(.btn, .copy, .swatch, .pill-btn) { white-space: nowrap; }
+
+/* The real mark, cropped to its loop. Size it with width/height. */
+.fx-mark { object-fit: cover; object-position: 50% 50%; flex: none; display: block; }
+
+/* Headline words: each rises from behind a mask, one after another. */
+.fx-w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .1em; margin-bottom: -.1em; }
+.fx-w > span { display: inline-block; animation: fx-rise .9s cubic-bezier(.2, .75, .2, 1) both; animation-delay: calc(var(--i, 0) * 55ms + 60ms); }
+@keyframes fx-rise { from { transform: translateY(105%); } }
+/* Held at the start until the headline is on screen. */
+[data-fx-words]:not(.fx-go) .fx-w > span { animation-play-state: paused; }
+
+/* Count-up: a small pop as it lands. */
+[data-fx-count] { font-variant-numeric: tabular-nums slashed-zero; display: inline-block; }
+[data-fx-count].fx-landed { animation: fx-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes fx-pop { 40% { transform: scale(1.14); } }
+
+/* 3D tilt + a soft glare that follows the pointer. */
+[data-fx-tilt] {
+  transform: perspective(900px) rotateX(var(--fx-rx, 0deg)) rotateY(var(--fx-ry, 0deg)) translateZ(0);
+  transition: transform .5s cubic-bezier(.2, .75, .2, 1), box-shadow .4s;
+  transform-style: preserve-3d; will-change: transform;
+}
+[data-fx-tilt].fx-tilting { transition: transform .08s linear, box-shadow .4s; }
+[data-fx-tilt]::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at var(--fx-gx, 50%) var(--fx-gy, 50%), rgba(255, 255, 255, .10), transparent 55%);
+  opacity: 0; transition: opacity .4s;
+}
+[data-fx-tilt].fx-tilting::after { opacity: 1; }
+
+/* "Open →": the arrow moves, the label underlines. */
+.fx-arrow .fx-arr { display: inline-block; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.fx-arrow:hover .fx-arr, .fx-arrow:focus-visible .fx-arr,
+:where(a, .card, article):hover > .fx-arrow .fx-arr { transform: translateX(4px); }
+
+/* Label swap: old label slides up and out, new one in. */
+.fx-swap { position: relative; overflow: hidden; }
+.fx-swap .fx-lbl { display: inline-flex; align-items: center; gap: 6px; }
+.fx-swap .fx-lbl.fx-in { animation: fx-in .38s cubic-bezier(.2, .75, .2, 1) both; }
+@keyframes fx-in { from { transform: translateY(80%); opacity: 0; filter: blur(3px); } }
+.fx-swap svg.fx-check { width: 14px; height: 14px; flex: none; }
+.fx-swap svg.fx-check path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: fx-draw .4s cubic-bezier(.2, .75, .2, 1) .1s forwards; }
+@keyframes fx-draw { to { stroke-dashoffset: 0; } }
+
+.fx-shake { animation: fx-shake .42s cubic-bezier(.36, .07, .19, .97); }
+@keyframes fx-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* Search clear: the typed letters blur and drift away, then the field empties. */
+.fx-clearwrap { position: relative; display: block; }
+.fx-clearbtn {
+  position: absolute; right: 8px; top: 50%; width: 28px; height: 28px; margin-top: -14px; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer;
+  color: inherit; background: color-mix(in srgb, currentColor 12%, transparent);
+  opacity: 0; transform: scale(.6) rotate(-90deg); pointer-events: none;
+  transition: opacity .2s, transform .35s cubic-bezier(.34, 1.56, .64, 1);
+}
+.fx-clearbtn svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.fx-clearwrap.fx-has .fx-clearbtn { opacity: .75; transform: none; pointer-events: auto; }
+.fx-clearbtn:hover { opacity: 1; }
+.fx-clearwrap input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.fx-ghost { position: absolute; top: 50%; transform: translateY(-50%); white-space: pre; pointer-events: none; }
+.fx-ghost span { display: inline-block; animation: fx-dissolve .5s cubic-bezier(.2, .75, .2, 1) both; animation-delay: calc(var(--i) * 14ms); }
+@keyframes fx-dissolve { to { opacity: 0; filter: blur(6px); transform: translate(var(--dx, 0), -14px) scale(1.25); } }
+
+/* Checklist: a box that fills and draws its tick. */
+[data-fx-checklist] li { cursor: pointer; }
+.fx-cb {
+  flex: none; width: 22px; height: 22px; margin: 0 2px 0 0; padding: 0; border-radius: 7px; cursor: pointer;
+  display: grid; place-items: center; color: #fff;
+  border: 2px solid color-mix(in srgb, var(--fx-accent, currentColor) 55%, transparent); background: transparent;
+  transition: background .25s, border-color .25s, transform .3s cubic-bezier(.34, 1.56, .64, 1);
+}
+.fx-cb svg { width: 13px; height: 13px; }
+.fx-cb path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .3s cubic-bezier(.2, .75, .2, 1) .05s; }
+.fx-cb[aria-checked="true"] { background: var(--fx-accent, currentColor); border-color: var(--fx-accent, currentColor); transform: scale(1.08); }
+.fx-cb[aria-checked="true"] path { stroke-dashoffset: 0; }
+.fx-cb:active { transform: scale(.88); }
+
+/* Confetti pieces (thrown by FluxPolish.confetti). */
+.fx-bit { position: fixed; z-index: 9999; left: 0; top: 0; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; }
+
+/* Shimmer: a band of light crosses the text every few seconds. Text keeps its colour. */
+.fx-shimmer {
+  background: linear-gradient(100deg, currentColor 40%, color-mix(in srgb, currentColor 30%, #fff) 50%, currentColor 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: fx-sheen 4.5s cubic-bezier(.4, 0, .2, 1) 1.2s infinite;
+}
+@keyframes fx-sheen { 0% { background-position: 100% 0; } 45%, 100% { background-position: -50% 0; } }
+
+/* Avatar group: overlapping, fans out on hover; the one you point at lifts. */
+.fx-avatars { display: flex; }
+.fx-avatars > * { margin-left: -14px; transition: margin .4s cubic-bezier(.34, 1.56, .64, 1), transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.fx-avatars > :first-child { margin-left: 0; }
+.fx-avatars:hover > * { margin-left: 4px; }
+.fx-avatars:hover > :first-child { margin-left: 0; }
+.fx-avatars > :hover { transform: translateY(-5px) scale(1.06); z-index: 1; }
+
+/* Hanging quote: the opening mark sits outside the text block. */
+.fx-hang { text-indent: -.42em; hanging-punctuation: first; }
+@supports (hanging-punctuation: first) { .fx-hang { text-indent: 0; } }
+
+/* Skeleton row: shimmering placeholder bars; the real list replaces it. */
+.fx-skel { list-style: none; display: grid; gap: 8px; padding: 14px 0; }
+.fx-skel i { display: block; height: 12px; border-radius: 6px; width: var(--w, 100%);
+  background: linear-gradient(90deg, color-mix(in srgb, currentColor 8%, transparent) 30%, color-mix(in srgb, currentColor 16%, transparent) 50%, color-mix(in srgb, currentColor 8%, transparent) 70%) 0 0 / 300% 100%;
+  animation: fx-skel 1.4s linear infinite; }
+@keyframes fx-skel { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-w > span, [data-fx-count].fx-landed, .fx-swap .fx-lbl.fx-in, .fx-shake { animation: none; }
+  .fx-swap svg.fx-check path { animation: none; stroke-dashoffset: 0; }
+  [data-fx-tilt] { transform: none !important; }
+  .fx-shimmer, .fx-skel i, .fx-ghost span { animation: none; }
+  .fx-ghost { display: none; }
+}

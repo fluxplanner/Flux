@@ -273,7 +273,13 @@
   .btn-danger:hover { background: var(--bad-bg); color: var(--bad); }
   .banner { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--bad-bg); color: var(--bad); font-weight: 600; }
   .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 20;
-    max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 999px; background: var(--text); color: var(--paper); font-weight: 600; font-size: .95rem; }
+    max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 999px; background: var(--text); color: var(--paper); font-weight: 600; font-size: .95rem;
+    box-shadow: 0 14px 30px -14px rgba(28,18,176,.55); animation: tr-toast .42s cubic-bezier(.34,1.56,.64,1); }
+  .toast.out { animation: tr-toast-out .24s ease-in forwards; }
+  @keyframes tr-toast { from { opacity: 0; transform: translate(-50%, 14px) scale(.9); filter: blur(4px); } }
+  @keyframes tr-toast-out { to { opacity: 0; transform: translate(-50%, 8px) scale(.96); } }
+  @media (prefers-reduced-motion: reduce) { .toast, .toast.out { animation: none; } }
+  body { --fx-accent: var(--ink, #1c12b0); }
 
   footer { padding: 36px 16px calc(36px + env(safe-area-inset-bottom, 0px)); text-align: center; color: rgba(255,255,255,.75); font-size: .9rem; background: var(--foot); }
   footer a { color: #fff; }
@@ -291,6 +297,7 @@
     main { padding: 0; }
   }
 </style>
+<link rel="stylesheet" href="public/css/flux-polish.css?v=5a39242d">
 </head>
 <body>
 
@@ -679,8 +686,8 @@
 
   var toastTimer;
   function toast(msg) {
-    var t = $('toast'); t.textContent = msg; t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+    var t = $('toast'); t.textContent = msg; t.classList.remove('out'); t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.add('out'); toastTimer = setTimeout(function () { t.hidden = true; t.classList.remove('out'); }, 240); }, 2600);
   }
   function forget(id) { if (state.gone.indexOf(id) < 0) state.gone.push(id); }
 
@@ -785,7 +792,7 @@
     else if (isNaN(when.getTime())) err = 'Pick the date and time of the reading.';
     else if (when.getTime() > Date.now() + 5 * 60e3) err = 'That time is in the future.';
     $('readingErr').textContent = err; $('readingErr').hidden = !err;
-    if (err) return;
+    if (err) { if (window.FluxPolish) FluxPolish.shake($('readingErr')); return; }
 
     p.readings.push({ id: uid(), at: when.toISOString(), sys: sys, dia: dia, pulse: pulseRaw ? pulse : null, afterMeds: $('afterMeds').checked, note: $('rnote').value.trim().slice(0, 120) });
     save();
@@ -966,5 +973,6 @@
   }
 })();
 </script>
+<script defer src="public/js/flux-polish.js?v=a08d636a"></script>
 </body>
 </html>

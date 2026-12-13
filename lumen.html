@@ -410,6 +410,8 @@
     .lantern { display: none; }
   }
 </style>
+<link rel="stylesheet" href="public/css/flux-polish.css?v=5a39242d">
+<style>body{--fx-accent:var(--gold)} .search .fx-clearwrap input{padding-right:46px} .search .fx-clearbtn{color:var(--cocoa)} .search > svg{z-index:1}</style>
 </head>
 <body>
 
@@ -478,7 +480,7 @@
         <label class="search rise" style="--d:.2s">
           <span class="sr">Search the library</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="libSearch" type="search" placeholder="Search, e.g. leukemia or pink" autocomplete="off">
+          <input id="libSearch" data-fx-clear type="search" placeholder="Search, e.g. leukemia or pink" autocomplete="off">
         </label>
       </div>
       <div class="filters" role="group" aria-label="Filter the library" id="libFilters">
@@ -570,15 +572,15 @@
   <!-- 5. Stories -->
   <section class="sec stories" id="stories" aria-labelledby="stories-h">
     <div class="wrap">
-      <span class="kicker rise">Untold stories</span>
+      <span class="kicker rise"><span class="fx-shimmer">Untold stories</span></span>
       <h2 id="stories-h" class="rise" style="--d:.08s">Every story is a <em>light.</em></h2>
       <p class="lede rise" style="--d:.16s">Patients, survivors and the families beside them, in their own words. Swipe through.</p>
     </div>
     <div class="strip" tabindex="0" aria-label="Stories">
-      <article class="story"><span class="ph">Placeholder</span><q>A story from someone in our community will go here.</q><small>Name · how cancer touched their life</small></article>
-      <article class="story"><span class="ph">Placeholder</span><q>Short, honest, in their own words. A few lines is enough.</q><small>Name · survivor</small></article>
-      <article class="story"><span class="ph">Placeholder</span><q>What helped most, and what they wish people knew.</q><small>Name · caregiver</small></article>
-      <article class="story share"><span class="ph">Form soon</span><q>Have a story you want told?</q><small>Project Lumen would love to hear it.</small></article>
+      <article class="story"><span class="ph">Placeholder</span><q class="fx-hang">A story from someone in our community will go here.</q><small>Name · how cancer touched their life</small></article>
+      <article class="story"><span class="ph">Placeholder</span><q class="fx-hang">Short, honest, in their own words. A few lines is enough.</q><small>Name · survivor</small></article>
+      <article class="story"><span class="ph">Placeholder</span><q class="fx-hang">What helped most, and what they wish people knew.</q><small>Name · caregiver</small></article>
+      <article class="story share"><span class="ph">Form soon</span><q class="fx-hang">Have a story you want told?</q><small>Project Lumen would love to hear it.</small></article>
     </div>
   </section>
 
@@ -586,7 +588,7 @@
   <section class="lanterns" aria-labelledby="lan-h">
     <div class="sky" id="sky" aria-hidden="true"></div>
     <div class="wrap">
-      <span class="kicker rise">Every light shines</span>
+      <span class="kicker rise"><span class="fx-shimmer">Every light shines</span></span>
       <h2 id="lan-h" class="rise" style="--d:.08s">Release a <em>lantern.</em></h2>
       <p class="lede rise" style="--d:.16s">For someone you love, someone you lost, or someone still fighting.</p>
       <form class="launch rise" id="launch" style="--d:.24s">
@@ -832,6 +834,8 @@
       e.preventDefault();
       var name = input.value.trim();
       released++;
+      var rb = this.querySelector('button');
+      if (window.FluxPolish) FluxPolish.swap(rb, 'Released', 1800);
       count.textContent = (name ? 'A lantern for ' + name + ' is rising.' : 'Your lantern is rising.') + (released > 1 ? ' ' + released + ' released.' : '');
       input.value = '';
       if (reduce) return;
@@ -849,5 +853,6 @@
     });
   })();
 </script>
+<script defer src="public/js/flux-polish.js?v=a08d636a"></script>
 </body>
 </html>

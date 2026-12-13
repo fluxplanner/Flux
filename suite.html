@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-fx-tilt-all=".apps-grid > .app">
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -22,7 +22,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Flux Suite — every Flux app">
 <meta property="og:description" content="The Flux Planner and free study tools in one place. The tools open on any computer and need no account.">
-<meta property="og:image" content="https://fluxplanner.github.io/Flux/public/flux-planner-logo.png">
+<meta property="og:image" content="https://fluxplanner.github.io/Flux/public/og-suite.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Flux Suite — every Flux app">
 <meta name="twitter:description" content="The Flux Planner and free study tools in one place. The tools open on any computer and need no account.">
@@ -76,7 +76,11 @@
     padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
     border-bottom: 1px solid var(--border); background: #080c16;
   }
-  .brand-mark { width: 32px; height: 32px; border-radius: 9px; display: block; }
+  /* The logo file is square with the loop across the middle: crop to the loop. */
+  .brand-mark { width: 46px; height: 21px; }
+  .go { display: inline-block; transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+  .app:hover .go, .app:focus-visible .go { transform: translateX(4px); }
+  .app { --fx-accent: var(--c1); }
   .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -.01em; }
   main { max-width: 1120px; margin: 0 auto; padding: clamp(28px, 6vw, 64px) max(16px, env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
   .hero { text-align: center; margin: 0 auto clamp(26px, 5vw, 44px); max-width: 640px; }
@@ -271,11 +275,19 @@
 <script src="public/js/flux-theme-carry.js?v=c2d84cfb"></script>
 <script src="public/js/flux-purple-day.js?v=b8cd878a"></script>
 <link rel="stylesheet" href="public/css/flux-look-flat.css?v=8156dbe3">
+<link rel="canonical" href="https://fluxplanner.github.io/Flux/suite.html">
+<meta property="og:site_name" content="Flux">
+<meta property="og:url" content="https://fluxplanner.github.io/Flux/suite.html">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Every Flux app on one page: the planner and free study tools.">
+<meta name="twitter:image" content="https://fluxplanner.github.io/Flux/public/og-suite.png">
+<link rel="stylesheet" href="public/css/flux-polish.css?v=5a39242d">
 </head>
 <body>
   <a href="#apps" class="skip-link">Skip to the apps</a>
   <header class="top">
-    <img class="brand-mark" src="public/flux-planner-logo.png" alt="" width="32" height="32">
+    <img class="brand-mark fx-mark" src="public/flux-planner-logo.png" alt="" width="46" height="21">
     <span class="brand">Flux Suite</span>
     <a class="top-ig" href="https://www.instagram.com/fluxplanner/" target="_blank" rel="noopener" aria-label="Follow Flux on Instagram, @fluxplanner">
       <span class="ig-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span>
@@ -292,7 +304,7 @@
   </header>
   <main>
     <section class="hero">
-      <h1>Every Flux app, <span>one tap away.</span></h1>
+      <h1 data-fx-words>Every Flux app, <span>one tap away.</span></h1>
       <p>The planner for your whole school life, and free study tools that open on any computer — the tools need no account.</p>
     </section>
     <!-- Filled by flux-purple-day.js on March 26 only. -->
@@ -317,5 +329,6 @@
 <script src="public/js/flux-suite-render.js?v=ed4dcc2f" defer></script>
   <script src="public/js/flux-suite.js?v=9495a34c" defer></script>
 <script src="public/js/flux-suite-timer.js?v=998cda1e"></script>
+<script defer src="public/js/flux-polish.js?v=a08d636a"></script>
 </body>
 </html>
