@@ -126,6 +126,7 @@
 <link rel="stylesheet" href="public/bundles/flux.7690d426.css">
 <!-- Scroll story on the sign-in screen (kept out of the bundle: landing pages load it too). -->
 <link rel="stylesheet" href="public/css/flux-scroll-story.css?v=cb163716">
+<link rel="stylesheet" href="public/css/flux-home.css?v=b4b2056b">
 <!-- The bundle already hides #app, but if it fails to load without JS the
      half-built shell would show under the notice. Say it here too. -->
 <noscript><style>#app,#splash,.skip-link{display:none!important}</style></noscript>
@@ -158,29 +159,6 @@
     <span class="lx-blob lx-blob-3"></span>
   </div>
   <div class="lx-grid" aria-hidden="true"></div>
-  <div class="lx-lemni" data-fs-logo aria-hidden="true">
-    <svg viewBox="0 0 680 680" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="lxMarkBig" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#00C2FF" stop-opacity="0"/>
-          <stop offset="38%" stop-color="#00C2FF"/>
-          <stop offset="62%" stop-color="#7C5CFF"/>
-          <stop offset="100%" stop-color="#7C5CFF" stop-opacity="0"/>
-        </linearGradient>
-      </defs>
-      <g transform="translate(392,340)">
-        <path class="lx-lemni-path" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"
-          fill="none" stroke="url(#lxMarkBig)" stroke-width="13" stroke-linecap="round"/>
-        <path class="fs-logo-halo" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z" stroke="url(#lxMarkBig)"/>
-        <path class="fs-logo-trace" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z" stroke="url(#lxMarkBig)"/>
-        <path class="fs-logo-comet-halo" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"/>
-        <path class="fs-logo-comet" pathLength="1" d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z"/>
-        <g class="fs-pins" data-fs-pins="Canvas@.07@#E72429|Calendar@.25@#58a6ff|Study tools@.43@#3fb950|Grades@.56@#e3b341|Focus timer@.76@#f78166|Reading log@.9@#a371f7"></g>
-      </g>
-      <circle class="fs-logo-dot" cx="392" cy="340" r="15" fill="#00C2FF"/>
-      <circle class="fs-logo-dot" cx="612" cy="300" r="13" fill="#00C2FF"/>
-    </svg>
-  </div>
   <div class="lx-vignette" aria-hidden="true"></div>
 
   <!-- ── Top bar ── -->
@@ -208,10 +186,12 @@
           <span class="lx-brand-tag">Smart school planner</span>
         </span>
       </a>
-      <nav class="lx-topbar-actions" aria-label="Login">
-        <a class="lx-navlink" href="#features">Features</a>
-        <a class="lx-navlink" href="#grapher">Grapher</a>
-        <a class="lx-navlink" href="suite.html">All apps</a>
+      <nav class="lx-topbar-actions" aria-label="Main">
+        <a class="lx-navlink navlink" href="#students">Students</a>
+        <a class="lx-navlink navlink" href="#study-tools">Study tools</a>
+        <a class="lx-navlink navlink" href="#teachers">Teachers</a>
+        <a class="lx-navlink navlink" href="#apps">All apps</a>
+        <a class="lx-ghost-btn" href="#signin">Sign in</a>
       </nav>
     </div>
   </header>
@@ -220,10 +200,17 @@
 
     <!-- ── Hero ── -->
     <section class="login-scroll-section login-scroll-hero lx-hero" id="top">
-      <!-- Just the name: the scroll story below does the talking. -->
-      <div class="lx-hero-copy lx-hero-name">
-        <h1 class="lx-name">Flux<span class="lx-sr"> Planner, the smart school planner</span></h1>
-        <div class="feat-pills-wrap" aria-hidden="true"><div class="feat-pills" id="featPills"></div></div>
+      <!-- The landing page's headline (styles: flux-home.css, scoped by .lp). -->
+      <div class="lx-hero-copy lp lp-hero">
+        <div class="hero">
+          <p class="kicker">Free for students and teachers</p>
+        <h1 id="heroTitle"><span class="lx-sr">Flux Planner: </span><span class="ln"><span style="--i:0">Your whole</span></span><span class="ln"><span style="--i:1">school life,</span></span><span class="ln"><span style="--i:2"><em>in flow.<svg class="swash" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4,18 C60,6 120,4 170,14 C210,22 205,30 188,24 C170,17 200,6 236,8 C262,9 284,12 296,14"/></svg></em></span></span></h1>
+          <p class="lede">Every planner holds your deadlines. Flux <b>plans the work</b>: your Canvas assignments land on one calendar, and big ones get split into a little each day, finished the day before they're due.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-pri" href="#signup" data-venom>Create a free account <span class="arr" aria-hidden="true">→</span></a>
+          <a class="more" href="#students"><span>See how it works</span><i class="shaft" aria-hidden="true"></i></a>
+</div>
+        </div>
       </div>
 
       <!-- ── Sign-in card ── -->
@@ -344,175 +331,197 @@
         </div>
         <div class="feat-pills-wrap" aria-hidden="true"><div class="feat-pills" id="featPillsLoginCard"></div></div>
       </aside>
-      <a class="lx-cue" href="#fsLogoStory"><span class="lx-cue-line" aria-hidden="true"></span>Scroll to meet Flux</a>
     </section>
 
-    <!-- ── Scroll story (shown to every audience) ── -->
-    <div class="lx-story" style="--fs-a:#00C2FF;--fs-b:#7C5CFF;--fs-card:#111827;--fs-ink:#eaf1ff;--fs-mut:#9fb0cc;margin-inline:calc(-1 * clamp(16px,4vw,40px))">
-    <!-- Scroll story (public/css/flux-scroll-story.css + public/js/flux-scroll-story.js):
-         the Flux mark in the background rises, a light runs once round its loop
-         and pins light up where it passes, then it sinks back; then a week gets
-         planned, then the rest of Flux locks into place. -->
-    <section class="fs-lift" id="fsLogoStory" data-fs data-fs-lift aria-labelledby="fsLiftTitle">
-      <div class="fs-stage">
-        <p class="fs-lift-top fs-k" style="--from:.02;--to:.12">Your whole school life, <span class="fs-serif fs-grad-txt">in flow.</span></p>
-        <ul class="fs-lift-list">
-          <li>Canvas assignments</li><li>Smart calendar</li><li>Study tools</li><li>Grades &amp; GPA</li><li>Focus timer</li><li>Reading log</li>
-        </ul>
-        <h2 class="fs-k" id="fsLiftTitle" style="--from:.66;--to:.78">Every class, every deadline, every test. <span class="fs-serif fs-grad-txt">One calm loop.</span></h2>
+    <!-- ── The landing page: before/after, then one tab at a time ──
+         Markup from the old landing.html; styles in public/css/flux-home.css
+         (scoped to #loginScreen .lp), behaviour in public/js/flux-home.js. -->
+    <div class="lp lp-body">
+  <!-- Filled by flux-purple-day.js on March 26 only. -->
+  <div class="wrap pd-slot" data-purple-day-slot></div>
+  <section class="wrap lp-ba" aria-label="A week without Flux, and with it">
+    <div class="ba" id="ba">
+      <!-- BEFORE -->
+      <div class="ba-layer ba-before" aria-hidden="true">
+        <span class="ba-tag"><i></i>Your week now</span>
+        <div class="mess sticky" style="--l:5%;--t:17%;--r:-7deg;--d:6s">lab report??<br>ask Ms. K <u>what's due</u></div>
+        <div class="mess alert" style="--l:27%;--t:9%;--r:3deg;--d:8s;--dl:-2s"><small><i>C</i>Canvas · now</small><b>Problem set 4.2</b><span class="red">Due tonight at 11:59 PM</span></div>
+        <div class="mess paper" style="--l:9%;--t:49%;--r:2.5deg;--d:9s;--dl:-4s"><h5>to do!!</h5><s>gatsby ch 5</s><br>gatsby ch 6 <em>(quiz?)</em><br>chem lab — results<br>history essay <em>start??</em></div>
+        <div class="mess chat m-hide" style="--l:43%;--t:43%;--r:-2deg;--d:7s;--dl:-1s;--w:.6deg"><span>wait is the history essay due fri or mon</span><span class="me">idk i haven't started 😭</span><span>same</span></div>
+        <div class="mess clock" style="--l:66%;--t:11%;--r:-3deg;--d:5s;--w:.8deg">11:48<small>PM · Sunday</small></div>
+        <div class="mess sticky pink" style="--l:83%;--t:36%;--r:9deg;--d:6.5s;--dl:-3s">QUIZ FRI!!</div>
+        <div class="mess calpage m-hide" style="--l:66%;--t:58%;--r:-5deg;--d:8.5s;--dl:-5s"><b>This month</b><div class="g num"><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><svg viewBox="0 0 100 40" preserveAspectRatio="none"><ellipse cx="50" cy="31" rx="9" ry="9"/><ellipse cx="65" cy="30" rx="8" ry="10" transform="rotate(-8 65 30)"/><ellipse cx="22" cy="9" rx="8" ry="8"/><ellipse cx="93" cy="31" rx="8" ry="9"/></svg></div></div>
+        <div class="mess alert" style="--l:34%;--t:73%;--r:-1.5deg;--d:7.5s;--dl:-6s;--ac:#5865F2"><small><i>!</i>Reminder</small><b>3 assignments due tomorrow</b>and a quiz you forgot about</div>
       </div>
-    </section>
 
-    <section class="fs-week" data-fs aria-labelledby="fsWeekTitle">
-      <div class="fs-stage">
-        <div class="fs-head">
-          <p class="fs-eyebrow">Plan it out</p>
-          <h2 id="fsWeekTitle">One big essay becomes <span class="fs-serif fs-grad-txt">a little each day.</span></h2>
-          <p>Tell Flux how long it takes. It spreads the work across the days before it's due, so you finish a day early.</p>
+      <!-- AFTER -->
+      <div class="ba-layer ba-after">
+        <span class="ba-tag"><i></i>With Flux</span>
+        <div class="fx-board">
+          <div class="fx-head"><h3>This week</h3><span class="num">9 sessions · nothing due tonight</span></div>
+          <div class="fx-week" data-week>
+            <div class="fx-col"><div class="fx-day"><span>Mon</span><b class="num">9</b></div>
+              <div class="fx-blk" style="--c:var(--am)">History essay<span>Research · 1 h</span></div>
+              <div class="fx-blk" style="--c:var(--pk)">Gatsby ch. 6<span>English</span></div></div>
+            <div class="fx-col today"><div class="fx-day"><span>Tue</span><b class="num">10</b></div>
+              <div class="fx-blk" style="--c:var(--cy)">Problem set 4.2<span>From Canvas</span></div>
+              <div class="fx-blk" style="--c:var(--am)">History essay<span>Outline · 45 min</span></div>
+              <div class="fx-blk" style="--c:var(--gn)">Lab report<span>Results · 30 min</span></div></div>
+            <div class="fx-col"><div class="fx-day"><span>Wed</span><b class="num">11</b></div>
+              <div class="fx-blk" style="--c:var(--am)">History essay<span>Draft · 1½ h</span></div>
+              <div class="fx-blk" style="--c:var(--rd)">Quiz review<span>English · 20 min</span></div></div>
+            <div class="fx-col"><div class="fx-day"><span>Thu</span><b class="num">12</b></div>
+              <div class="fx-blk" style="--c:var(--am)">History essay<span>Edit · 45 min</span></div>
+              <div class="fx-blk ok">Essay done<span>A day early</span></div></div>
+            <div class="fx-col"><div class="fx-day"><span>Fri</span><b class="num">13</b></div>
+              <div class="fx-blk due">Quiz<span>Period 3</span></div>
+              <div class="fx-blk due">Essay due<span>Already in</span></div></div>
+          </div>
         </div>
-        <div class="fs-board">
-          <div class="fs-day fs-src">New<b>Task</b></div>
-          <div class="fs-day">Mon<b>9</b></div>
-          <div class="fs-day">Tue<b>10</b></div>
-          <div class="fs-day">Wed<b>11</b></div>
-          <div class="fs-day">Thu<b>12</b></div>
-          <div class="fs-day">Fri<b>13</b></div>
-          <div class="fs-task"><b>History essay</b><small>4 hours · due Friday</small></div>
-          <div class="fs-blk" style="--n:1;--from:.12">Research<small>1 hour</small></div>
-          <div class="fs-blk" style="--n:2;--from:.28">Outline<small>45 min</small></div>
-          <div class="fs-blk" style="--n:3;--from:.44">Draft<small>1½ hours</small></div>
-          <div class="fs-blk" style="--n:4;--from:.6">Edit<small>45 min</small></div>
-          <div class="fs-due">Due<span class="fs-done">✓ Finished Thursday</span></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="fs-bento" data-fs aria-labelledby="fsBentoTitle">
-      <div class="fs-stage">
-        <div class="fs-head">
-          <p class="fs-eyebrow">And the rest</p>
-          <h2 id="fsBentoTitle">Everything else, <span class="fs-serif fs-grad-txt">already in place.</span></h2>
-        </div>
-        <div class="fs-tiles">
-          <article class="fs-tile wide" style="--from:.04;--sx:-60vw;--sy:-10vh;--r:-8deg">
-            <div class="fs-canvas" aria-hidden="true"><span>Problem set 4.2</span><span>Lab report</span></div>
-            <h3>Canvas, built in</h3><p>Connect once. Assignments, due dates and classes come straight in.</p>
-          </article>
-          <article class="fs-tile" style="--from:.1;--sx:30vw;--sy:-40vh;--r:10deg">
-            <span class="fs-big" data-fs-count="118" data-from=".1">118</span>
-            <h3>Study tools</h3><p>Across 16 subjects, sorted into the units you're taught.</p>
-          </article>
-          <article class="fs-tile" style="--from:.16;--sx:60vw;--sy:10vh;--r:12deg">
-            <span class="fs-ring" aria-hidden="true"></span>
-            <h3>Focus timer</h3><p>Pomodoro sessions, countdowns and a full-screen mode.</p>
-          </article>
-          <article class="fs-tile" style="--from:.22;--sx:-50vw;--sy:40vh;--r:-12deg">
-            <div class="fs-month" aria-hidden="true"><i></i><i class="d"></i><i></i><i></i><i class="d" style="--c:#e3b341"></i><i></i><i></i><i></i><i></i><i class="d" style="--c:#3fb950"></i><i></i><i></i><i class="d" style="--c:#f78166"></i><i></i></div>
-            <h3>Smart calendar</h3><p>Tasks, classes and tests on one month, no-school days built in.</p>
-          </article>
-          <article class="fs-tile" style="--from:.28;--sx:-10vw;--sy:60vh;--r:6deg">
-            <h3>College prep</h3><p>Your college list with deadlines, GPA, SAT, ACT and AP/IB scores.</p>
-          </article>
-          <article class="fs-tile wide" style="--from:.34;--sx:50vw;--sy:50vh;--r:-6deg">
-            <div class="fs-modes" aria-hidden="true"><span>Work</span><span>Personal</span></div>
-            <h3>For teachers, too</h3><p>Lesson Hub, classroom tools and staff messages in Work mode, and a private planner for after the last bell.</p>
-          </article>
+        <div class="fx-today">
+          <div class="fx-th">
+            <div><small>Today</small><b data-today-name>Tuesday</b></div>
+            <div class="fx-ring" style="--pct:25"><span class="cnt num"><span data-left>3</span></span><em>left</em></div>
+          </div>
+          <ul class="fx-list">
+            <li class="fx-item done"><label><input type="checkbox" checked><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path pathLength="1" d="M2.2 6.4 4.9 9 9.8 3"/></svg></span><span class="t">Read Ch. 6 — The Great Gatsby</span></label><span class="chip" style="--c:var(--pk)">English</span></li>
+            <li class="fx-item"><label><input type="checkbox"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path pathLength="1" d="M2.2 6.4 4.9 9 9.8 3"/></svg></span><span class="t">Problem set 4.2</span></label><span class="chip" style="--c:var(--cy)">Math</span></li>
+            <li class="fx-item"><label><input type="checkbox"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path pathLength="1" d="M2.2 6.4 4.9 9 9.8 3"/></svg></span><span class="t">History essay — outline</span></label><span class="chip" style="--c:var(--am)">History</span></li>
+            <li class="fx-item"><label><input type="checkbox"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path pathLength="1" d="M2.2 6.4 4.9 9 9.8 3"/></svg></span><span class="t">Lab report — results</span></label><span class="chip" style="--c:var(--gn)">Chem</span></li>
+          </ul>
+          <p class="fx-foot">Go on, tick them off.</p>
         </div>
       </div>
-    </section>
 
+      <div class="ba-line" aria-hidden="true"></div>
+      <div class="ba-knob" aria-hidden="true"><svg width="30" height="16" viewBox="0 0 60 32" fill="none"><path d="M30,16 C32,5 46,5 46,16 C46,27 32,27 30,16 C28,27 14,27 14,16 C14,5 28,5 30,16 Z" stroke="#bcd8ff" stroke-width="4" stroke-linecap="round"/></svg></div>
+      <span class="ba-hint" aria-hidden="true">Drag to sort the week</span>
+      <input class="ba-range" type="range" min="0" max="100" value="62" aria-label="Compare a week without Flux and with Flux. Lower values show more of the Flux week.">
+      <div class="ba-done" role="status" aria-live="polite"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17"/><path pathLength="1" d="M10.5 17.5l4.5 4.5 8.5-9.5"/></svg><span><span data-toast-t>Today's done.</span><small>You're a day ahead on everything.</small></span></div>
     </div>
 
-    <!-- ── Feature showcase (student audience) ── -->
-    <section class="login-scroll-section lx-section" id="features" data-aud-show="student">
-      <div class="lx-wrap">
-        <p class="lx-section-eyebrow">For students</p>
-        <h2 class="lx-section-title">Built to carry your whole semester</h2>
-        <p class="lx-section-lede">Every class, deadline, grade and study session in one calm dashboard, built around your school’s own schedule.</p>
-        <div class="lx-feature-grid" id="loginFeatures">
-          <div class="login-feature-card" data-color="0,194,255">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">College prep</div>
-              <div class="login-feature-desc">Activities, your college list with deadlines, and ideas for activities that fit where you’re applying.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="124,92,255">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">Study tools <span class="lx-tag-new">NEW</span></div>
-              <div class="login-feature-desc"><span data-flux-count="toolCount"></span> tools across <span data-flux-count="subjectCount"></span> subjects, sorted into units: a periodic table, equation balancer, formula sheets, a verb drill for French, German and Spanish, and a graphing calculator.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="59,130,246">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4 M16 2v4 M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M3 10h18"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">Smart calendar</div>
-              <div class="login-feature-desc">Tasks, classes and exams on one month, with your school’s no-school days built in — and a countdown to any day you pick.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="251,191,36">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16 M18 17V9 M13 17V5 M8 17v-3"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">Test scores &amp; GPA</div>
-              <div class="login-feature-desc">GPA, SAT, ACT and AP/IB results in one place, with SAT and ACT superscores worked out for you.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="16,217,160">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z M12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">Timetable import</div>
-              <div class="login-feature-desc">Snap or upload your timetable — Flux reads it and fills in your classes and periods.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="232,121,249">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9 M16.4 3.6a2 2 0 0 1 2.8 2.8L7.5 18.1 3 19.5l1.4-4.5Z"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">Mood &amp; wellbeing</div>
-              <div class="login-feature-desc">A quick daily check-in and a one-line journal with a history to look back on, plus affirmations and a breathing exercise.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="167,139,250">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">Focus &amp; time</div>
-              <div class="login-feature-desc">Pomodoro sessions with a time budget for every subject and a weekly focus heatmap, plus a clock, stopwatch and alarms.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="52,211,153">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">Canvas</div>
-              <div class="login-feature-desc">Bring your Canvas assignments in and add the ones you want to your planner.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="56,189,248">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3v4H8z"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">Plan my week <span class="lx-tag-new">NEW</span></div>
-              <div class="login-feature-desc">Study blocks for the next seven days, fitted around your classes and plans. Move or drop any before you approve them.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="244,114,182">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">Reading log <span class="lx-tag-new">NEW</span></div>
-              <div class="login-feature-desc">Log what you read each day, keep your books and quotes, set a weekly goal, and print a log to hand in.</div>
-            </div>
-          </div>
-          <div class="login-feature-card" data-color="124,92,255">
-            <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg></div>
-            <div class="login-feature-info">
-              <div class="login-feature-name">More Flux apps</div>
-              <div class="login-feature-desc">Free, no account needed.<span data-flux-app="teacher"> Flux Tutor for IB study, with answers marked by Flux AI.</span><span data-flux-app="grapher"> A 3D grapher.</span><span data-flux-app="pixel"> Pixel for diagrams and maths figures.</span><span data-flux-app="flashcards"> Flashcards.</span><span data-flux-app="calculator"> A TI-84 calculator.</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+    <div class="lp-stats" data-fs-reveal aria-label="Flux by the numbers">
+      <div class="lp-stat"><b><span class="odo" data-odo="118">118</span></b><span>interactive study tools</span></div>
+      <div class="lp-stat"><b><span class="odo" data-odo="16">16</span></b><span>study subjects, sorted into units</span></div>
+      <div class="lp-stat"><b><span class="odo" data-odo="4">4</span></b><span>account types, student to admin</span></div>
+      <div class="lp-stat"><b>$<span class="odo" data-odo="0">0</span></b><span>to start, no card, ever</span></div>
+    </div>
+  </section>
 
+  <div class="tabs-bar" id="tabsBar">
+    <nav class="wrap tabs" role="tablist" aria-label="What Flux does">
+      <span class="tab-ink" aria-hidden="true"></span>
+      <a role="tab" href="#students" id="t-students" aria-controls="students" aria-selected="true">Students</a>
+      <a role="tab" href="#study-tools" id="t-study" aria-controls="study-tools" aria-selected="false" tabindex="-1">Study tools</a>
+      <a role="tab" href="#teachers" id="t-teachers" aria-controls="teachers" aria-selected="false" tabindex="-1">Teachers</a>
+      <a role="tab" href="#apps" id="t-apps" aria-controls="apps" aria-selected="false" tabindex="-1">All apps</a>
+    </nav>
+  </div>
+  <div class="lp-panels">
+    <div class="lp-panel" id="students" role="tabpanel" aria-labelledby="t-students">
+  <!-- STUDENTS: the idea, then the scroll story -->
+  <section class="sec sec-first wrap manifesto" aria-labelledby="mfTitle">
+    <p class="kicker" data-fs-reveal>For students</p>
+    <blockquote id="mfTitle" data-fs-reveal><p><span class="qo">“</span>I’ll start it <span class="swap" data-swap><span class="was">tomorrow</span><span class="now">tonight</span></span>.<span class="qc">”</span></p></blockquote>
+    <div class="manifesto-body">
+      <p data-fs-reveal>Everyone says it. Then tomorrow is the night before. Flux breaks the cycle the boring way: it takes a four-hour essay and turns it into <span class="hl">four short sessions</span> on the days before it's due.</p>
+      <p data-fs-reveal style="--i:1">Your Canvas work comes in on its own. Your classes, tests and no-school days sit on one calendar. <b>All that's left is the work itself</b>, a little at a time.</p>
+    </div>
+  </section>
+  <section class="fs-week" data-fs aria-labelledby="fsWeekTitle">
+    <div class="fs-stage">
+      <div class="fs-head">
+        <p class="fs-eyebrow">Plan it out</p>
+        <h2 id="fsWeekTitle">One big essay becomes <span class="fs-serif fs-grad-txt">a little each day.</span></h2>
+        <p>Tell Flux how long it takes. It spreads the work across the days before it's due, so you finish a day early.</p>
+      </div>
+      <div class="fs-board">
+        <div class="fs-day fs-src">New<b>Task</b></div>
+        <div class="fs-day">Mon<b>9</b></div>
+        <div class="fs-day">Tue<b>10</b></div>
+        <div class="fs-day">Wed<b>11</b></div>
+        <div class="fs-day">Thu<b>12</b></div>
+        <div class="fs-day">Fri<b>13</b></div>
+        <div class="fs-task"><b>History essay</b><small>4 hours · due Friday</small></div>
+        <div class="fs-blk" style="--n:1;--from:.12">Research<small>1 hour</small></div>
+        <div class="fs-blk" style="--n:2;--from:.28">Outline<small>45 min</small></div>
+        <div class="fs-blk" style="--n:3;--from:.44">Draft<small>1½ hours</small></div>
+        <div class="fs-blk" style="--n:4;--from:.6">Edit<small>45 min</small></div>
+        <div class="fs-due">Due<span class="fs-done">✓ Finished Thursday</span></div>
+      </div>
+    </div>
+  </section>
+  <section class="wrap" aria-label="Also in the planner">
+    <div class="also">
+      <div data-fs-reveal><span class="mono">01</span><h3>Focus &amp; time</h3><p>Pomodoro sessions, a stopwatch, countdowns and a full-screen classroom mode.</p></div>
+      <div data-fs-reveal style="--i:1"><span class="mono">02</span><h3>College prep</h3><p>Your college list with deadlines, plus GPA, SAT, ACT and AP/IB scores.</p></div>
+      <div data-fs-reveal style="--i:2"><span class="mono">03</span><h3>Mood &amp; balance</h3><p>A quick daily check-in, a one-line journal and a breathing exercise for heavy weeks.</p></div>
+      <div data-fs-reveal style="--i:3"><span class="mono">04</span><h3>Private by design</h3><p>Never sold, never used for ads. Download everything you've put in, any time.</p></div>
+    </div>
+  </section>
+  <!-- AI -->
+  <section class="sec wrap" id="lp-ai" aria-labelledby="aiTitle">
+    <p class="kicker" style="--k:var(--am)" data-fs-reveal><span class="shimmer">AI where it helps</span></p>
+    <div class="head">
+      <h2 id="aiTitle" data-fs-reveal>A hand when you're stuck. <em>Quiet when you're not.</em></h2>
+      <p data-fs-reveal style="--i:1">Flux's AI sits inside the tools you already use, for the jobs that go faster with help.</p>
+    </div>
+    <div class="ai-row">
+      <div data-fs-reveal><h3>Break it down</h3><p>Turn any task into clear first steps when you don't know where to start.</p></div>
+      <div data-fs-reveal style="--i:1"><h3>Reads your timetable</h3><p>Snap or upload your schedule and Flux fills in your classes and periods.</p></div>
+      <div data-fs-reveal style="--i:2"><h3>Activity advisor</h3><p>Ideas for activities, and how your list fits the colleges you're aiming for.</p></div>
+    </div>
+  </section>
+    </div>
+    <div class="lp-panel" id="study-tools" role="tabpanel" aria-labelledby="t-study">
+  <!-- STUDY TOOLS -->
+  <section class="sec sec-first wrap" aria-labelledby="studyTitle">
+    <p class="kicker" style="--k:var(--gn)" data-fs-reveal>Study tools</p>
+    <div class="head">
+      <h2 id="studyTitle" data-fs-reveal>A real study lab, <em>not a page of links.</em></h2>
+      <p data-fs-reveal style="--i:1">118 interactive tools across 16 subjects, shelved the way your school teaches them. Open a shelf.</p>
+    </div>
+    <div class="acc" data-acc data-fs-reveal>
+      <button class="acc-p" type="button" aria-expanded="true" style="--c:#34d0ff">
+        <span class="acc-n">01 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M100 30 160.6 65v70L100 170 39.4 135V65Z"/><circle cx="100" cy="100" r="38"/><path d="M160.6 65 190 48M100 170v28M39.4 65 10 48"/></g><g fill="currentColor"><circle cx="190" cy="48" r="6"/><circle cx="100" cy="198" r="6"/><circle cx="10" cy="48" r="6"/></g></svg></span>
+        <span><span class="acc-t">Science</span>
+        <span class="acc-body"><span class="acc-subj">Chemistry · Physics · Biology · Science toolkit</span>
+          <span class="acc-tools"><i>Equation balancer</i><i>Molar mass</i><i>Periodic table</i><i>Projectile &amp; SUVAT</i><i>Ohm's law</i><i>Moon phases</i><i>Microscopy</i><i>Pedigrees</i><i>Error bars &amp; best fit</i></span></span></span>
+      </button>
+      <button class="acc-p" type="button" aria-expanded="false" style="--c:#5b8def">
+        <span class="acc-n">02 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10 100h180M100 10v180" opacity=".5"/><path d="M10 100c15-60 30-60 45 0s30 60 45 0 30-60 45 0 30 60 45 0"/><circle cx="100" cy="100" r="62" stroke-dasharray="4 8"/></g></svg></span>
+        <span><span class="acc-t">Maths &amp; Computing</span>
+        <span class="acc-body"><span class="acc-subj">Mathematics · Computer Science</span>
+          <span class="acc-tools"><i>Function grapher</i><i>Unit circle</i><i>Matrices</i><i>Normal distribution</i><i>Limits</i><i>Sorting</i><i>Base converter</i><i>Big-O</i><i>Logic gates</i></span></span></span>
+      </button>
+      <button class="acc-p" type="button" aria-expanded="false" style="--c:#d8a657">
+        <span class="acc-n">03 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10 120h180"/><path d="M30 120v-30M75 120v50M120 120v-44M165 120v34"/></g><g fill="currentColor"><circle cx="30" cy="84" r="8"/><circle cx="75" cy="176" r="8"/><circle cx="120" cy="70" r="8"/><circle cx="165" cy="160" r="8"/></g></svg></span>
+        <span><span class="acc-t">Humanities</span>
+        <span class="acc-body"><span class="acc-subj">History &amp; Geo · Global Politics · Psychology · Economics</span>
+          <span class="acc-tools"><i>Map through time</i><i>Capitals quiz</i><i>Branches &amp; case law</i><i>Supply &amp; demand</i><i>Elasticity</i><i>Compound interest</i><i>Key figures</i><i>Conditioning drill</i></span></span></span>
+      </button>
+      <button class="acc-p" type="button" aria-expanded="false" style="--c:#e069b4">
+        <span class="acc-n">04 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><text class="glyph" x="8" y="96">ç</text><text class="glyph" x="80" y="150">ß</text><text class="glyph" x="128" y="84">ñ</text></svg></span>
+        <span><span class="acc-t">Languages</span>
+        <span class="acc-body"><span class="acc-subj">English · French · German · Spanish</span>
+          <span class="acc-tools"><i>Citations</i><i>Literary devices</i><i>Grammar</i><i>Essay scaffold</i><i>French practice</i><i>German practice</i><i>Spanish practice</i></span></span></span>
+      </button>
+      <button class="acc-p" type="button" aria-expanded="false" style="--c:#ff7a59">
+        <span class="acc-n">05 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="2.5"><path d="M0 70h200M0 90h200M0 110h200M0 130h200M0 150h200" opacity=".55"/><path d="M62 140V62M112 120V44M150 100V36" stroke-width="3.5"/><path d="M112 44c18 6 26 18 22 30" stroke-width="3.5"/></g><g fill="currentColor"><ellipse cx="52" cy="140" rx="12" ry="9" transform="rotate(-20 52 140)"/><ellipse cx="102" cy="120" rx="12" ry="9" transform="rotate(-20 102 120)"/><ellipse cx="140" cy="100" rx="12" ry="9" transform="rotate(-20 140 100)"/></g></svg></span>
+        <span><span class="acc-t">Arts</span>
+        <span class="acc-body"><span class="acc-subj">Music · Visual Arts</span>
+          <span class="acc-tools"><i>Circle of fifths</i><i>Scales &amp; chords</i><i>Inversions</i><i>Roman numerals</i><i>Intervals</i><i>Elements &amp; principles</i><i>Movements</i></span></span></span>
+      </button>
+    </div>
+  </section>
+  <div class="wrap">
     <!-- ── Flux Grapher — shown to every audience, and usable without an account ── -->
-    <section class="login-scroll-section lx-section lx-grapher-sec" id="grapher" data-flux-app="grapher" aria-labelledby="lxGrapherTitle">
+    <section class="lx-section lx-grapher-sec lp-grapher" id="grapher" data-flux-app="grapher" aria-labelledby="lxGrapherTitle">
       <div class="lx-wrap">
         <div class="lx-grapher">
           <div class="lx-grapher-copy">
@@ -566,51 +575,96 @@
       </div>
     </section>
 
-    <!-- ── By the numbers ── -->
-    <section class="login-scroll-section lx-section lx-stats-sec" aria-label="Flux by the numbers">
-      <div class="lx-wrap">
-        <div class="lx-statband">
-          <div class="lx-statcell"><b class="grad" data-flux-count="subjectCount"></b><span>study subjects</span></div>
-          <div class="lx-statcell"><b class="grad" data-flux-count="toolCount"></b><span>built-in study tools</span></div>
-          <div class="lx-statcell"><b class="grad">2-in-1</b><span>graphing and lab grapher</span></div>
-          <div class="lx-statcell"><b class="grad">4</b><span>account types, student to admin</span></div>
+  </div>
+    </div>
+    <div class="lp-panel" id="teachers" role="tabpanel" aria-labelledby="t-teachers">
+  <!-- TEACHERS -->
+  <section class="sec sec-first wrap" aria-labelledby="teaTitle">
+    <p class="kicker" style="--k:#b9a6ff" data-fs-reveal>Teachers, counselors &amp; admins</p>
+    <div class="modes">
+      <div>
+        <div class="head" style="grid-template-columns:minmax(0,1fr);margin-bottom:0">
+          <h2 id="teaTitle" data-fs-reveal>A workspace for work.<br><em>A planner for life.</em></h2>
+          <p data-fs-reveal style="--i:1">One staff account, two modes. Lesson plans and caseload never mix with your grocery list, and your evenings stay yours.</p>
+        </div>
+        <div class="seg" role="tablist" aria-label="Staff mode" data-seg data-mode="work" data-fs-reveal style="--i:2">
+          <span class="thumb" aria-hidden="true"></span>
+          <button type="button" role="tab" id="tab-work" aria-controls="mode-work" aria-selected="true">Work mode</button>
+          <button type="button" role="tab" id="tab-personal" aria-controls="mode-personal" aria-selected="false" tabindex="-1">Personal mode</button>
         </div>
       </div>
-    </section>
+      <div class="mode-card" data-fs-reveal style="--i:1">
+        <div class="mode-panel" id="mode-work" role="tabpanel" aria-labelledby="tab-work">
+          <h3>Work mode <span class="mono">school hours</span></h3>
+          <p class="sub">Role-aware tools that follow your job title.</p>
+          <ul class="plist">
+            <li><span class="mono">01</span><span><b>Lesson Hub</b>: today's classes bell by bell, lesson notes, attendance, material reminders and a sub-plan template.</span></li>
+            <li><span class="mono">02</span><span><b>Classroom tools</b>: quick-grade buckets, a fair student picker, a group maker, exit tickets and a big-screen timer.</span></li>
+            <li><span class="mono">03</span><span><b>Messages</b>: direct messages and group chats with colleagues.</span></li>
+            <li><span class="mono">04</span><span><b>Counselor tools</b>: what's coming up, notes for every 1:1, parent call or IEP meeting, and crisis protocols.</span></li>
+            <li><span class="mono">05</span><span><b>Resources</b>: free, classroom-ready material from across the web, sorted by subject.</span></li>
+          </ul>
+        </div>
+        <div class="mode-panel" id="mode-personal" role="tabpanel" aria-labelledby="tab-personal">
+          <h3>Personal mode <span class="mono">after the bell</span></h3>
+          <p class="sub">Everything outside the building.</p>
+          <ul class="plist">
+            <li><span class="mono">01</span><span><b>Personal tasks</b>: errands, appointments and life admin, fully separate from school.</span></li>
+            <li><span class="mono">02</span><span><b>Personal hub</b>: your own dashboard of what matters outside work.</span></li>
+            <li><span class="mono">03</span><span><b>Meeting notes &amp; PD</b>: decisions, action items and your professional development hours.</span></li>
+            <li><span class="mono">04</span><span><b>Wellbeing</b>: check-ins and balance tracking, because burnout helps nobody.</span></li>
+            <li><span class="mono">05</span><span><b>One tap to Google</b>: Gmail, Drive, Docs, Calendar and Classroom from your workspace.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+    </div>
+    <div class="lp-panel" id="apps" role="tabpanel" aria-labelledby="t-apps">
+  <!-- FLUX SUITE -->
+  <section class="sec sec-first wrap" aria-labelledby="appsTitle">
+    <p class="kicker" data-fs-reveal>Flux Suite</p>
+    <div class="head">
+      <h2 id="appsTitle" data-fs-reveal>Free study apps. <em>No account needed.</em></h2>
+      <p data-fs-reveal style="--i:1">The planner's tools also open on their own, on any computer, including the school Chromebook.</p>
+    </div>
+    <ul class="index" data-fs-reveal>
+      <li><a class="app" href="grapher.html" data-flux-app="grapher"><span class="mono">01</span><b>Flux Grapher</b><span>Equations, lab data and 3D</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="periodic.html" data-flux-app="periodic"><span class="mono">02</span><b>Periodic Table</b><span>Trends, spectra, atoms in 3D</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="calculator.html" data-flux-app="calculator"><span class="mono">03</span><b>Calculator</b><span>Works like the TI-84</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="flashcards.html" data-flux-app="flashcards"><span class="mono">04</span><b>Flashcards</b><span>Cards that come back on time</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="composer.html" data-flux-app="composer"><span class="mono">05</span><b>Composer</b><span>Keys, chords and ear training</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="pixel.html" data-flux-app="pixel"><span class="mono">06</span><b>Pixel</b><span>Diagrams and maths figures</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+    </ul>
+    <a class="more suite-more" href="suite.html"><span>Every app in Flux Suite</span><i class="shaft" aria-hidden="true"></i></a>
 
-    <!-- ── For educators (staff audience) ── -->
-    <section class="login-scroll-section lx-section" id="educators" data-aud-show="staff">
-      <div class="lx-wrap">
-        <p class="lx-section-eyebrow lx-eyebrow-vi">For teachers, counselors &amp; admins</p>
-        <h2 class="lx-section-title">A workspace for work.<br>A planner for life. One account.</h2>
-        <p class="lx-section-lede">Staff accounts flip between <b>Work mode</b> and <b>Personal mode</b> — lesson plans and meeting notes never mix with your grocery list, and your evenings stay yours.</p>
-        <div class="lx-edu-grid">
-          <div class="lx-edu-card">
-            <h3>Work mode</h3>
-            <p class="lx-edu-sub">Role-aware tools that follow your job title.</p>
-            <ul class="lx-edu-list">
-              <li><span class="lx-edu-chk">✓</span><span><b>Lesson Hub</b> — today's bell schedule, lesson notes and class-by-class planning.</span></li>
-              <li><span class="lx-edu-chk">✓</span><span><b>Teacher dashboard</b> — what’s first up today, quick-grade buckets and the classroom tools you pick.</span></li>
-              <li><span class="lx-edu-chk">✓</span><span><b>Classroom tools</b> — a fair student picker, a group maker, exit tickets and a big-screen timer.</span></li>
-              <li><span class="lx-edu-chk">✓</span><span><b>Counselor tools</b> — what’s coming up, meeting notes and crisis protocols in one place.</span></li>
-              <li><span class="lx-edu-chk">✓</span><span><b>Messages</b> — direct messages and group chats with colleagues.</span></li>
-              <li><span class="lx-edu-chk">✓</span><span><b>Admin operations</b> — announcements, school calendar and user management.</span></li>
-            </ul>
-          </div>
-          <div class="lx-edu-card lx-edu-card--life">
-            <h3>Personal mode</h3>
-            <p class="lx-edu-sub">Everything after the last bell.</p>
-            <ul class="lx-edu-list">
-              <li><span class="lx-edu-chk lx-edu-chk--g">✓</span><span><b>Personal tasks</b> — errands, appointments and life admin, fully separate from school.</span></li>
-              <li><span class="lx-edu-chk lx-edu-chk--g">✓</span><span><b>Personal hub</b> — your own dashboard of what matters outside the building.</span></li>
-              <li><span class="lx-edu-chk lx-edu-chk--g">✓</span><span><b>Wellbeing</b> — check-ins and balance tracking, because burnout helps nobody.</span></li>
-              <li><span class="lx-edu-chk lx-edu-chk--g">✓</span><span><b>Development</b> — PD hours and growth goals on your own terms.</span></li>
-              <li class="is-google"><span class="lx-edu-chk lx-edu-chk--g">✓</span><span><b>Your Google, your way</b> — personal Gmail, Drive and Calendar stay personal.</span></li>
-            </ul>
-          </div>
+    <div class="social" data-fs-reveal>
+      <div class="social-l">
+        <span class="social-ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span>
+        <div>
+          <h3>Follow @fluxplanner</h3>
+          <p>New features, study tips and what's coming next, first on Instagram.</p>
         </div>
       </div>
-    </section>
+      <a class="btn btn-ig" href="https://www.instagram.com/fluxplanner/" target="_blank" rel="noopener">Follow on Instagram</a>
+    </div>
+  </section>
+    </div>
+  </div>
+
+  <!-- FINALE -->
+  <section class="finale" aria-labelledby="endTitle">
+    <pre class="ascii" aria-hidden="true" data-ascii></pre>
+    <div class="finale-in">
+      <h2 id="endTitle" data-end-title>Your week won't plan itself. <em>Flux will.</em></h2>
+      <p data-end-sub>Setting up takes about two minutes, and every tool is yours with a free account.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-pri" href="#signup" data-venom>Create a free account <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+      <p class="fine"><span>Free to start</span><span>Your data stays yours</span><span>Installs from your browser</span></p>
+    </div>
+  </section>
+    </div>
 
     <!-- ── Voices ── -->
     <!--
@@ -644,19 +698,6 @@
             <blockquote></blockquote>
             <figcaption><span class="lx-quote-av" style="background:linear-gradient(135deg,#34d399,#3b82f6)"></span><span><b></b><small></small></span></figcaption>
           </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── Final CTA ── -->
-    <section class="login-scroll-section lx-section" aria-label="Get started">
-      <div class="lx-wrap">
-        <div class="lx-cta-band">
-          <h2>Ready when you are.</h2>
-          <p>Create a free account and every tool is yours.</p>
-          <div class="lx-cta-actions">
-            <button type="button" class="lx-submit lx-cta-main" onclick="document.getElementById('top').scrollIntoView({behavior:'smooth'})">Create your account <span aria-hidden="true">↑</span></button>
-          </div>
         </div>
       </div>
     </section>
@@ -3050,7 +3091,7 @@
 <!-- Bundled: 197 per-file scripts collapsed into 3 (see scripts/build-web-bundles.mjs + web-bundle-manifest.json; run npm run build:web to rebuild) -->
 <script type="module" src="public/bundles/flux-vendor.c9e011ba.js"></script>
 <script defer src="public/bundles/flux-core.1397b20a.js"></script>
-<script defer src="public/bundles/flux-features.39667621.js"></script>
+<script defer src="public/bundles/flux-features.3720e7b4.js"></script>
 <!-- flux-pulse-layout.js + flux-pulse-perf.js REMOVED (Pulse layout retired) -->
 
 <!-- Feedback modal (vanilla; Radix/shadcn-style dialog pattern) -->
@@ -3166,5 +3207,6 @@
 </div>
 
 <script defer src="public/js/flux-scroll-story.js?v=afe817fc"></script>
+<script defer src="public/js/flux-home.js?v=5b6fffbd"></script>
 </body>
 </html>

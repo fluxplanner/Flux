@@ -50,7 +50,9 @@ test.describe('Purple Day', () => {
 
   test('the landing page carries it too', async ({ page }) => {
     await page.clock.setFixedTime(PURPLE_DAY);
+    // landing.html now forwards to the home page, which carries the landing content.
     await page.goto('/landing.html');
+    await expect(page.locator('#loginScreen')).toBeVisible();
     await expect(page.locator('[data-purple-day-slot] .fxpd')).toBeVisible();
     await expect(page.locator('html')).toHaveClass(/flux-purple-day/);
   });

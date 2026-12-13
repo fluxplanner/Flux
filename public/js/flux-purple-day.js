@@ -99,16 +99,32 @@
       + '<button type="button" class="fxpd-x" aria-label="Hide the Purple Day message">✕</button>';
     el.querySelector('.fxpd-x').addEventListener('click', function () {
       try { localStorage.setItem(KEY, today); } catch (e) { /* storage blocked: hide for now */ }
+      el.dataset.closed = '1';
       el.remove();
     });
     return el;
   }
 
+  // The home page's slot sits in the signed-out screen, which the planner
+  // hides and then takes out of the page once someone is signed in. Inline
+  // there only while that screen shows; otherwise the corner card.
+  var card = null, watching = false;
   function show() {
-    if (dismissed() || document.querySelector('.fxpd')) return;
+    if (dismissed() || !document.body) return;
+    if (card && !card.isConnected && card.dataset.closed) return;
     var slot = document.querySelector('[data-purple-day-slot]');
-    if (slot) slot.appendChild(banner(false));
-    else if (document.body) document.body.appendChild(banner(true));
+    var ls = slot && slot.closest('#loginScreen');
+    var inline = !!slot && (!ls || ls.classList.contains('visible'));
+    if (!card) card = document.querySelector('.fxpd') || banner(!inline);
+    card.classList.toggle('fxpd--float', !inline);
+    var home = inline ? slot : document.body;
+    if (card.parentNode !== home) home.appendChild(card);
+    if (ls && !watching) {
+      watching = true;
+      var mo = new MutationObserver(show);
+      mo.observe(ls, { attributes: true, attributeFilter: ['class', 'style'] });
+      mo.observe(document.body, { childList: true });
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
