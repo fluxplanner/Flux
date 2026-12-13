@@ -66,9 +66,10 @@ test.describe('someone other than the owner', () => {
 
   test('hides any app, not only Synara, with its links and copy', async ({ page }) => {
     await setup(page, ['grapher']);
-    await page.goto('/landing.html');
+    await page.goto('/');
     await page.waitForFunction(() => document.getElementById('fluxHiddenApps')?.textContent !== '');
-    await expect(page.locator('.card', { hasText: 'Flux Grapher' })).toBeHidden();
+    await expect(page.locator('#loginScreen [data-flux-app="grapher"]').first()).toBeHidden();
+    await expect(page.locator('#loginScreen [data-flux-app="pixel"]')).not.toHaveCount(0);
     await page.goto('/grapher.html');
     await expect(page).toHaveURL(/\/suite(\.html)?(#.*)?$/);
     await expect(page.locator('.app--grapher')).toHaveCount(0);
