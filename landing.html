@@ -20,232 +20,466 @@
   }catch(e){}
 })();
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Flux Planner — the free school planner for students, teachers and counselors. Canvas assignments, a smart calendar, 118 study tools across 16 subjects, lesson planning and life admin in one calm place.">
-<meta property="og:title" content="Flux Planner — Your whole school life, in flow">
-<meta property="og:description" content="Canvas assignments, a smart calendar, big tasks planned out day by day, 118 study tools across 16 subjects and teacher workspaces. Free to start.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Flux Planner — your whole school life, in flow</title>
+<meta name="description" content="Flux is the free school planner that plans the work, not just the deadlines. Canvas assignments, a smart calendar, big assignments split into a little each day, 118 study tools across 16 subjects, and a workspace for teachers.">
+<link rel="canonical" href="https://fluxplanner.github.io/Flux/landing.html">
+<!-- Link previews: crawlers don't run scripts, so every URL here is absolute. -->
+<meta property="og:site_name" content="Flux Planner">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://fluxplanner.github.io/Flux/landing.html">
+<meta property="og:title" content="Flux Planner — your whole school life, in flow">
+<meta property="og:description" content="The free planner that turns one big assignment into a little each day. Canvas, calendar, 118 study tools and teacher workspaces.">
+<meta property="og:image" content="https://fluxplanner.github.io/Flux/public/og-landing.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A messy week of sticky notes and due-tonight alerts, sorted into a calm Flux week.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Flux Planner — your whole school life, in flow">
+<meta name="twitter:description" content="The free planner that turns one big assignment into a little each day.">
+<meta name="twitter:image" content="https://fluxplanner.github.io/Flux/public/og-landing.png">
 <meta name="theme-color" content="#0b0f17">
-<title>Flux Planner — the planner students and teachers actually want</title>
+<meta name="color-scheme" content="dark">
 <link rel="icon" type="image/png" href="public/flux-planner-logo.png">
 <link rel="icon" href="favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<script>
-(function(){
-  try{
-    var m=document.createElement('meta');
-    m.setAttribute('property','og:image');
-    m.setAttribute('content', new URL('public/og-card.png', location.href).href);
-    document.head.appendChild(m);
-  }catch(e){}
-})();
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="public/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Flux Planner","applicationCategory":"EducationalApplication","operatingSystem":"Web","url":"https://fluxplanner.github.io/Flux/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free school planner for students, teachers and counselors."}
 </script>
 <script src="public/js/flux-purple-day.js?v=b8cd878a"></script>
 <style>
+@font-face{font-family:'Inter';src:url(public/fonts/inter-latin-var.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(public/fonts/jetbrains-mono-latin-var.woff2) format('woff2');font-weight:100 800;font-display:swap}
+@property --pct{syntax:'<number>';inherits:true;initial-value:0}
+
 :root{
-  /* Same GitHub × Discord palette as the app (flux-theme-2026.css) */
-  --bg:#0b0f17;--bg2:#0f1520;--panel:#141a24;--panel2:#1a212d;
-  --line:#222a36;--line2:#2e3746;
-  --txt:#e8eef6;--mut:#94a0b0;--dim:#6b7584;
+  /* The app's palette (flux-theme-2026.css). Every neutral sits on the same
+     blue-grey hue (~216°) so nothing reads as a stray grey. --cy and --vi keep
+     their names: flux-purple-day.js swaps them on March 26. */
+  --bg:#0b0f17;--bg2:#0e131d;--panel:#131a25;--panel2:#18202d;
+  --line:hsl(216 30% 60% / .13);--line2:hsl(216 30% 65% / .22);
+  --txt:#e8eef6;--mut:hsl(216 18% 68%);--dim:hsl(216 14% 56%);
   --cy:#58a6ff;--vi:#5865F2;--gn:#3fb950;--am:#e3b341;--pk:#a371f7;--rd:#f78166;
-  --grad:linear-gradient(100deg,var(--cy),var(--vi));
-  --r:16px;
+  --serif:ui-serif,'New York','Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --spring:cubic-bezier(.34,1.45,.5,1);
+  --out:cubic-bezier(.2,.75,.2,1);
+  /* An eased fade: alpha follows a smooth curve instead of a straight line,
+     so a fade has no visible edge where it starts. */
+  --ease-r:linear-gradient(90deg,#000 0%,rgba(0,0,0,.987) 8%,rgba(0,0,0,.951) 15.5%,rgba(0,0,0,.896) 22.5%,rgba(0,0,0,.825) 29%,rgba(0,0,0,.741) 35.3%,rgba(0,0,0,.648) 41.2%,rgba(0,0,0,.55) 47.1%,rgba(0,0,0,.45) 52.9%,rgba(0,0,0,.352) 58.8%,rgba(0,0,0,.259) 64.7%,rgba(0,0,0,.175) 71%,rgba(0,0,0,.104) 77.5%,rgba(0,0,0,.049) 84.5%,rgba(0,0,0,.013) 91.9%,transparent 100%);
+  --ease-b:linear-gradient(180deg,#000 0%,rgba(0,0,0,.987) 8%,rgba(0,0,0,.951) 15.5%,rgba(0,0,0,.896) 22.5%,rgba(0,0,0,.825) 29%,rgba(0,0,0,.741) 35.3%,rgba(0,0,0,.648) 41.2%,rgba(0,0,0,.55) 47.1%,rgba(0,0,0,.45) 52.9%,rgba(0,0,0,.352) 58.8%,rgba(0,0,0,.259) 64.7%,rgba(0,0,0,.175) 71%,rgba(0,0,0,.104) 77.5%,rgba(0,0,0,.049) 84.5%,rgba(0,0,0,.013) 91.9%,transparent 100%);
+  --fs-ink:var(--txt);--fs-mut:var(--mut);--fs-card:var(--panel);--fs-line:var(--line);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;scroll-padding-top:80px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;font-feature-settings:'cv11','ss03';background:var(--bg);color:var(--txt);line-height:1.6;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 a{color:inherit;text-decoration:none}
 img,svg{display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
-.grad-txt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-:focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:6px}
-
-/* ── ambient background ── */
-.amb{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.amb::before{content:'';position:absolute;top:-35%;left:-10%;width:75%;height:85%;background:radial-gradient(ellipse,rgba(88,166,255,.13),transparent 65%);filter:blur(40px)}
-.amb::after{content:'';position:absolute;top:10%;right:-20%;width:65%;height:75%;background:radial-gradient(ellipse,rgba(88,101,242,.12),transparent 65%);filter:blur(40px)}
-.amb-grid{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:28px 28px;mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 30%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 30%,transparent 100%)}
+.mono{font-family:var(--mono);font-feature-settings:'zero';letter-spacing:0}
+/* Numbers everywhere get tabular figures and a slashed zero. */
+.num{font-variant-numeric:tabular-nums slashed-zero}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* One focus ring, kept everywhere. */
+:focus-visible{outline:2px solid var(--cy);outline-offset:3px;border-radius:8px}
+::selection{background:rgba(88,166,255,.35);color:#fff}
 main,header.top,footer{position:relative;z-index:1}
+/* The background mark only shows while the loop story lifts it; at rest it
+   sat on top of the headline. */
+body .fs-ghost{opacity:var(--fs-lift,0)}
 
-/* ── topbar ── */
-.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(11,15,23,.74);border-bottom:1px solid var(--line)}
-.top-in{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.12rem;letter-spacing:-.02em}
-.brand small{display:block;font-size:.64rem;font-weight:600;color:var(--dim);letter-spacing:.07em;text-transform:uppercase;line-height:1.2}
-.top-nav{display:flex;align-items:center;gap:22px;font-size:.92rem;color:var(--mut)}
-.top-nav a:hover{color:var(--txt)}
+/* Small labels: never thin, never tiny. */
+.kicker{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-feature-settings:'zero';font-size:.8rem;font-weight:600;color:var(--mut);letter-spacing:.02em;margin-bottom:22px}
+.kicker::before{content:'';width:22px;height:2px;border-radius:2px;background:var(--k,var(--cy))}
+
+/* A marker highlight that runs a little past the word on both sides. */
+.hl{position:relative;white-space:nowrap;padding:0 .18em;margin:0 -.18em;-webkit-box-decoration-break:clone;box-decoration-break:clone;
+  background:linear-gradient(176deg,transparent 18%,var(--hl,rgba(88,166,255,.34)) 22%,var(--hl,rgba(88,166,255,.24)) 80%,transparent 84%) 0 0/0% 100% no-repeat;transition:background-size .9s var(--out) .25s;color:var(--txt)}
+.hl.on{background-size:100% 100%}
+
+/* ── buttons ───────────────────────────────────────────────────────── */
+.btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;font-weight:700;font-size:1rem;letter-spacing:-.01em;border-radius:14px;padding:15px 24px;transition:transform .2s var(--spring),box-shadow .2s ease,background-color .2s ease,color .2s ease}
+.btn:active{transform:scale(.97)}
+/* Primary: solid accent, shadow tinted with the same blue. The fill spreads
+   from wherever the pointer came in. */
+.btn-pri{background:var(--cy);color:#06101f;box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 14px 34px -14px color-mix(in srgb,var(--cy) 85%,#000),0 4px 12px -6px color-mix(in srgb,var(--cy) 70%,transparent)}
+.btn-pri::before{content:'';position:absolute;z-index:-1;left:var(--mx,50%);top:var(--my,50%);width:260%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#a9d1ff 0 40%,#8cc2ff 70%);transform:translate(-50%,-50%) scale(0);transition:transform .55s var(--out)}
+.btn-pri:hover::before{transform:translate(-50%,-50%) scale(1)}
+.btn-pri:hover{box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 18px 40px -14px color-mix(in srgb,var(--cy) 95%,#000),0 4px 14px -6px var(--cy)}
+.btn-sm{padding:10px 16px;font-size:.92rem;border-radius:11px}
+.btn .arr{display:inline-block;transition:transform .3s var(--spring)}
+.btn:hover .arr{transform:translateX(4px)}
+/* "Learn more" link: the arrow's shaft grows on hover. */
+.more{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font-weight:650;color:var(--txt);padding:15px 4px}
+.more .shaft{position:relative;width:14px;height:2px;border-radius:2px;background:currentColor;transition:width .35s var(--out)}
+.more .shaft::after{content:'';position:absolute;right:-1px;top:50%;width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
+.more:hover .shaft,.more:focus-visible .shaft{width:30px}
+.more span:first-child{background:linear-gradient(currentColor,currentColor) 0 100%/0 1.5px no-repeat;transition:background-size .35s var(--out);padding-bottom:2px}
+.more:hover span:first-child{background-size:100% 1.5px}
+
+/* ── top bar ───────────────────────────────────────────────────────── */
+.top{position:sticky;top:0;z-index:50;transition:background-color .3s,border-color .3s,backdrop-filter .3s;border-bottom:1px solid transparent}
+.top.scrolled{background:rgba(11,15,23,.78);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border-bottom-color:var(--line)}
+.top-in{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;letter-spacing:-.03em}
+.top-nav{display:flex;align-items:center;gap:6px;font-size:.94rem;font-weight:550;color:var(--mut)}
+.navlink{padding:8px 12px;border-radius:10px;transition:color .2s,background-color .2s}
+.navlink:hover{color:var(--txt);background:hsl(216 30% 60% / .08)}
+.top-nav .btn{margin-left:8px}
 /* Instagram: a labelled pill in the top-right corner, visible on every width. */
-.ig-link{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 5px;border-radius:999px;font-weight:700;font-size:.86rem;color:#fff;background:linear-gradient(120deg,rgba(225,48,108,.22),rgba(150,47,191,.18));border:1px solid rgba(225,48,108,.55);box-shadow:0 6px 22px -8px rgba(225,48,108,.7);transition:transform .15s,border-color .15s,box-shadow .15s}
-.top-nav a.ig-link:hover{color:#fff;transform:translateY(-1px);border-color:rgba(225,48,108,.9);box-shadow:0 8px 26px -6px rgba(225,48,108,.85)}
-.ig-dot{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;background:linear-gradient(135deg,#feda75,#fa7e1e 25%,#d62976 55%,#962fbf 80%,#4f5bd5)}
-@media(max-width:480px){.ig-txt{display:none}.ig-link{padding:0 4px}.brand small{display:none}.top-nav .btn{white-space:nowrap}}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;border-radius:12px;padding:13px 22px;font-size:.96rem;cursor:pointer;border:none;transition:transform .15s ease,box-shadow .15s ease,filter .15s ease,background .15s ease}
-.btn-pri{background:var(--grad);color:#fff;box-shadow:0 10px 30px -8px rgba(88,166,255,.55)}
-.btn-pri:hover{transform:translateY(-2px);filter:brightness(1.08)}
-.btn-ghost{background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--txt)}
-.btn-ghost:hover{background:rgba(255,255,255,.09)}
-.btn-sm{padding:9px 16px;font-size:.88rem;border-radius:10px}
-@media(max-width:820px){.top-nav .navlink{display:none}.top-nav{gap:12px}}
+.ig-link{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 5px;margin-left:6px;border-radius:999px;font-weight:700;font-size:.88rem;color:#fff;background:rgba(225,48,108,.12);border:1px solid rgba(225,48,108,.45);box-shadow:0 8px 22px -12px rgba(225,48,108,.8);transition:transform .2s var(--spring),border-color .2s,box-shadow .2s}
+.ig-link:hover{transform:translateY(-1px);border-color:rgba(225,48,108,.9);box-shadow:0 10px 26px -10px rgba(225,48,108,.9)}
+.ig-dot{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;background:linear-gradient(135deg,#feda75,#fa7e1e 25%,#d62976 55%,#962fbf 80%,#4f5bd5)}
+@media(max-width:900px){.navlink{display:none}}
+@media(max-width:480px){.ig-txt{display:none}.ig-link{padding:0 4px}.top-nav .btn{padding:9px 13px}.brand-sub{display:none}}
 
-/* ── hero ── */
+/* ── hero ──────────────────────────────────────────────────────────── */
 .pd-slot:not(:empty){padding-top:28px}
-.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px;align-items:center;padding:80px 24px 30px}
-.pd-slot:not(:empty)+.hero{padding-top:44px}
-.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(63,185,80,.08);border:1px solid rgba(63,185,80,.3);color:#9be9a8;font-size:.8rem;font-weight:600;padding:6px 14px;border-radius:999px;margin-bottom:24px}
-.hero-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--gn);box-shadow:0 0 10px var(--gn);animation:pulse 2s infinite}
-@keyframes pulse{50%{opacity:.4}}
-.hero h1{font-size:clamp(2.5rem,5.4vw,4.1rem);font-weight:900;letter-spacing:-.045em;line-height:1.04;margin-bottom:22px}
-.hero .lede{font-size:clamp(1.02rem,1.7vw,1.18rem);color:var(--mut);max-width:540px;margin-bottom:32px}
-.hero-ctas{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.hero-note{font-size:.84rem;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px 16px}
-.hero-note span::before{content:'✓ ';color:var(--gn);font-weight:800}
-@media(max-width:940px){
-  .hero{grid-template-columns:minmax(0,1fr);gap:44px;padding-top:56px;text-align:center}
-  .hero .lede{margin-left:auto;margin-right:auto}
-  .hero-ctas,.hero-note{justify-content:center}
+.hero{padding-top:clamp(40px,8svh,88px)}
+.hero-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px 64px;align-items:end;margin-bottom:clamp(36px,6svh,56px)}
+.hero h1{font-size:clamp(2.9rem,7.4vw,6.2rem);font-weight:820;letter-spacing:-.055em;line-height:.94;text-wrap:balance}
+.hero h1 .ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.hero h1 .ln>span{display:inline-block;animation:rise 1s var(--out) both;animation-delay:calc(var(--i,0)*110ms + 80ms)}
+@keyframes rise{from{transform:translateY(108%) rotate(2deg)}}
+.hero h1 em{position:relative;font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.035em;padding-right:.06em}
+/* The loop under "in flow" draws itself once, like the Flux mark. */
+.hero h1 .swash{position:absolute;left:-2%;right:-4%;bottom:-.16em;width:106%;height:.36em;overflow:visible;pointer-events:none}
+.hero h1 .swash path{fill:none;stroke:var(--cy);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.3s var(--out) .9s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.hero-side{padding-bottom:10px}
+.hero .lede{font-size:clamp(1.04rem,1.5vw,1.17rem);color:var(--mut);max-width:440px;margin-bottom:26px;animation:fadeup .9s var(--out) .45s both}
+.hero .lede b{color:var(--txt);font-weight:650}
+.hero-ctas{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;animation:fadeup .9s var(--out) .58s both}
+@keyframes fadeup{from{opacity:0;transform:translateY(14px)}}
+@media(max-width:900px){.hero-top{grid-template-columns:minmax(0,1fr);gap:26px}.hero .lede{max-width:560px}}
+
+/* ── before / after: the same week, without Flux and with it ─────────── */
+.ba{--x:62%;position:relative;height:clamp(540px,66svh,640px);border-radius:28px;overflow:hidden;isolation:isolate;
+  border:1px solid var(--line2);background:#0c1019;
+  box-shadow:0 60px 120px -60px rgba(24,70,170,.7),0 0 0 1px rgba(255,255,255,.02) inset;
+  animation:fadeup 1.1s var(--out) .7s both;user-select:none;-webkit-user-select:none}
+.ba-layer{position:absolute;inset:0}
+.ba-after{clip-path:inset(0 0 0 var(--x));-webkit-clip-path:inset(0 0 0 var(--x))}
+.ba-tag{position:absolute;top:18px;z-index:3;display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-feature-settings:'zero';font-size:.78rem;font-weight:650;padding:7px 12px;border-radius:999px;white-space:nowrap}
+.ba-before .ba-tag{left:18px;color:#ffb3a1;background:rgba(247,129,102,.12);border:1px solid rgba(247,129,102,.32)}
+.ba-after .ba-tag{right:18px;color:#bfdcff;background:rgba(88,166,255,.12);border:1px solid rgba(88,166,255,.34)}
+.ba-tag i{width:7px;height:7px;border-radius:50%;background:currentColor}
+
+/* the divider */
+.ba-line{position:absolute;z-index:4;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(190,220,255,.9) 18%,#fff 50%,rgba(190,220,255,.9) 82%,transparent);box-shadow:0 0 18px rgba(88,166,255,.8)}
+.ba-knob{position:absolute;z-index:5;top:50%;left:var(--x);width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;
+  display:grid;place-items:center;cursor:ew-resize;touch-action:none;
+  background:radial-gradient(circle at 50% 35%,#1d2738,#0f1520);border:1px solid rgba(160,200,255,.5);
+  box-shadow:0 12px 30px -10px rgba(30,90,200,.9),0 0 0 6px rgba(88,166,255,.10);transition:transform .25s var(--spring),box-shadow .25s}
+.ba-knob:hover,.ba.dragging .ba-knob{transform:scale(1.08);box-shadow:0 14px 34px -10px rgba(30,90,200,1),0 0 0 10px rgba(88,166,255,.14)}
+.ba-knob::before,.ba-knob::after{content:'';position:absolute;top:50%;width:7px;height:7px;border:solid #bcd8ff;border-width:2px 2px 0 0;margin-top:-4px}
+.ba-knob::before{left:-16px;transform:rotate(-135deg)}
+.ba-knob::after{right:-16px;transform:rotate(45deg)}
+.ba:has(.ba-range:focus-visible) .ba-knob{outline:2px solid var(--cy);outline-offset:5px}
+.ba-range{position:absolute;inset:auto 0 0 0;opacity:0;pointer-events:none;height:1px}
+.ba-hint{position:absolute;z-index:5;left:var(--x);bottom:20px;transform:translateX(-50%);font-size:.82rem;font-weight:600;color:#dbe9ff;white-space:nowrap;
+  padding:7px 13px;border-radius:999px;background:rgba(15,21,32,.86);border:1px solid var(--line2);pointer-events:none;transition:opacity .4s}
+.ba.touched .ba-hint{opacity:0}
+
+/* BEFORE — everything everywhere. A faint dither, a desk-lamp glow. */
+.ba-before{background:
+  radial-gradient(ellipse 60% 70% at 70% 20%,rgba(247,129,102,.10),transparent 70%),
+  radial-gradient(ellipse 50% 60% at 15% 90%,rgba(227,179,65,.07),transparent 70%),
+  radial-gradient(hsl(216 30% 80% / .07) 1px,transparent 1.3px) 0 0/5px 5px,#0c1019}
+.mess{position:absolute;left:var(--l);top:var(--t);transform:rotate(var(--r));animation:fidget var(--d,7s) ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
+@keyframes fidget{to{transform:rotate(calc(var(--r) + var(--w,1.2deg))) translateY(-3px)}}
+.ba.paused .mess{animation-play-state:paused}
+.sticky{width:180px;padding:16px 16px 20px;background:linear-gradient(170deg,#ffe58a,#f3cf5b);color:#3a2c05;font-family:var(--serif);font-style:italic;font-size:1.15rem;line-height:1.25;border-radius:2px 2px 14px 2px;
+  box-shadow:0 18px 30px -14px rgba(120,80,0,.75),0 2px 0 rgba(0,0,0,.08)}
+.sticky.pink{width:130px;background:linear-gradient(170deg,#ffb4cf,#f58ab0);color:#4a0f24;font-family:'Inter',sans-serif;font-style:normal;font-weight:850;font-size:1.05rem;letter-spacing:-.01em;box-shadow:0 18px 30px -14px rgba(140,20,70,.7)}
+.sticky u{text-decoration:none;background:linear-gradient(transparent 70%,rgba(200,40,40,.5) 70%)}
+.alert{width:270px;padding:12px 14px;border-radius:14px;background:rgba(27,32,44,.96);border:1px solid hsl(216 30% 70% / .16);font-size:.86rem;line-height:1.35;box-shadow:0 22px 40px -20px rgba(0,0,0,.9)}
+.alert small{display:flex;align-items:center;gap:7px;font-size:.75rem;font-weight:650;color:var(--dim);margin-bottom:4px}
+.alert small i{width:16px;height:16px;border-radius:5px;background:var(--ac,#e5483f);display:grid;place-items:center;color:#fff;font-style:normal;font-size:.62rem;font-weight:900}
+.alert b{display:block;font-weight:700;color:#f1f4f9}
+.alert .red{color:#ff9b86;font-weight:700}
+.paper{width:220px;padding:18px 18px 16px 30px;background:#ece6d6;color:#2b2a26;font-size:.95rem;line-height:1.75;border-radius:3px;
+  background-image:linear-gradient(90deg,transparent 22px,rgba(220,80,80,.45) 22px,rgba(220,80,80,.45) 23.5px,transparent 23.5px),repeating-linear-gradient(transparent 0 26px,rgba(70,110,170,.22) 26px 27px);
+  background-position:0 0,0 10px;box-shadow:0 22px 34px -18px rgba(70,50,10,.8);
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle at 6px 100%,transparent 5px,#000 5.5px) bottom left/12px 9px repeat-x;
+  mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle at 6px 100%,transparent 5px,#000 5.5px) bottom left/12px 9px repeat-x}
+.paper h5{font-family:var(--serif);font-style:italic;font-size:1.05rem;font-weight:600;margin-bottom:2px}
+.paper s{text-decoration-color:rgba(190,30,30,.75);text-decoration-thickness:2px}
+.paper em{font-family:var(--serif);color:#a3271b}
+.chat{display:flex;flex-direction:column;gap:6px;width:250px}
+.chat span{align-self:flex-start;max-width:92%;padding:9px 13px;border-radius:18px 18px 18px 5px;background:#262d3b;color:#e8eef6;font-size:.88rem;line-height:1.35}
+.chat span.me{align-self:flex-end;border-radius:18px 18px 5px 18px;background:#3a4357}
+.clock{font-family:var(--mono);font-feature-settings:'zero';font-size:2.6rem;font-weight:700;letter-spacing:-.04em;color:#ff8f78;text-shadow:0 0 28px rgba(255,100,70,.45)}
+.clock small{display:block;font-size:.8rem;font-weight:600;letter-spacing:0;color:#c08a80;text-shadow:none}
+.calpage{width:170px;padding:10px 12px 12px;background:#f2f0ea;color:#333;border-radius:8px;box-shadow:0 22px 34px -18px rgba(0,0,0,.9)}
+.calpage b{display:block;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#b4382c;margin-bottom:6px}
+.calpage .g{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:4px 2px;font-size:.72rem;font-weight:600;text-align:center;color:#4a4a4a}
+.calpage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.calpage svg ellipse{fill:none;stroke:#d23b2b;stroke-width:1.8}
+
+/* AFTER — the same things, in their place. */
+.ba-after{background:linear-gradient(180deg,var(--panel),var(--bg2));display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;padding:66px 22px 22px}
+.fx-board{display:flex;flex-direction:column;min-width:0}
+.fx-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 12px}
+.fx-head h3{font-size:1.25rem;font-weight:800;letter-spacing:-.03em}
+.fx-head span{font-size:.82rem;color:var(--dim);font-weight:550}
+.fx-week{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-height:0}
+.fx-col{display:flex;flex-direction:column;gap:7px;padding:8px;border-radius:16px;background:hsl(216 30% 60% / .045);border:1px solid var(--line);min-width:0}
+.fx-col.today{background:rgba(88,166,255,.07);border-color:rgba(88,166,255,.4)}
+.fx-day{display:flex;align-items:baseline;justify-content:space-between;padding:2px 4px 6px;font-size:.78rem;font-weight:650;color:var(--dim)}
+.fx-day b{font-size:1.15rem;font-weight:800;color:var(--txt);letter-spacing:-.02em}
+.fx-col.today .fx-day{color:#a8cfff}
+.fx-blk{--c:var(--cy);position:relative;padding:8px 9px 8px 11px;border-radius:10px;font-size:.8rem;line-height:1.3;font-weight:650;color:#eef3fa;
+  background:color-mix(in srgb,var(--c) 15%,#121926);border:1px solid color-mix(in srgb,var(--c) 32%,transparent);overflow:hidden}
+.fx-blk::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--c)}
+.fx-blk span{display:block;font-size:.74rem;font-weight:550;color:color-mix(in srgb,var(--c) 55%,#dfe8f3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-blk.due{background:transparent;border-style:dashed;border-color:color-mix(in srgb,var(--rd) 60%,transparent);color:#ffb3a1}
+.fx-blk.due::before{display:none}
+.fx-blk.ok{border-color:color-mix(in srgb,var(--gn) 50%,transparent);background:color-mix(in srgb,var(--gn) 12%,#121926)}
+.fx-blk.ok::before{background:var(--gn)}
+
+.fx-today{display:flex;flex-direction:column;min-width:0;padding:16px;border-radius:20px;background:var(--panel2);border:1px solid var(--line2);box-shadow:0 30px 60px -36px rgba(0,0,0,.9)}
+.fx-th{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.fx-th small{display:block;font-size:.78rem;font-weight:650;color:var(--dim)}
+.fx-th b{font-size:1.25rem;font-weight:800;letter-spacing:-.03em}
+.fx-ring{--pct:25;position:relative;flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--gn) calc(var(--pct)*1%),hsl(216 30% 60% / .16) 0);transition:--pct .7s var(--out)}
+.fx-ring::before{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--panel2)}
+.fx-ring .cnt{position:relative;display:grid;line-height:1;text-align:center;overflow:hidden;height:1.2em;font-weight:800;font-size:1.05rem}
+.fx-ring .cnt span{grid-area:1/1;transition:transform .45s var(--spring),opacity .3s}
+.fx-ring .cnt span.old{transform:translateY(-110%);opacity:0}
+.fx-ring .cnt span.new{animation:popin .5s var(--spring) both}
+@keyframes popin{from{transform:translateY(90%) scale(.6);opacity:0}}
+.fx-ring em{position:absolute;bottom:-17px;font-style:normal;font-size:.72rem;font-weight:650;color:var(--dim);white-space:nowrap}
+.fx-list{list-style:none;display:flex;flex-direction:column;gap:7px}
+.fx-item{display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:12px;background:hsl(216 30% 60% / .05);border:1px solid var(--line);transition:background-color .3s,border-color .3s}
+.fx-item.done{background:transparent;border-color:transparent}
+.fx-item label{flex:1;min-width:0;display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.88rem;font-weight:550}
+.fx-item input{position:absolute;opacity:0;width:20px;height:20px;margin:0;cursor:pointer}
+.box{position:relative;flex:none;width:20px;height:20px;border-radius:7px;border:2px solid hsl(216 25% 50%);display:grid;place-items:center;transition:background-color .25s,border-color .25s,transform .35s var(--spring)}
+.box svg{width:12px;height:12px}
+.box path{fill:none;stroke:#07210f;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .32s var(--out) .08s}
+.fx-item input:checked+.box{background:var(--gn);border-color:var(--gn);animation:boxpop .45s var(--spring)}
+.fx-item input:checked+.box path{stroke-dashoffset:0}
+@keyframes boxpop{40%{transform:scale(.78)}}
+.fx-item input:focus-visible+.box{outline:2px solid var(--cy);outline-offset:3px}
+.fx-item .t{position:relative;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
+/* The strike draws across, left to right. */
+.fx-item .t::after{content:'';position:absolute;left:0;top:52%;height:1.5px;width:100%;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s var(--out) .12s}
+.fx-item.done .t{color:var(--dim)}
+.fx-item.done .t::after{transform:scaleX(1)}
+.chip{flex:none;font-size:.72rem;font-weight:700;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 16%,transparent);color:color-mix(in srgb,var(--c) 60%,#fff)}
+.fx-foot{margin-top:auto;padding-top:12px;font-size:.8rem;color:var(--dim);font-weight:550}
+
+/* toast + confetti live above both layers */
+.toast{position:absolute;z-index:7;right:34px;bottom:34px;display:flex;align-items:center;gap:12px;padding:12px 18px 12px 12px;border-radius:16px;white-space:nowrap;
+  background:#f3f7fc;color:#0b1220;font-weight:650;font-size:.92rem;box-shadow:0 24px 50px -16px rgba(20,140,70,.55),0 6px 16px -8px rgba(0,0,0,.6);
+  transform:translateY(24px) scale(.92);opacity:0;pointer-events:none;transition:transform .5s var(--spring),opacity .25s}
+.toast.open{transform:none;opacity:1}
+.toast small{display:block;font-size:.8rem;font-weight:550;color:#4b5565}
+.toast svg{flex:none;width:34px;height:34px}
+.toast circle{fill:var(--gn)}
+.toast path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.toast.open path{transition:stroke-dashoffset .45s var(--out) .25s;stroke-dashoffset:0}
+.toast.open circle{animation:boxpop .5s var(--spring) .1s}
+.confetti{position:absolute;z-index:6;width:8px;height:12px;border-radius:2px;pointer-events:none;will-change:transform}
+
+@media(max-width:760px){
+  .toast{right:14px;left:14px;bottom:14px}
+  .ba{--x:58%;height:620px;border-radius:22px}
+  .ba-after{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;padding:60px 14px 14px;gap:12px}
+  .fx-week{gap:5px}
+  .fx-col{padding:5px;gap:5px;border-radius:12px}
+  .fx-day{flex-direction:column;align-items:center;padding:2px 0 4px;font-size:.7rem}
+  .fx-blk{padding:0;height:10px;border-radius:5px;font-size:0;background:var(--c);border:0}
+  .fx-blk::before,.fx-blk span{display:none}
+  .fx-blk.due{height:10px;background:transparent;border:1.5px dashed var(--rd)}
+  .fx-blk.ok{background:var(--gn)}
+  .fx-head{margin-bottom:8px}
+  .fx-today{padding:12px}
+  .sticky{width:150px;font-size:1rem;padding:12px}
+  .alert{width:220px;font-size:.8rem}
+  .paper{width:180px;font-size:.84rem}
+  .clock{font-size:2rem}
+  .m-hide{display:none}
+  .sticky.pink{--l:64%!important;--t:31%!important}
+  .ba-hint{bottom:14px}
 }
 
-/* hero mock: a calm, drawn-in-CSS preview of the planner */
-.mock{position:relative;background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line2);border-radius:22px;padding:18px;box-shadow:0 40px 90px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.02) inset;text-align:left}
-.mock::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(88,166,255,.55),transparent 35%,transparent 65%,rgba(88,101,242,.5));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-.mock-bar{display:flex;align-items:center;gap:6px;margin-bottom:16px}
-.mock-bar i{width:10px;height:10px;border-radius:50%;background:var(--line2)}
-.mock-bar b{margin-left:10px;font-size:.78rem;color:var(--dim);font-weight:600}
-.mock-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
-.mock-head h3{font-size:1.15rem;font-weight:800;letter-spacing:-.02em}
-.mock-head span{font-size:.76rem;color:var(--dim)}
-.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:16px}
-.day{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center;font-size:.7rem;color:var(--dim)}
-.day b{display:block;font-size:1rem;color:var(--txt);font-weight:800}
-.day.on{background:rgba(88,166,255,.12);border-color:rgba(88,166,255,.45);color:#a5cdff}
-.day .pips{display:flex;justify-content:center;gap:3px;margin-top:5px;height:5px}
-.day .pips i{width:5px;height:5px;border-radius:50%}
-.tasks{display:flex;flex-direction:column;gap:8px}
-.task{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.86rem}
-.task .box{flex:none;width:18px;height:18px;border-radius:6px;border:2px solid var(--line2)}
-.task.done .box{background:var(--gn);border-color:var(--gn);position:relative}
-.task.done .box::after{content:'';position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid #0b0f17;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.task.done .t{color:var(--dim);text-decoration:line-through}
-.task .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip{flex:none;font-size:.68rem;font-weight:700;padding:3px 8px;border-radius:999px}
-.c-cy{background:rgba(88,166,255,.14);color:#a5cdff}
-.c-gn{background:rgba(63,185,80,.14);color:#8ddb98}
-.c-am{background:rgba(227,179,65,.14);color:#f2cc60}
-.c-pk{background:rgba(163,113,247,.16);color:#c9a7ff}
-.mock-float{position:absolute;right:-18px;bottom:-22px;background:var(--panel2);border:1px solid var(--line2);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 20px 50px -18px rgba(0,0,0,.9);font-size:.8rem}
-.mock-float .ring{width:38px;height:38px;border-radius:50%;background:conic-gradient(var(--cy) 0 62%,var(--line2) 62% 100%);display:grid;place-items:center}
-.mock-float .ring::after{content:'';width:28px;height:28px;border-radius:50%;background:var(--panel2)}
-.mock-float b{display:block;font-size:.86rem}
-.mock-float span{color:var(--dim)}
-@media(max-width:940px){.mock{width:100%;max-width:520px;margin:0 auto}.mock-float{right:8px}}
-@media(max-width:480px){.mock-float{display:none}}
+/* ── stats: digits roll into place ─────────────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(60px,9svh,96px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:26px 0 24px;border-left:1px solid var(--line);padding-left:22px}
+.stat:first-child{border-left:0;padding-left:0}
+.stat b{display:flex;font-size:clamp(2.2rem,4.4vw,3.4rem);font-weight:800;letter-spacing:-.05em;line-height:1;margin-bottom:8px;font-variant-numeric:tabular-nums slashed-zero}
+.stat>span{font-size:.92rem;color:var(--mut);font-weight:550}
+.odo{display:inline-flex;overflow:hidden;height:1em;line-height:1}
+.odo .col{display:flex;flex-direction:column;transition:transform 1.4s cubic-bezier(.16,1,.3,1);transition-delay:calc(var(--i)*90ms)}
+.odo .col i{font-style:normal;height:1em}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(3){border-left:0;padding-left:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 
-/* trust strip */
-.strip{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;margin:64px auto 0;padding:20px 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--dim);font-size:.86rem;font-weight:600}
-.strip b{color:var(--txt);font-weight:900;font-size:1.05rem;margin-right:6px}
+/* ── manifesto ─────────────────────────────────────────────────────── */
+.sec{padding-top:clamp(96px,14svh,150px)}
+.manifesto blockquote{font-family:var(--serif);font-style:italic;font-weight:500;font-size:clamp(2.4rem,6.6vw,5.4rem);line-height:1.02;letter-spacing:-.03em;max-width:15ch}
+/* Hang the opening quote mark in the margin so the words line up with
+   everything else on the page. */
+.manifesto blockquote p{hanging-punctuation:first last}
+.qo{margin-left:-.42em;color:var(--cy)}
+.qc{color:var(--cy)}
+@supports (hanging-punctuation:first){.qo{margin-left:0}}
+.swap{display:inline-grid;justify-items:start;vertical-align:bottom;white-space:nowrap;transition:width .55s var(--out) 1.1s}
+.swap>span{grid-area:1/1;transition:transform .6s var(--out),opacity .45s,filter .45s}
+.swap .was{position:relative}
+.swap .was::after{content:'';position:absolute;left:-2%;right:-2%;top:56%;height:.07em;border-radius:1em;background:var(--rd);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--out) .3s}
+.swap .now{color:var(--cy);opacity:0;transform:translateY(.5em);filter:blur(6px)}
+.swap.on .was::after{transform:scaleX(1)}
+.swap.on .was{transform:translateY(-.55em);opacity:0;filter:blur(6px);transition-delay:1.05s}
+.swap.on .now{opacity:1;transform:none;filter:none;transition-delay:1.15s}
+.manifesto-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 64px;margin-top:clamp(36px,6svh,56px);max-width:980px}
+.manifesto-body p{font-size:clamp(1.06rem,1.5vw,1.2rem);color:var(--mut);line-height:1.65}
+.manifesto-body p b{color:var(--txt);font-weight:650}
+@media(max-width:760px){.manifesto-body{grid-template-columns:minmax(0,1fr)}}
 
-/* sections */
-.sec{padding:110px 0 8px}
-.eyebrow{display:inline-block;font-size:.76rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:14px}
-.sec h2{font-size:clamp(1.8rem,3.8vw,2.75rem);font-weight:900;letter-spacing:-.035em;line-height:1.1;margin-bottom:14px}
-.sec .lede{color:var(--mut);max-width:620px;font-size:1.04rem;margin-bottom:44px}
-.sec-c{text-align:center}
-.sec-c .lede{margin-left:auto;margin-right:auto}
+/* ── also inside ───────────────────────────────────────────────────── */
+.also{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.also div{padding:24px 24px 6px 0}
+.also div+div{padding-left:24px;border-left:1px solid var(--line)}
+.also .mono{display:block;font-size:.8rem;font-weight:600;color:var(--dim);margin-bottom:26px}
+.also h3{font-size:1.08rem;font-weight:750;letter-spacing:-.02em;margin-bottom:6px}
+.also p{font-size:.94rem;color:var(--mut)}
+@media(max-width:900px){.also{grid-template-columns:repeat(2,minmax(0,1fr))}.also div:nth-child(3){border-left:0;padding-left:0}}
+@media(max-width:520px){.also{grid-template-columns:minmax(0,1fr)}.also div+div{border-left:0;padding-left:0;border-top:1px solid var(--line)}}
 
-/* audience picker */
-.aud{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:760px){.aud{grid-template-columns:1fr}}
-.aud-card{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line2);border-radius:22px;padding:30px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;display:block}
-.aud-card::after{content:'';position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;filter:blur(30px);opacity:.5;pointer-events:none}
-.aud-card.stu::after{background:rgba(88,166,255,.25)}
-.aud-card.tea::after{background:rgba(163,113,247,.25)}
-.aud-card:hover{transform:translateY(-4px);box-shadow:0 22px 50px -20px rgba(0,0,0,.8)}
-.aud-card.stu:hover{border-color:rgba(88,166,255,.5)}
-.aud-card.tea:hover{border-color:rgba(163,113,247,.5)}
-.aud-card h3{font-size:1.35rem;font-weight:850;letter-spacing:-.02em;margin-bottom:8px}
-.aud-card p{color:var(--mut);font-size:.95rem;margin-bottom:18px;max-width:440px}
-.aud-go{font-weight:700;font-size:.92rem}
-.aud-card.stu .aud-go{color:var(--cy)}
-.aud-card.tea .aud-go{color:#c9a7ff}
+/* ── section heads ─────────────────────────────────────────────────── */
+.head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 64px;align-items:end;margin-bottom:44px}
+.head h2{font-size:clamp(2rem,4.6vw,3.6rem);font-weight:820;letter-spacing:-.05em;line-height:1;text-wrap:balance}
+.head h2 em{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.03em}
+.head p{color:var(--mut);font-size:1.06rem;max-width:440px}
+@media(max-width:860px){.head{grid-template-columns:minmax(0,1fr)}}
 
-/* bento */
-.bento{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.card{position:relative;background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:var(--r);padding:24px;transition:transform .18s ease,border-color .18s ease}
-.card:hover{transform:translateY(-3px);border-color:var(--line2)}
-.card.wide{grid-column:span 2}
-.card .ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.25rem;margin-bottom:16px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
-.card h4{font-size:1.05rem;font-weight:800;margin-bottom:6px;letter-spacing:-.01em}
-.card p{font-size:.9rem;color:var(--mut)}
-.card.hl{background:linear-gradient(150deg,rgba(88,166,255,.12),rgba(88,101,242,.05) 60%),var(--panel);border-color:rgba(88,166,255,.28)}
-.plan-bars{display:flex;gap:6px;align-items:flex-end;height:54px;margin-top:18px}
-.plan-bars i{flex:1;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--cy),var(--vi));opacity:.85}
-.plan-bars i:last-child{background:var(--rd);opacity:1}
-.plan-cap{display:flex;justify-content:space-between;font-size:.7rem;color:var(--dim);margin-top:6px}
-@media(max-width:980px){.bento{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.bento{grid-template-columns:1fr}.card.wide{grid-column:auto}}
+/* ── study tools: an accordion of the five shelves ─────────────────── */
+.acc{display:flex;gap:10px;height:460px}
+.acc-p{--c:var(--cy);position:relative;flex:1 1 0;min-width:0;overflow:hidden;text-align:left;border-radius:22px;padding:22px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 9%,var(--panel)),var(--bg2));border:1px solid var(--line);
+  transition:flex-grow .7s var(--out),border-color .4s,box-shadow .4s}
+.acc-p[aria-expanded="true"]{flex-grow:4.2;border-color:color-mix(in srgb,var(--c) 45%,transparent);box-shadow:0 40px 80px -50px color-mix(in srgb,var(--c) 70%,#000)}
+.acc-n{font-family:var(--mono);font-feature-settings:'zero';font-size:.82rem;font-weight:650;color:color-mix(in srgb,var(--c) 70%,#fff)}
+.acc-t{display:block;font-size:1.5rem;font-weight:800;letter-spacing:-.035em;line-height:1.05;white-space:nowrap}
+.acc-p[aria-expanded="false"] .acc-t{writing-mode:vertical-rl;transform:rotate(180deg);font-size:1.25rem}
+.acc-body{display:block;max-width:420px;opacity:0;transform:translateY(12px);transition:opacity .35s,transform .5s var(--out)}
+.acc-p[aria-expanded="true"] .acc-body{opacity:1;transform:none;transition-delay:.28s}
+.acc-subj{display:block;font-size:1rem;font-weight:650;color:var(--txt);margin:10px 0 14px}
+.acc-tools{display:flex;flex-wrap:wrap;gap:6px}
+.acc-tools i{font-style:normal;font-size:.82rem;font-weight:600;padding:5px 10px;border-radius:999px;color:color-mix(in srgb,var(--c) 45%,#fff);background:color-mix(in srgb,var(--c) 12%,transparent);border:1px solid color-mix(in srgb,var(--c) 26%,transparent);white-space:nowrap}
+.acc-art{position:absolute;right:-6%;top:6%;width:62%;max-width:300px;aspect-ratio:1;color:var(--c);opacity:.14;transition:opacity .6s,transform .9s var(--out);transform:scale(.9) rotate(-6deg);pointer-events:none}
+.acc-art svg{width:100%;height:100%;overflow:visible}
+.acc-art .glyph{font-family:var(--serif);font-style:italic;font-size:96px;fill:currentColor}
+.acc-p[aria-expanded="true"] .acc-art{opacity:.9;transform:none}
+.acc-p:not([aria-expanded="true"]):hover{border-color:var(--line2)}
+@media(max-width:860px){
+  .acc{flex-direction:column;height:auto}
+  .acc-p{flex:none;display:block;padding:18px 20px}
+  .acc-n{display:block;margin-bottom:6px}
+  .acc-t,.acc-p[aria-expanded="false"] .acc-t{writing-mode:horizontal-tb;transform:none;font-size:1.3rem}
+  .acc-p[aria-expanded="false"] .acc-body{display:none}
+  .acc-subj{margin-right:90px}
+  .acc-art{width:120px;right:-14px;top:-14px}
+  .acc-p[aria-expanded="true"] .acc-art{opacity:.5}
+}
 
-/* subject marquee */
-.marquee{position:relative;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.mq-track{display:flex;gap:10px;width:max-content;animation:mq 46s linear infinite}
-.marquee:hover .mq-track{animation-play-state:paused}
-@keyframes mq{to{transform:translateX(calc(-50% - 5px))}}
-.subj{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:.9rem;font-weight:600;color:var(--mut)}
-.subj i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--cy))}
-.study-feats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
-@media(max-width:860px){.study-feats{grid-template-columns:1fr}}
+/* ── teachers: one account, two modes ──────────────────────────────── */
+.modes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px 64px;align-items:start}
+.seg{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:5px;border-radius:16px;background:hsl(216 30% 60% / .08);border:1px solid var(--line);margin-top:30px}
+.seg button{position:relative;z-index:1;padding:11px 20px;border-radius:12px;font-weight:700;font-size:.95rem;white-space:nowrap;color:var(--mut);transition:color .3s}
+.seg button[aria-selected="true"]{color:#fff}
+.seg .thumb{position:absolute;z-index:0;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:12px;background:var(--mc,#7c5cff);
+  box-shadow:0 10px 26px -10px var(--mc,#7c5cff);transition:transform .5s var(--spring),background-color .4s,box-shadow .4s}
+.seg[data-mode="personal"]{--mc:#2f9e48}
+.seg[data-mode="personal"] .thumb{transform:translateX(100%)}
+.mode-card{position:relative;border-radius:24px;padding:28px;background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line2);min-height:420px}
+.mode-panel{transition:opacity .35s,transform .5s var(--out)}
+.mode-panel[hidden]{display:none}
+.mode-panel.enter{opacity:0;transform:translateY(10px)}
+.mode-panel h3{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:1.3rem;font-weight:800;letter-spacing:-.03em;margin-bottom:4px}
+.mode-panel h3 .mono{font-size:.78rem;font-weight:650;color:var(--dim)}
+.mode-panel .sub{color:var(--mut);margin-bottom:18px}
+.plist{list-style:none;display:flex;flex-direction:column}
+.plist li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:13px 0;border-top:1px solid var(--line);font-size:.95rem;color:hsl(216 25% 80%)}
+.plist li b{color:var(--txt);font-weight:700}
+.plist .mono{font-size:.8rem;font-weight:650;color:var(--mc,#b9a6ff);padding-top:2px}
+#mode-personal .plist .mono{--mc:#7ad38b}
+@media(max-width:860px){.modes{grid-template-columns:minmax(0,1fr)}.mode-card{min-height:0;padding:22px}}
 
-/* teachers split */
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-@media(max-width:860px){.row2{grid-template-columns:1fr}}
-.panelbox{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:22px;padding:30px}
-.panelbox h3{display:flex;align-items:center;gap:10px;font-size:1.3rem;font-weight:850;letter-spacing:-.02em;margin-bottom:6px}
-.panelbox h3 .pill{font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
-.panelbox .sub{color:var(--mut);font-size:.93rem;margin-bottom:20px}
-.plist{list-style:none;display:flex;flex-direction:column;gap:13px}
-.plist li{display:flex;gap:12px;align-items:flex-start;font-size:.93rem;color:#c8d0dc}
-.plist .chk{flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:.72rem;font-weight:900;margin-top:1px}
-.chk-v{background:rgba(163,113,247,.16);color:#c9a7ff;border:1px solid rgba(163,113,247,.4)}
-.chk-g{background:rgba(63,185,80,.13);color:var(--gn);border:1px solid rgba(63,185,80,.35)}
-.plist b{color:var(--txt)}
+/* ── AI: three short lines, not a showcase ─────────────────────────── */
+.shimmer{background:linear-gradient(100deg,var(--am) 0%,var(--am) 40%,#fff3c4 50%,var(--am) 60%,var(--am) 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 4.5s linear infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:-150% 0}}
+.ai-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.ai-row div{padding:22px 24px 0 0}
+.ai-row div+div{padding-left:24px;border-left:1px solid var(--line)}
+.ai-row h3{font-size:1.08rem;font-weight:750;letter-spacing:-.02em;margin-bottom:6px}
+.ai-row p{color:var(--mut);font-size:.95rem}
+@media(max-width:760px){.ai-row{grid-template-columns:minmax(0,1fr)}.ai-row div+div{border-left:0;padding-left:0;border-top:1px solid var(--line);margin-top:20px}}
 
-/* Flux Suite apps */
-.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
-.app{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;transition:border-color .15s,transform .15s}
-.app:hover{border-color:var(--line2);transform:translateY(-2px)}
-.app .ai{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:1.15rem;background:rgba(255,255,255,.05);border:1px solid var(--line)}
-.app b{display:block;font-size:.95rem}
-.app span{font-size:.8rem;color:var(--dim)}
-.apps-more{display:inline-block;margin-top:18px;font-size:.9rem;font-weight:700;color:var(--cy)}
-.apps-more:hover{text-decoration:underline}
+/* ── suite: an index, not a grid of cards ──────────────────────────── */
+.index{list-style:none;border-top:1px solid var(--line)}
+.app{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:16px;padding:20px 0;border-bottom:1px solid var(--line);isolation:isolate}
+.app::before{content:'';position:absolute;inset:0 -14px;z-index:-1;border-radius:14px;background:hsl(216 30% 60% / .06);opacity:0;transform:scaleY(.6);transition:opacity .3s,transform .45s var(--out)}
+.app:hover::before,.app:focus-visible::before{opacity:1;transform:none}
+.app .mono{font-size:.82rem;font-weight:650;color:var(--dim)}
+.app b{font-size:1.2rem;font-weight:750;letter-spacing:-.025em}
+.app>span:nth-child(3){color:var(--mut);font-size:.95rem}
+.app .go{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:.9rem;color:var(--mut);transition:color .25s}
+.app .go .shaft{position:relative;width:12px;height:2px;border-radius:2px;background:currentColor;transition:width .35s var(--out)}
+.app .go .shaft::after{content:'';position:absolute;right:-1px;top:50%;width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
+.app:hover .go{color:var(--cy)}
+.app:hover .go .shaft{width:28px}
+@media(max-width:700px){.app{grid-template-columns:40px minmax(0,1fr) auto;padding:16px 0}.app>span:nth-child(3){display:none}}
+.suite-more{margin-top:10px;padding-left:0}
 
-/* instagram band */
-.social{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:110px;padding:30px 34px;border-radius:24px;background:linear-gradient(120deg,rgba(225,48,108,.12),rgba(131,58,180,.10) 50%,rgba(88,166,255,.08)),var(--panel);border:1px solid rgba(225,48,108,.28)}
+.social{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:72px;padding:28px 32px;border-radius:24px;
+  background:linear-gradient(120deg,rgba(225,48,108,.11),rgba(131,58,180,.08) 55%,transparent),var(--panel);border:1px solid rgba(225,48,108,.26)}
 .social-l{display:flex;align-items:center;gap:18px}
-.social-ico{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#feda75,#fa7e1e 25%,#d62976 55%,#962fbf 80%,#4f5bd5)}
-.social h3{font-size:1.2rem;font-weight:850;letter-spacing:-.02em}
-.social p{color:var(--mut);font-size:.93rem}
-.btn-ig{background:#fff;color:#111}
+.social-ico{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#feda75,#fa7e1e 25%,#d62976 55%,#962fbf 80%,#4f5bd5);box-shadow:0 14px 30px -12px rgba(214,41,118,.8)}
+.social h3{font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
+.social p{color:var(--mut);font-size:.95rem}
+.btn-ig{background:#fff;color:#111;box-shadow:0 12px 28px -14px rgba(214,41,118,.9)}
 .btn-ig:hover{transform:translateY(-2px)}
-@media(max-width:560px){.social{padding:24px}.social .btn{width:100%}}
+@media(max-width:560px){.social{padding:22px}.social .btn{width:100%}}
 
-/* final CTA */
-.cta-final{margin:28px 0 90px;text-align:center;background:radial-gradient(ellipse 70% 90% at 50% 0%,rgba(88,166,255,.16),transparent 70%),linear-gradient(160deg,rgba(88,166,255,.06),rgba(88,101,242,.10));border:1px solid rgba(88,101,242,.3);border-radius:28px;padding:72px 30px}
-.cta-final h2{font-size:clamp(1.9rem,4.2vw,3rem);font-weight:900;letter-spacing:-.035em;margin-bottom:12px}
-.cta-final p{color:var(--mut);margin-bottom:30px;font-size:1.05rem}
-.cta-final .hero-ctas{justify-content:center}
-.cta-final .hero-note{justify-content:center;margin-top:18px}
+/* ── finale: the Flux loop, drawn in characters ────────────────────── */
+.finale{position:relative;margin-top:clamp(100px,14svh,150px);min-height:min(100svh,820px);display:grid;place-items:center;overflow:hidden;border-top:1px solid var(--line)}
+.ascii{position:absolute;inset:0;margin:0;font-family:var(--mono);font-feature-settings:'zero';font-size:12px;line-height:14px;letter-spacing:0;white-space:pre;overflow:hidden;
+  color:transparent;background:linear-gradient(100deg,var(--cy) 20%,var(--vi) 80%);-webkit-background-clip:text;background-clip:text;
+  -webkit-mask:var(--ease-b);mask:radial-gradient(ellipse 75% 70% at 50% 50%,#000 30%,transparent 100%);opacity:.95}
+.finale-in{position:relative;z-index:1;text-align:center;padding:90px 24px;max-width:860px}
+.finale-in::before{content:'';position:absolute;inset:-10% -20%;z-index:-1;background:radial-gradient(ellipse 50% 45% at 50% 50%,rgba(11,15,23,.92),rgba(11,15,23,.6) 55%,transparent 75%)}
+.finale h2{font-size:clamp(2.2rem,6vw,4.6rem);font-weight:820;letter-spacing:-.05em;line-height:1;text-wrap:balance;margin-bottom:18px}
+.finale h2 em{font-family:var(--serif);font-style:italic;font-weight:500;letter-spacing:-.03em;color:var(--cy)}
+.finale p{color:var(--mut);font-size:1.1rem;margin:0 auto 30px;max-width:520px}
+.finale .hero-ctas{justify-content:center;animation:none}
+.finale .fine{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 22px;margin-top:22px;font-size:.88rem;color:var(--dim);font-weight:550}
 
-/* footer */
-footer{border-top:1px solid var(--line);padding:36px 0 46px;color:var(--dim);font-size:.85rem}
+footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--dim);font-size:.9rem}
 .foot-in{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-.foot-links{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.foot-links{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:center}
+.foot-links a{transition:color .2s}
 .foot-links a:hover{color:var(--txt)}
 .foot-ig{display:inline-flex;align-items:center;gap:6px}
 
-/* reveal */
-.rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
-.rv.in{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.mq-track{animation:none;flex-wrap:wrap;justify-content:center;width:auto;padding:0 24px}.mq-dup{display:none!important}}
+/* Reveal on scroll: whole groups fade together, so overlapping pieces
+   never show through each other mid-fade. */
+[data-fs-reveal]{opacity:0;transform:translateY(26px);transition:opacity .9s var(--out),transform .9s var(--out);transition-delay:calc(var(--i,0)*90ms)}
+[data-fs-reveal].fs-on{opacity:1;transform:none}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important}
+  html{scroll-behavior:auto}
+  .shimmer{animation:none;color:var(--am);background:none}
+}
 </style>
 <link rel="stylesheet" href="public/css/flux-scroll-story.css?v=cb163716">
 </head>
@@ -275,23 +509,22 @@ footer{border-top:1px solid var(--line);padding:36px 0 46px;color:var(--dim);fon
     <circle class="fs-logo-dot" cx="612" cy="300" r="13" fill="#58a6ff"/>
   </svg>
 </div>
-
-<header class="top">
+<header class="top" id="topbar">
   <div class="wrap top-in">
-    <a class="brand" href="#top">
+    <a class="brand" href="#top" aria-label="Flux, back to top">
       <svg width="40" height="24" viewBox="0 0 60 32" fill="none" aria-hidden="true">
         <path d="M30,16 C32,5 46,5 46,16 C46,27 32,27 30,16 C28,27 14,27 14,16 C14,5 28,5 30,16 Z" fill="none" stroke="url(#lg)" stroke-width="3.5" stroke-linecap="round"/>
         <circle cx="30" cy="16" r="2.5" fill="#58a6ff"/>
         <defs><linearGradient id="lg" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#58a6ff" stop-opacity="0"/><stop offset="25%" stop-color="#58a6ff"/><stop offset="75%" stop-color="#5865F2"/><stop offset="100%" stop-color="#5865F2" stop-opacity="0"/></linearGradient></defs>
       </svg>
-      <span>Flux<small>Smart school planner</small></span>
+      <span>Flux</span>
     </a>
-    <nav class="top-nav">
+    <nav class="top-nav" aria-label="Main">
       <a class="navlink" href="#students">Students</a>
       <a class="navlink" href="#study">Study tools</a>
-      <a class="navlink" href="#teachers">Teachers &amp; staff</a>
+      <a class="navlink" href="#teachers">Teachers</a>
       <a class="navlink" href="suite.html">All apps</a>
-      <a class="btn btn-pri btn-sm" href="index.html">Open Flux →</a>
+      <a class="btn btn-pri btn-sm" href="index.html">Open Flux</a>
       <a class="ig-link" href="https://www.instagram.com/fluxplanner/" target="_blank" rel="noopener" aria-label="Follow Flux on Instagram, @fluxplanner">
         <span class="ig-dot" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span>
         <span class="ig-txt">@fluxplanner</span>
@@ -305,48 +538,100 @@ footer{border-top:1px solid var(--line);padding:36px 0 46px;color:var(--dim);fon
   <div class="wrap pd-slot" data-purple-day-slot></div>
 
   <!-- HERO -->
-  <section class="hero wrap">
-    <div>
-      <div class="hero-badge rv"><span class="dot"></span>Free · built for real school life</div>
-      <h1 class="rv">Your whole school life, <span class="grad-txt">in flow.</span></h1>
-      <p class="lede rv">Your Canvas work and classes on one calendar, big assignments broken into a little each day, 118 interactive study tools across 16 subjects — and a full workspace for teachers and counselors.</p>
-      <div class="hero-ctas rv">
-        <a class="btn btn-pri" href="index.html">Start free — no card, ever</a>
-        <a class="btn btn-ghost" href="#students">See what's inside</a>
+  <section class="hero wrap" aria-labelledby="heroTitle">
+    <div class="hero-top">
+      <div>
+        <p class="kicker">Free for students and teachers</p>
+        <h1 id="heroTitle"><span class="ln"><span style="--i:0">Your whole</span></span><span class="ln"><span style="--i:1">school life,</span></span><span class="ln"><span style="--i:2"><em>in flow.<svg class="swash" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4,18 C60,6 120,4 170,14 C210,22 205,30 188,24 C170,17 200,6 236,8 C262,9 284,12 296,14"/></svg></em></span></span></h1>
       </div>
-      <p class="hero-note rv"><span>Works in the browser</span><span>Installs as an app</span><span>Syncs across devices</span></p>
+      <div class="hero-side">
+        <p class="lede">Every planner holds your deadlines. Flux <b>plans the work</b>: your Canvas assignments land on one calendar, and big ones get split into a little each day, finished the day before they're due.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-pri" href="index.html" data-venom>Plan my week, free <span class="arr" aria-hidden="true">→</span></a>
+          <a class="more" href="#students"><span>See how it works</span><i class="shaft" aria-hidden="true"></i></a>
+        </div>
+      </div>
     </div>
 
-    <div class="mock rv" aria-hidden="true">
-      <div class="mock-bar"><i></i><i></i><i></i><b>Flux Planner</b></div>
-      <div class="mock-head"><h3>Today</h3><span>4 tasks · 2 classes left</span></div>
-      <div class="week">
-        <div class="day">Mon<b>9</b><div class="pips"><i style="background:var(--cy)"></i></div></div>
-        <div class="day on">Tue<b>10</b><div class="pips"><i style="background:var(--cy)"></i><i style="background:var(--am)"></i><i style="background:var(--gn)"></i></div></div>
-        <div class="day">Wed<b>11</b><div class="pips"><i style="background:var(--pk)"></i></div></div>
-        <div class="day">Thu<b>12</b><div class="pips"><i style="background:var(--rd)"></i><i style="background:var(--cy)"></i></div></div>
-        <div class="day">Fri<b>13</b><div class="pips"></div></div>
+    <div class="ba" id="ba">
+      <!-- BEFORE -->
+      <div class="ba-layer ba-before" aria-hidden="true">
+        <span class="ba-tag"><i></i>Your week now</span>
+        <div class="mess sticky" style="--l:5%;--t:17%;--r:-7deg;--d:6s">lab report??<br>ask Ms. K <u>what's due</u></div>
+        <div class="mess alert" style="--l:27%;--t:9%;--r:3deg;--d:8s;--dl:-2s"><small><i>C</i>Canvas · now</small><b>Problem set 4.2</b><span class="red">Due tonight at 11:59 PM</span></div>
+        <div class="mess paper" style="--l:9%;--t:49%;--r:2.5deg;--d:9s;--dl:-4s"><h5>to do!!</h5><s>gatsby ch 5</s><br>gatsby ch 6 <em>(quiz?)</em><br>chem lab — results<br>history essay <em>start??</em></div>
+        <div class="mess chat m-hide" style="--l:43%;--t:43%;--r:-2deg;--d:7s;--dl:-1s;--w:.6deg"><span>wait is the history essay due fri or mon</span><span class="me">idk i haven't started 😭</span><span>same</span></div>
+        <div class="mess clock" style="--l:66%;--t:11%;--r:-3deg;--d:5s;--w:.8deg">11:48<small>PM · Sunday</small></div>
+        <div class="mess sticky pink" style="--l:83%;--t:36%;--r:9deg;--d:6.5s;--dl:-3s">QUIZ FRI!!</div>
+        <div class="mess calpage m-hide" style="--l:66%;--t:58%;--r:-5deg;--d:8.5s;--dl:-5s"><b>This month</b><div class="g num"><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><svg viewBox="0 0 100 40" preserveAspectRatio="none"><ellipse cx="50" cy="31" rx="9" ry="9"/><ellipse cx="65" cy="30" rx="8" ry="10" transform="rotate(-8 65 30)"/><ellipse cx="22" cy="9" rx="8" ry="8"/><ellipse cx="93" cy="31" rx="8" ry="9"/></svg></div></div>
+        <div class="mess alert" style="--l:34%;--t:73%;--r:-1.5deg;--d:7.5s;--dl:-6s;--ac:#5865F2"><small><i>!</i>Reminder</small><b>3 assignments due tomorrow</b>and a quiz you forgot about</div>
       </div>
-      <div class="tasks">
-        <div class="task done"><span class="box"></span><span class="t">Read Ch. 6 — The Great Gatsby</span><span class="chip c-pk">English</span></div>
-        <div class="task"><span class="box"></span><span class="t">Lab report: draft results &amp; graph</span><span class="chip c-gn">Chemistry</span></div>
-        <div class="task"><span class="box"></span><span class="t">Problem set 4.2 (from Canvas)</span><span class="chip c-cy">Math</span></div>
-        <div class="task"><span class="box"></span><span class="t">History essay — session 3 of 5</span><span class="chip c-am">History</span></div>
+
+      <!-- AFTER -->
+      <div class="ba-layer ba-after">
+        <span class="ba-tag"><i></i>With Flux</span>
+        <div class="fx-board">
+          <div class="fx-head"><h3>This week</h3><span class="num">9 sessions · nothing due tonight</span></div>
+          <div class="fx-week" data-week>
+            <div class="fx-col"><div class="fx-day"><span>Mon</span><b class="num">9</b></div>
+              <div class="fx-blk" style="--c:var(--am)">History essay<span>Research · 1 h</span></div>
+              <div class="fx-blk" style="--c:var(--pk)">Gatsby ch. 6<span>English</span></div></div>
+            <div class="fx-col today"><div class="fx-day"><span>Tue</span><b class="num">10</b></div>
+              <div class="fx-blk" style="--c:var(--cy)">Problem set 4.2<span>From Canvas</span></div>
+              <div class="fx-blk" style="--c:var(--am)">History essay<span>Outline · 45 min</span></div>
+              <div class="fx-blk" style="--c:var(--gn)">Lab report<span>Results · 30 min</span></div></div>
+            <div class="fx-col"><div class="fx-day"><span>Wed</span><b class="num">11</b></div>
+              <div class="fx-blk" style="--c:var(--am)">History essay<span>Draft · 1½ h</span></div>
+              <div class="fx-blk" style="--c:var(--rd)">Quiz review<span>English · 20 min</span></div></div>
+            <div class="fx-col"><div class="fx-day"><span>Thu</span><b class="num">12</b></div>
+              <div class="fx-blk" style="--c:var(--am)">History essay<span>Edit · 45 min</span></div>
+              <div class="fx-blk ok">Essay done<span>A day early</span></div></div>
+            <div class="fx-col"><div class="fx-day"><span>Fri</span><b class="num">13</b></div>
+              <div class="fx-blk due">Quiz<span>Period 3</span></div>
+              <div class="fx-blk due">Essay due<span>Already in</span></div></div>
+          </div>
+        </div>
+        <div class="fx-today">
+          <div class="fx-th">
+            <div><small>Today</small><b data-today-name>Tuesday</b></div>
+            <div class="fx-ring" style="--pct:25"><span class="cnt num"><span data-left>3</span></span><em>left</em></div>
+          </div>
+          <ul class="fx-list">
+            <li class="fx-item done"><label><input type="checkbox" checked><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path pathLength="1" d="M2.2 6.4 4.9 9 9.8 3"/></svg></span><span class="t">Read Ch. 6 — The Great Gatsby</span></label><span class="chip" style="--c:var(--pk)">English</span></li>
+            <li class="fx-item"><label><input type="checkbox"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path pathLength="1" d="M2.2 6.4 4.9 9 9.8 3"/></svg></span><span class="t">Problem set 4.2</span></label><span class="chip" style="--c:var(--cy)">Math</span></li>
+            <li class="fx-item"><label><input type="checkbox"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path pathLength="1" d="M2.2 6.4 4.9 9 9.8 3"/></svg></span><span class="t">History essay — outline</span></label><span class="chip" style="--c:var(--am)">History</span></li>
+            <li class="fx-item"><label><input type="checkbox"><span class="box" aria-hidden="true"><svg viewBox="0 0 12 12"><path pathLength="1" d="M2.2 6.4 4.9 9 9.8 3"/></svg></span><span class="t">Lab report — results</span></label><span class="chip" style="--c:var(--gn)">Chem</span></li>
+          </ul>
+          <p class="fx-foot">Go on, tick them off.</p>
+        </div>
       </div>
-      <div class="mock-float"><div class="ring"></div><div><b>Essay on track</b><span>Done the day before it's due</span></div></div>
+
+      <div class="ba-line" aria-hidden="true"></div>
+      <div class="ba-knob" aria-hidden="true"><svg width="30" height="16" viewBox="0 0 60 32" fill="none"><path d="M30,16 C32,5 46,5 46,16 C46,27 32,27 30,16 C28,27 14,27 14,16 C14,5 28,5 30,16 Z" stroke="#bcd8ff" stroke-width="4" stroke-linecap="round"/></svg></div>
+      <span class="ba-hint" aria-hidden="true">Drag to sort the week</span>
+      <input class="ba-range" type="range" min="0" max="100" value="62" aria-label="Compare a week without Flux and with Flux. Lower values show more of the Flux week.">
+      <div class="toast" role="status" aria-live="polite"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17"/><path pathLength="1" d="M10.5 17.5l4.5 4.5 8.5-9.5"/></svg><span><span data-toast-t>Today's done.</span><small>You're a day ahead on everything.</small></span></div>
+    </div>
+
+    <div class="stats" data-fs-reveal aria-label="Flux by the numbers">
+      <div class="stat"><b><span class="odo" data-odo="118">118</span></b><span>interactive study tools</span></div>
+      <div class="stat"><b><span class="odo" data-odo="16">16</span></b><span>subjects, sorted into units</span></div>
+      <div class="stat"><b><span class="odo" data-odo="4">4</span></b><span>account types, student to admin</span></div>
+      <div class="stat"><b>$<span class="odo" data-odo="0">0</span></b><span>to start, no card, ever</span></div>
     </div>
   </section>
 
-  <div class="wrap">
-    <div class="strip rv" aria-label="Flux by the numbers">
-      <span><b>16</b>study subjects</span>
-      <span><b>118</b>interactive study tools</span>
-      <span><b>4</b>account types, student to admin</span>
-      <span><b>$0</b>to start</span>
+  <!-- STUDENTS: the idea, then the scroll story -->
+  <section class="sec wrap manifesto" id="students" aria-labelledby="mfTitle">
+    <p class="kicker" data-fs-reveal>For students</p>
+    <blockquote id="mfTitle" data-fs-reveal><p><span class="qo">“</span>I’ll start it <span class="swap" data-swap><span class="was">tomorrow</span><span class="now">tonight</span></span>.<span class="qc">”</span></p></blockquote>
+    <div class="manifesto-body">
+      <p data-fs-reveal>Everyone says it. Then tomorrow is the night before. Flux breaks the cycle the boring way: it takes a four-hour essay and turns it into <span class="hl">four short sessions</span> on the days before it's due.</p>
+      <p data-fs-reveal style="--i:1">Your Canvas work comes in on its own. Your classes, tests and no-school days sit on one calendar. <b>All that's left is the work itself</b>, a little at a time.</p>
     </div>
-  </div>
+  </section>
 
-  <!-- Scroll story (public/css/flux-scroll-story.css + public/js/flux-scroll-story.js):
+<!-- Scroll story (public/css/flux-scroll-story.css + public/js/flux-scroll-story.js):
        the Flux mark in the background rises, a light runs once round its loop
        and pins light up where it passes, then it sinks back; then a week gets
        planned, then the rest of Flux locks into place. -->
@@ -418,148 +703,158 @@ footer{border-top:1px solid var(--line);padding:36px 0 46px;color:var(--dim);fon
     </div>
   </section>
 
-  <!-- WHO IT'S FOR -->
-  <section class="sec wrap">
-    <div class="aud">
-      <a class="aud-card stu rv" href="index.html">
-        <h3>I'm a student</h3>
-        <p>Bring in your Canvas assignments, let Flux spread big projects across the days before they're due, and study with tools built for the classes you actually take.</p>
-        <span class="aud-go">Plan my semester →</span>
-      </a>
-      <a class="aud-card tea rv" href="index.html">
-        <h3>I'm a teacher / staff</h3>
-        <p>Lesson Hub, classroom tools, messages and counselor caseload tools — with a separate personal side so work stays at work.</p>
-        <span class="aud-go">Set up my workspace →</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- STUDENTS -->
-  <section class="sec wrap" id="students">
-    <p class="eyebrow rv" style="color:var(--cy)">For students</p>
-    <h2 class="rv">Stop managing school.<br>Start finishing it.</h2>
-    <p class="lede rv">Everything a semester throws at you, in one system that plans it out, keeps the dates and sits beside you while you study — so the only thing left is the work itself.</p>
-    <div class="bento">
-      <div class="card wide hl rv">
-        <div class="ico">🗓</div>
-        <h4>Plan it out</h4>
-        <p>Tell Flux what “finished” looks like and how long it takes. It splits a big assignment into daily sessions that end the day before it's due.</p>
-        <div class="plan-bars" aria-hidden="true"><i style="height:45%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:85%"></i><i style="height:60%"></i><i style="height:22%"></i></div>
-        <div class="plan-cap" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Due</span></div>
-      </div>
-      <div class="card rv"><div class="ico">🔗</div><h4>Canvas, built in</h4><p>Connect your school's Canvas once and your assignments, due dates and classes come straight in.</p></div>
-      <div class="card rv"><div class="ico">📅</div><h4>Smart calendar</h4><p>Tasks, classes and tests on one month, no-school days built in, and a countdown to any day you pick.</p></div>
-      <div class="card rv" data-flux-app="grapher"><div class="ico">📈</div><h4>Flux Grapher</h4><p>Graph equations and lab data — error bars, best-fit lines and print-ready graphs.</p></div>
-      <div class="card rv" data-flux-app="periodic"><div class="ico">🧪</div><h4>Periodic Table</h4><p>Trends, melting and boiling as you heat it up, spectra, isotopes and every atom in 3D.</p></div>
-      <div class="card rv"><div class="ico">⏱</div><h4>Focus &amp; time</h4><p>Pomodoro sessions, a clock, stopwatch, countdowns and alarms, with a full-screen classroom mode.</p></div>
-      <div class="card rv"><div class="ico">🎓</div><h4>College prep</h4><p>Activities, your college list with deadlines, and GPA, SAT, ACT and AP/IB scores in one place.</p></div>
-      <div class="card wide rv"><div class="ico">❤</div><h4>Mood &amp; balance</h4><p>A quick daily check-in, gratitude and a one-line journal, plus a breathing exercise for the stressful weeks.</p></div>
-      <div class="card wide rv"><div class="ico">🔒</div><h4>Private by design</h4><p>Your data is never sold or used for advertising, and you can download all of it any time.</p></div>
+  <section class="wrap" aria-label="Also in the planner">
+    <div class="also">
+      <div data-fs-reveal><span class="mono">01</span><h3>Focus &amp; time</h3><p>Pomodoro sessions, a stopwatch, countdowns and a full-screen classroom mode.</p></div>
+      <div data-fs-reveal style="--i:1"><span class="mono">02</span><h3>College prep</h3><p>Your college list with deadlines, plus GPA, SAT, ACT and AP/IB scores.</p></div>
+      <div data-fs-reveal style="--i:2"><span class="mono">03</span><h3>Mood &amp; balance</h3><p>A quick daily check-in, a one-line journal and a breathing exercise for heavy weeks.</p></div>
+      <div data-fs-reveal style="--i:3"><span class="mono">04</span><h3>Private by design</h3><p>Never sold, never used for ads. Download everything you've put in, any time.</p></div>
     </div>
   </section>
 
   <!-- STUDY TOOLS -->
-  <section class="sec sec-c wrap" id="study">
-    <p class="eyebrow rv" style="color:var(--gn)">Study tools</p>
-    <h2 class="rv">A real study lab for <span class="grad-txt">16 subjects</span></h2>
-    <p class="lede rv">118 interactive tools, sorted into the units you're taught — not a page of links.</p>
+  <section class="sec wrap" id="study" aria-labelledby="studyTitle">
+    <p class="kicker" style="--k:var(--gn)" data-fs-reveal>Study tools</p>
+    <div class="head">
+      <h2 id="studyTitle" data-fs-reveal>A real study lab, <em>not a page of links.</em></h2>
+      <p data-fs-reveal style="--i:1">118 interactive tools across 16 subjects, shelved the way your school teaches them. Open a shelf.</p>
+    </div>
+    <div class="acc" data-acc data-fs-reveal>
+      <button class="acc-p" type="button" aria-expanded="true" style="--c:#34d0ff">
+        <span class="acc-n">01 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M100 30 160.6 65v70L100 170 39.4 135V65Z"/><circle cx="100" cy="100" r="38"/><path d="M160.6 65 190 48M100 170v28M39.4 65 10 48"/></g><g fill="currentColor"><circle cx="190" cy="48" r="6"/><circle cx="100" cy="198" r="6"/><circle cx="10" cy="48" r="6"/></g></svg></span>
+        <span><span class="acc-t">Science</span>
+        <span class="acc-body"><span class="acc-subj">Chemistry · Physics · Biology · Science toolkit</span>
+          <span class="acc-tools"><i>Equation balancer</i><i>Molar mass</i><i>Periodic table</i><i>Projectile &amp; SUVAT</i><i>Ohm's law</i><i>Moon phases</i><i>Microscopy</i><i>Pedigrees</i><i>Error bars &amp; best fit</i></span></span></span>
+      </button>
+      <button class="acc-p" type="button" aria-expanded="false" style="--c:#5b8def">
+        <span class="acc-n">02 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10 100h180M100 10v180" opacity=".5"/><path d="M10 100c15-60 30-60 45 0s30 60 45 0 30-60 45 0 30 60 45 0"/><circle cx="100" cy="100" r="62" stroke-dasharray="4 8"/></g></svg></span>
+        <span><span class="acc-t">Maths &amp; Computing</span>
+        <span class="acc-body"><span class="acc-subj">Mathematics · Computer Science</span>
+          <span class="acc-tools"><i>Function grapher</i><i>Unit circle</i><i>Matrices</i><i>Normal distribution</i><i>Limits</i><i>Sorting</i><i>Base converter</i><i>Big-O</i><i>Logic gates</i></span></span></span>
+      </button>
+      <button class="acc-p" type="button" aria-expanded="false" style="--c:#d8a657">
+        <span class="acc-n">03 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M10 120h180"/><path d="M30 120v-30M75 120v50M120 120v-44M165 120v34"/></g><g fill="currentColor"><circle cx="30" cy="84" r="8"/><circle cx="75" cy="176" r="8"/><circle cx="120" cy="70" r="8"/><circle cx="165" cy="160" r="8"/></g></svg></span>
+        <span><span class="acc-t">Humanities</span>
+        <span class="acc-body"><span class="acc-subj">History &amp; Geo · Global Politics · Psychology · Economics</span>
+          <span class="acc-tools"><i>Map through time</i><i>Capitals quiz</i><i>Branches &amp; case law</i><i>Supply &amp; demand</i><i>Elasticity</i><i>Compound interest</i><i>Key figures</i><i>Conditioning drill</i></span></span></span>
+      </button>
+      <button class="acc-p" type="button" aria-expanded="false" style="--c:#e069b4">
+        <span class="acc-n">04 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><text class="glyph" x="8" y="96">ç</text><text class="glyph" x="80" y="150">ß</text><text class="glyph" x="128" y="84">ñ</text></svg></span>
+        <span><span class="acc-t">Languages</span>
+        <span class="acc-body"><span class="acc-subj">English · French · German · Spanish</span>
+          <span class="acc-tools"><i>Citations</i><i>Literary devices</i><i>Grammar</i><i>Essay scaffold</i><i>French practice</i><i>German practice</i><i>Spanish practice</i></span></span></span>
+      </button>
+      <button class="acc-p" type="button" aria-expanded="false" style="--c:#ff7a59">
+        <span class="acc-n">05 / 05</span>
+        <span class="acc-art" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="currentColor" stroke-width="2.5"><path d="M0 70h200M0 90h200M0 110h200M0 130h200M0 150h200" opacity=".55"/><path d="M62 140V62M112 120V44M150 100V36" stroke-width="3.5"/><path d="M112 44c18 6 26 18 22 30" stroke-width="3.5"/></g><g fill="currentColor"><ellipse cx="52" cy="140" rx="12" ry="9" transform="rotate(-20 52 140)"/><ellipse cx="102" cy="120" rx="12" ry="9" transform="rotate(-20 102 120)"/><ellipse cx="140" cy="100" rx="12" ry="9" transform="rotate(-20 140 100)"/></g></svg></span>
+        <span><span class="acc-t">Arts</span>
+        <span class="acc-body"><span class="acc-subj">Music · Visual Arts</span>
+          <span class="acc-tools"><i>Circle of fifths</i><i>Scales &amp; chords</i><i>Inversions</i><i>Roman numerals</i><i>Intervals</i><i>Elements &amp; principles</i><i>Movements</i></span></span></span>
+      </button>
+    </div>
   </section>
-  <div class="marquee rv" aria-label="Subjects">
-    <div class="mq-track">
-      <span class="subj" style="--c:#3fb950"><i></i>Chemistry</span><span class="subj" style="--c:#58a6ff"><i></i>Physics</span><span class="subj" style="--c:#56d364"><i></i>Biology</span><span class="subj" style="--c:#79c0ff"><i></i>Lab graphs</span><span class="subj" style="--c:#5865F2"><i></i>Math</span><span class="subj" style="--c:#39c5cf"><i></i>Computer Science</span><span class="subj" style="--c:#e3b341"><i></i>History</span><span class="subj" style="--c:#f0883e"><i></i>Global Politics</span><span class="subj" style="--c:#db61a2"><i></i>Psychology</span><span class="subj" style="--c:#d29922"><i></i>Economics</span><span class="subj" style="--c:#a371f7"><i></i>English</span><span class="subj" style="--c:#58a6ff"><i></i>French</span><span class="subj" style="--c:#f78166"><i></i>German</span><span class="subj" style="--c:#ffa657"><i></i>Spanish</span><span class="subj" style="--c:#bc8cff"><i></i>Music</span><span class="subj" style="--c:#ff7b72"><i></i>Art</span>
-      <!-- A second copy so the loop is seamless; hidden from screen readers. -->
-      <span class="subj mq-dup" aria-hidden="true" style="--c:#3fb950"><i></i>Chemistry</span><span class="subj mq-dup" aria-hidden="true" style="--c:#58a6ff"><i></i>Physics</span><span class="subj mq-dup" aria-hidden="true" style="--c:#56d364"><i></i>Biology</span><span class="subj mq-dup" aria-hidden="true" style="--c:#79c0ff"><i></i>Lab graphs</span><span class="subj mq-dup" aria-hidden="true" style="--c:#5865F2"><i></i>Math</span><span class="subj mq-dup" aria-hidden="true" style="--c:#39c5cf"><i></i>Computer Science</span><span class="subj mq-dup" aria-hidden="true" style="--c:#e3b341"><i></i>History</span><span class="subj mq-dup" aria-hidden="true" style="--c:#f0883e"><i></i>Global Politics</span><span class="subj mq-dup" aria-hidden="true" style="--c:#db61a2"><i></i>Psychology</span><span class="subj mq-dup" aria-hidden="true" style="--c:#d29922"><i></i>Economics</span><span class="subj mq-dup" aria-hidden="true" style="--c:#a371f7"><i></i>English</span><span class="subj mq-dup" aria-hidden="true" style="--c:#58a6ff"><i></i>French</span><span class="subj mq-dup" aria-hidden="true" style="--c:#f78166"><i></i>German</span><span class="subj mq-dup" aria-hidden="true" style="--c:#ffa657"><i></i>Spanish</span><span class="subj mq-dup" aria-hidden="true" style="--c:#bc8cff"><i></i>Music</span><span class="subj mq-dup" aria-hidden="true" style="--c:#ff7b72"><i></i>Art</span>
-    </div>
-  </div>
-  <div class="wrap">
-    <div class="study-feats">
-      <div class="card rv"><div class="ico">⚗️</div><h4>Work it out</h4><p>An equation balancer, a molar mass calculator and a working pad that shows each step.</p></div>
-      <div class="card rv"><div class="ico">📐</div><h4>Formula sheets</h4><p>Sheets for every unit, with equations you can drag straight into your work.</p></div>
-      <div class="card rv"><div class="ico">🎼</div><h4>Beyond STEM</h4><p>Music theory with chord inversions and Roman numerals, poetry and literature terms, and language practice.</p></div>
-    </div>
-  </div>
 
   <!-- TEACHERS -->
-  <section class="sec wrap" id="teachers">
-    <p class="eyebrow rv" style="color:#c9a7ff">For teachers, counselors &amp; admins</p>
-    <h2 class="rv">A workspace for work.<br>A planner for life. One account.</h2>
-    <p class="lede rv">Staff accounts flip between <b style="color:var(--txt)">Work mode</b> and <b style="color:var(--txt)">Personal mode</b> — lesson plans and caseload never mix with your grocery list, and your evenings stay yours.</p>
-    <div class="row2">
-      <div class="panelbox rv">
-        <h3>Work mode <span class="pill c-pk">School</span></h3>
-        <p class="sub">Role-aware tools that follow your job title.</p>
-        <ul class="plist">
-          <li><span class="chk chk-v">✓</span><span><b>Lesson Hub</b> — today's classes bell by bell, lesson notes, attendance, material reminders and a sub-plan template.</span></li>
-          <li><span class="chk chk-v">✓</span><span><b>Classroom tools</b> — quick-grade buckets, a fair student picker, a group maker, exit tickets and a big-screen timer.</span></li>
-          <li><span class="chk chk-v">✓</span><span><b>Messages</b> — direct messages and group chats with colleagues.</span></li>
-          <li><span class="chk chk-v">✓</span><span><b>Counselor tools</b> — what’s coming up, notes for every 1:1, parent call or IEP meeting, and crisis protocols.</span></li>
-          <li><span class="chk chk-v">✓</span><span><b>Resources</b> — free, classroom-ready material from across the web, sorted by subject.</span></li>
-        </ul>
+  <section class="sec wrap" id="teachers" aria-labelledby="teaTitle">
+    <p class="kicker" style="--k:#b9a6ff" data-fs-reveal>Teachers, counselors &amp; admins</p>
+    <div class="modes">
+      <div>
+        <div class="head" style="grid-template-columns:minmax(0,1fr);margin-bottom:0">
+          <h2 id="teaTitle" data-fs-reveal>A workspace for work.<br><em>A planner for life.</em></h2>
+          <p data-fs-reveal style="--i:1">One staff account, two modes. Lesson plans and caseload never mix with your grocery list, and your evenings stay yours.</p>
+        </div>
+        <div class="seg" role="tablist" aria-label="Staff mode" data-seg data-mode="work" data-fs-reveal style="--i:2">
+          <span class="thumb" aria-hidden="true"></span>
+          <button type="button" role="tab" id="tab-work" aria-controls="mode-work" aria-selected="true">Work mode</button>
+          <button type="button" role="tab" id="tab-personal" aria-controls="mode-personal" aria-selected="false" tabindex="-1">Personal mode</button>
+        </div>
       </div>
-      <div class="panelbox rv">
-        <h3>Personal mode <span class="pill c-gn">Life</span></h3>
-        <p class="sub">Everything after the last bell.</p>
-        <ul class="plist">
-          <li><span class="chk chk-g">✓</span><span><b>Personal tasks</b> — errands, appointments and life admin, fully separate from school.</span></li>
-          <li><span class="chk chk-g">✓</span><span><b>Personal hub</b> — your own dashboard of what matters outside the building.</span></li>
-          <li><span class="chk chk-g">✓</span><span><b>Meeting notes &amp; PD</b> — decisions and action items, and your professional development hours.</span></li>
-          <li><span class="chk chk-g">✓</span><span><b>Wellbeing</b> — check-ins and balance tracking, because burnout helps nobody.</span></li>
-          <li><span class="chk chk-g">✓</span><span><b>One tap to Google</b> — Gmail, Drive, Docs, Calendar and Classroom from your workspace.</span></li>
-        </ul>
+      <div class="mode-card" data-fs-reveal style="--i:1">
+        <div class="mode-panel" id="mode-work" role="tabpanel" aria-labelledby="tab-work">
+          <h3>Work mode <span class="mono">school hours</span></h3>
+          <p class="sub">Role-aware tools that follow your job title.</p>
+          <ul class="plist">
+            <li><span class="mono">01</span><span><b>Lesson Hub</b>: today's classes bell by bell, lesson notes, attendance, material reminders and a sub-plan template.</span></li>
+            <li><span class="mono">02</span><span><b>Classroom tools</b>: quick-grade buckets, a fair student picker, a group maker, exit tickets and a big-screen timer.</span></li>
+            <li><span class="mono">03</span><span><b>Messages</b>: direct messages and group chats with colleagues.</span></li>
+            <li><span class="mono">04</span><span><b>Counselor tools</b>: what's coming up, notes for every 1:1, parent call or IEP meeting, and crisis protocols.</span></li>
+            <li><span class="mono">05</span><span><b>Resources</b>: free, classroom-ready material from across the web, sorted by subject.</span></li>
+          </ul>
+        </div>
+        <div class="mode-panel" id="mode-personal" role="tabpanel" aria-labelledby="tab-personal">
+          <h3>Personal mode <span class="mono">after the bell</span></h3>
+          <p class="sub">Everything outside the building.</p>
+          <ul class="plist">
+            <li><span class="mono">01</span><span><b>Personal tasks</b>: errands, appointments and life admin, fully separate from school.</span></li>
+            <li><span class="mono">02</span><span><b>Personal hub</b>: your own dashboard of what matters outside work.</span></li>
+            <li><span class="mono">03</span><span><b>Meeting notes &amp; PD</b>: decisions, action items and your professional development hours.</span></li>
+            <li><span class="mono">04</span><span><b>Wellbeing</b>: check-ins and balance tracking, because burnout helps nobody.</span></li>
+            <li><span class="mono">05</span><span><b>One tap to Google</b>: Gmail, Drive, Docs, Calendar and Classroom from your workspace.</span></li>
+          </ul>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- AI -->
-  <section class="sec wrap" id="ai">
-    <p class="eyebrow rv" style="color:var(--am)">AI where it helps</p>
-    <h2 class="rv">Help in the moment, right where you work.</h2>
-    <p class="lede rv">Flux's AI sits inside the tools you're already using, for the jobs that are faster with a hand.</p>
-    <div class="bento">
-      <div class="card rv"><div class="ico">🧩</div><h4>Break it down</h4><p>Turn any task into clear first steps when you don't know where to start.</p></div>
-      <div class="card rv"><div class="ico">📝</div><h4>Reads your timetable</h4><p>Snap or upload your schedule and Flux fills in your classes and periods.</p></div>
-      <div class="card wide rv"><div class="ico">🎓</div><h4>Activity advisor</h4><p>Ideas for activities, and how your list fits the colleges you're aiming for.</p></div>
+  <section class="sec wrap" id="ai" aria-labelledby="aiTitle">
+    <p class="kicker" style="--k:var(--am)" data-fs-reveal><span class="shimmer">AI where it helps</span></p>
+    <div class="head">
+      <h2 id="aiTitle" data-fs-reveal>A hand when you're stuck. <em>Quiet when you're not.</em></h2>
+      <p data-fs-reveal style="--i:1">Flux's AI sits inside the tools you already use, for the jobs that go faster with help.</p>
+    </div>
+    <div class="ai-row">
+      <div data-fs-reveal><h3>Break it down</h3><p>Turn any task into clear first steps when you don't know where to start.</p></div>
+      <div data-fs-reveal style="--i:1"><h3>Reads your timetable</h3><p>Snap or upload your schedule and Flux fills in your classes and periods.</p></div>
+      <div data-fs-reveal style="--i:2"><h3>Activity advisor</h3><p>Ideas for activities, and how your list fits the colleges you're aiming for.</p></div>
     </div>
   </section>
 
   <!-- FLUX SUITE -->
-  <section class="sec wrap" id="apps">
-    <p class="eyebrow rv" style="color:var(--cy)">Flux Suite</p>
-    <h2 class="rv">Free study apps. No account needed.</h2>
-    <p class="lede rv">The planner's tools also open on their own, on any computer.</p>
-    <div class="apps">
-      <a class="app rv" href="grapher.html" data-flux-app="grapher"><span class="ai">📈</span><span><b>Flux Grapher</b><span>Equations, lab data and 3D</span></span></a>
-      <a class="app rv" href="periodic.html" data-flux-app="periodic"><span class="ai">🧪</span><span><b>Periodic Table</b><span>Trends, spectra, atoms in 3D</span></span></a>
-      <a class="app rv" href="calculator.html" data-flux-app="calculator"><span class="ai">🧮</span><span><b>Calculator</b><span>Works like the TI-84</span></span></a>
-      <a class="app rv" href="flashcards.html" data-flux-app="flashcards"><span class="ai">🃏</span><span><b>Flashcards</b><span>Cards that come back on time</span></span></a>
-      <a class="app rv" href="composer.html" data-flux-app="composer"><span class="ai">🎹</span><span><b>Composer</b><span>Keys, chords and ear training</span></span></a>
-      <a class="app rv" href="pixel.html" data-flux-app="pixel"><span class="ai">✏️</span><span><b>Pixel</b><span>Diagrams and maths figures</span></span></a>
+  <section class="sec wrap" id="apps" aria-labelledby="appsTitle">
+    <p class="kicker" data-fs-reveal>Flux Suite</p>
+    <div class="head">
+      <h2 id="appsTitle" data-fs-reveal>Free study apps. <em>No account needed.</em></h2>
+      <p data-fs-reveal style="--i:1">The planner's tools also open on their own, on any computer, including the school Chromebook.</p>
     </div>
-    <a class="apps-more rv" href="suite.html">See every app in Flux Suite →</a>
+    <ul class="index" data-fs-reveal>
+      <li><a class="app card" href="grapher.html" data-flux-app="grapher"><span class="mono">01</span><b>Flux Grapher</b><span>Equations, lab data and 3D</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="periodic.html" data-flux-app="periodic"><span class="mono">02</span><b>Periodic Table</b><span>Trends, spectra, atoms in 3D</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="calculator.html" data-flux-app="calculator"><span class="mono">03</span><b>Calculator</b><span>Works like the TI-84</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="flashcards.html" data-flux-app="flashcards"><span class="mono">04</span><b>Flashcards</b><span>Cards that come back on time</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="composer.html" data-flux-app="composer"><span class="mono">05</span><b>Composer</b><span>Keys, chords and ear training</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+      <li><a class="app" href="pixel.html" data-flux-app="pixel"><span class="mono">06</span><b>Pixel</b><span>Diagrams and maths figures</span><span class="go">Open<i class="shaft" aria-hidden="true"></i></span></a></li>
+    </ul>
+    <a class="more suite-more" href="suite.html"><span>Every app in Flux Suite</span><i class="shaft" aria-hidden="true"></i></a>
 
-    <div class="social rv">
+    <div class="social" data-fs-reveal>
       <div class="social-l">
         <span class="social-ico" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span>
         <div>
           <h3>Follow @fluxplanner</h3>
-          <p>New features, study tips and what's coming next — first on Instagram.</p>
+          <p>New features, study tips and what's coming next, first on Instagram.</p>
         </div>
       </div>
       <a class="btn btn-ig" href="https://www.instagram.com/fluxplanner/" target="_blank" rel="noopener">Follow on Instagram</a>
     </div>
   </section>
 
-  <!-- FINAL CTA -->
-  <div class="wrap">
-    <section class="cta-final rv">
-      <h2>Try it before you even sign up.</h2>
-      <p>Jump in as a guest, try every tool, and add an account only when it earns it.</p>
+  <!-- FINALE -->
+  <section class="finale" aria-labelledby="endTitle">
+    <pre class="ascii" aria-hidden="true" data-ascii></pre>
+    <div class="finale-in">
+      <h2 id="endTitle" data-end-title>Your week won't plan itself. <em>Flux will.</em></h2>
+      <p data-end-sub>Setting up takes about two minutes. Jump in as a guest, try every tool, and make an account only when it's earned one.</p>
       <div class="hero-ctas">
-        <a class="btn btn-pri" href="index.html" data-flux-beam data-flux-magnet>Open Flux Planner →</a>
+        <a class="btn btn-pri" href="index.html" data-venom>Open Flux Planner <span class="arr" aria-hidden="true">→</span></a>
       </div>
-      <p class="hero-note"><span>Free to start</span><span>Your data stays yours</span><span>Install it from your browser's menu</span></p>
-    </section>
-  </div>
+      <p class="fine"><span>Free to start</span><span>Your data stays yours</span><span>Installs from your browser</span></p>
+    </div>
+  </section>
 </main>
 
 <footer>
@@ -578,17 +873,278 @@ footer{border-top:1px solid var(--line);padding:36px 0 46px;color:var(--dim);fon
 
 <script>
 (function(){
-  var els=document.querySelectorAll('.rv');
-  if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
-  var io=new IntersectionObserver(function(entries){
-    entries.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}});
-  },{threshold:.12});
-  els.forEach(function(e){io.observe(e)});
+  'use strict';
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+
+  /* Visible-on-screen check by scroll position, not IntersectionObserver:
+     the observer never fires in a page the browser isn't painting (preview
+     panes, some in-app browsers). Same reasoning as flux-scroll-story.js. */
+  var watchers=[];
+  function onScreen(el,fn,once){watchers.push({el:el,fn:fn,once:once!==false,was:null})}
+  function check(){
+    var vh=innerHeight;
+    watchers=watchers.filter(function(w){
+      var r=w.el.getBoundingClientRect(),v=r.top<vh*.88&&r.bottom>vh*.08;
+      if(v!==w.was){w.was=v;if(v||!w.once)w.fn(v)}
+      return !(w.once&&v);
+    });
+  }
+  var q=false;
+  function tick(){if(q)return;q=true;var run=function(){if(!q)return;q=false;check()};requestAnimationFrame(run);setTimeout(run,120)}
+  addEventListener('scroll',tick,{passive:true});addEventListener('resize',tick);
+
+  /* top bar gets its glass once the page moves */
+  var bar=$('#topbar');
+  function barState(){bar.classList.toggle('scrolled',scrollY>8)}
+  addEventListener('scroll',barState,{passive:true});barState();
+
+  /* primary buttons: the fill spreads from where the pointer came in */
+  $$('[data-venom]').forEach(function(b){
+    b.addEventListener('pointerenter',function(e){var r=b.getBoundingClientRect();b.style.setProperty('--mx',(e.clientX-r.left)+'px');b.style.setProperty('--my',(e.clientY-r.top)+'px')});
+  });
+
+  /* ── the visitor's own week in the Flux mock ── */
+  (function(){
+    var now=new Date(),dow=now.getDay(),mon=new Date(now);
+    // On a weekend, show the week that's coming.
+    mon.setDate(now.getDate()-((dow+6)%7)+(dow===0||dow===6?7:0));
+    var todayIdx=(dow>=1&&dow<=5)?dow-1:0;
+    var names=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+    $$('[data-week] .fx-col').forEach(function(col,i){
+      var d=new Date(mon);d.setDate(mon.getDate()+i);
+      $('.fx-day b',col).textContent=d.getDate();
+      col.classList.toggle('today',i===todayIdx);
+    });
+    var tn=$('[data-today-name]');if(tn)tn.textContent=names[todayIdx];
+  })();
+
+  /* ── before / after ── */
+  (function(){
+    var ba=$('#ba');if(!ba)return;
+    var range=$('.ba-range',ba),knob=$('.ba-knob',ba),x=62,intro=null;
+    function set(v,user){
+      x=Math.max(3,Math.min(97,v));ba.style.setProperty('--x',x+'%');range.value=Math.round(x);
+      if(user){ba.classList.add('touched');if(intro){cancelAnimationFrame(intro);intro=null}}
+    }
+    function fromEvent(e){var r=ba.getBoundingClientRect();return (e.clientX-r.left)/r.width*100}
+    knob.addEventListener('pointerdown',function(e){
+      e.preventDefault();knob.setPointerCapture(e.pointerId);ba.classList.add('dragging');set(fromEvent(e),true);
+      function mv(ev){set(fromEvent(ev),true)}
+      function up(){ba.classList.remove('dragging');knob.removeEventListener('pointermove',mv);knob.removeEventListener('pointerup',up);knob.removeEventListener('pointercancel',up)}
+      knob.addEventListener('pointermove',mv);knob.addEventListener('pointerup',up);knob.addEventListener('pointercancel',up);
+    });
+    // Anywhere on the messy side (nothing to click there) moves the line too.
+    ba.addEventListener('click',function(e){
+      if(e.target.closest('.ba-after,.ba-knob,.toast'))return;
+      set(fromEvent(e),true);
+    });
+    range.addEventListener('input',function(){set(+range.value,true)});
+    // Focusing the hidden range from the keyboard: show where it is.
+    knob.addEventListener('click',function(){range.focus({preventScroll:true})});
+
+    // Once on screen: the line sweeps across, so the week sorts itself.
+    onScreen(ba,function(){
+      ba.classList.remove('paused');
+      if(reduce||ba.classList.contains('touched')){set(reduce?40:x);return}
+      var from=90,to=window.innerWidth<760?30:40,t0=null,dur=1900;
+      setTimeout(function(){
+        function step(t){
+          if(!t0)t0=t;var k=Math.min(1,(t-t0)/dur);
+          // ease-out with a small overshoot past the target, then settle
+          var c1=1.4,e=1+(c1+1)*Math.pow(k-1,3)+c1*Math.pow(k-1,2);
+          set(from+(to-from)*e);
+          if(k<1)intro=requestAnimationFrame(step);else intro=null;
+        }
+        set(from);intro=requestAnimationFrame(step);
+      },450);
+    });
+    // Stop the fidgeting when the stage is off screen.
+    onScreen(ba,function(v){ba.classList.toggle('paused',!v)},false);
+
+    /* the checklist */
+    var items=$$('.fx-item',ba),ring=$('.fx-ring',ba),cnt=$('.cnt',ba),toast=$('.toast',ba),tTimer;
+    function left(){return items.filter(function(li){return !$('input',li).checked}).length}
+    function setCount(n){
+      var old=$('span[data-left]',cnt);if(old&&old.textContent===String(n))return;
+      var s=document.createElement('span');s.className='new';s.textContent=n;s.setAttribute('data-left','');
+      if(old){old.className='old';old.removeAttribute('data-left');setTimeout(function(){old.remove()},450)}
+      cnt.appendChild(s);
+    }
+    function update(src){
+      var n=left(),done=items.length-n;
+      items.forEach(function(li){li.classList.toggle('done',$('input',li).checked)});
+      ring.style.setProperty('--pct',Math.round(done/items.length*100));
+      setCount(n);
+      if(n===0&&src){burst(src);openToast()}
+    }
+    items.forEach(function(li){var i=$('input',li);i.addEventListener('change',function(){update(i.checked?$('.box',li):null)})});
+    function openToast(){clearTimeout(tTimer);ba.classList.add('touched');toast.classList.add('open');tTimer=setTimeout(function(){toast.classList.remove('open')},3600)}
+    function burst(from){
+      if(reduce)return;
+      var br=ba.getBoundingClientRect(),r=from.getBoundingClientRect();
+      var ox=r.left-br.left+r.width/2,oy=r.top-br.top+r.height/2;
+      var cols=['#58a6ff','#5865F2','#3fb950','#e3b341','#a371f7','#f78166','#e8eef6'];
+      for(var i=0;i<46;i++){
+        var c=document.createElement('i');c.className='confetti';
+        c.style.left=ox+'px';c.style.top=oy+'px';c.style.background=cols[i%cols.length];
+        if(i%3===0){c.style.width='7px';c.style.height='7px';c.style.borderRadius='50%'}
+        ba.appendChild(c);
+        var a=-Math.PI/2+(Math.random()-.5)*2.4,v=120+Math.random()*200,dx=Math.cos(a)*v,dy=Math.sin(a)*v,rot=(Math.random()-.5)*900,d=1100+Math.random()*700;
+        var an=c.animate([
+          {transform:'translate(-50%,-50%) rotate(0) scale(1)',opacity:1},
+          {transform:'translate('+dx*.75+'px,'+dy*.75+'px) rotate('+rot*.5+'deg) scale(1)',opacity:1,offset:.35},
+          {transform:'translate('+dx+'px,'+(dy+260)+'px) rotate('+rot+'deg) scale(.7)',opacity:0}
+        ],{duration:d,easing:'cubic-bezier(.15,.7,.35,1)'});
+        an.onfinish=(function(el){return function(){el.remove()}})(c);
+      }
+    }
+  })();
+
+  /* ── odometer: each digit rolls into place ── */
+  $$('[data-odo]').forEach(function(el){
+    var val=el.getAttribute('data-odo');
+    if(reduce)return;
+    el.textContent='';el.setAttribute('aria-label',val);
+    var cols=val.split('').map(function(ch,i){
+      var col=document.createElement('span');col.className='col';col.style.setProperty('--i',i);col.setAttribute('aria-hidden','true');
+      for(var n=0;n<=9;n++){var d=document.createElement('i');d.textContent=n;col.appendChild(d)}
+      // spin past a couple of full turns before landing
+      var c2=col.cloneNode(true);[].slice.call(c2.childNodes).forEach(function(d){col.appendChild(d)});
+      el.appendChild(col);return {col:col,to:10+(+ch)};
+    });
+    onScreen(el,function(){cols.forEach(function(c){c.col.style.transform='translateY(-'+c.to+'em)'})});
+  });
+
+  /* ── "tomorrow" → "tonight", and highlights ── */
+  // The swap box starts as wide as "tomorrow" and narrows to "tonight", so the
+  // full stop closes up behind the new word.
+  $$('[data-swap]').forEach(function(el){
+    var was=$('.was',el),now=$('.now',el);
+    function w(){return [was.getBoundingClientRect().width,now.getBoundingClientRect().width]}
+    onScreen(el,function(){var ws=w();el.style.width=ws[0]+'px';el.offsetWidth;el.classList.add('on');el.style.width=ws[1]+'px'});
+  });
+  $$('.hl').forEach(function(el){onScreen(el,function(){el.classList.add('on')})});
+
+  /* ── accordion ── */
+  (function(){
+    var acc=$('[data-acc]');if(!acc)return;
+    var ps=$$('.acc-p',acc),hoverT;
+    function open(p){ps.forEach(function(o){o.setAttribute('aria-expanded',o===p?'true':'false')})}
+    ps.forEach(function(p){
+      p.addEventListener('click',function(){open(p)});
+      p.addEventListener('focus',function(){open(p)});
+      p.addEventListener('pointerenter',function(e){if(e.pointerType!=='mouse')return;clearTimeout(hoverT);hoverT=setTimeout(function(){open(p)},120)});
+      p.addEventListener('pointerleave',function(){clearTimeout(hoverT)});
+      p.addEventListener('keydown',function(e){
+        var i=ps.indexOf(p),n=e.key==='ArrowRight'||e.key==='ArrowDown'?i+1:e.key==='ArrowLeft'||e.key==='ArrowUp'?i-1:null;
+        if(n===null)return;e.preventDefault();ps[(n+ps.length)%ps.length].focus();
+      });
+    });
+  })();
+
+  /* ── work / personal ── */
+  (function(){
+    var seg=$('[data-seg]');if(!seg)return;
+    var tabs=$$('[role=tab]',seg);
+    function show(mode,focus){
+      seg.setAttribute('data-mode',mode);
+      tabs.forEach(function(t){
+        var on=t.id==='tab-'+mode;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;
+        var p=document.getElementById(t.getAttribute('aria-controls'));
+        if(on){p.hidden=false;p.classList.add('enter');requestAnimationFrame(function(){requestAnimationFrame(function(){p.classList.remove('enter')})});setTimeout(function(){p.classList.remove('enter')},60);if(focus)t.focus()}
+        else p.hidden=true;
+      });
+    }
+    tabs.forEach(function(t){
+      t.addEventListener('click',function(){show(t.id.slice(4))});
+      t.addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(t.id==='tab-work'?'personal':'work',true)}});
+    });
+    show('work');
+  })();
+
+  /* ── finale copy that knows what day it is ── */
+  (function(){
+    var h=$('[data-end-title]'),p=$('[data-end-sub]');if(!h)return;
+    var d=new Date().getDay(),hr=new Date().getHours();
+    var lines={
+      0:['It’s Sunday. <em>Plan the week before it plans you.</em>','Ten minutes tonight and Monday already knows what to do.'],
+      1:['The week just started. <em>Get ahead of it today.</em>','Put in what’s due and Flux spreads it out before Friday gets close.'],
+      5:['It’s Friday. <em>Make Monday easy.</em>','Set Flux up now and next week is planned before you need it.'],
+      6:['It’s Saturday. <em>Ten minutes now saves Sunday night.</em>','Put in what’s due and Flux spreads it out across the week.']
+    };
+    var l=lines[d]||['Whatever’s due Friday, <em>start it tonight.</em>','Flux turns it into small sessions between now and then, so Thursday night stays free.'];
+    if(hr>=22||hr<4)l[1]='It’s late. Put it in Flux now and go to sleep knowing tomorrow is planned.';
+    h.innerHTML=l[0];p.textContent=l[1];
+  })();
+
+  /* ── the Flux mark, drawn in characters ── */
+  (function(){
+    var pre=$('[data-ascii]');if(!pre)return;
+    var D='M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z';
+    var ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    path.setAttribute('d',D);svg.appendChild(path);svg.style.cssText='position:absolute;width:0;height:0;visibility:hidden';document.body.appendChild(svg);
+    var L=path.getTotalLength(),S=600,pts=[];
+    for(var i=0;i<S;i++){var p=path.getPointAtLength(i/S*L);pts.push([p.x+52,p.y])} // re-centre: the mark spans x −252…148
+    svg.remove();
+    var RAMP=' .,:;-=+*#%@',cw=7.22,ch=14,cols=0,rows=0,field,scale=1,mx=-1e4,my=-1e4,running=false,last=0,t=0,raf=0;
+    var N=1500,seeds=[];
+    // Lanes bunch toward the middle of the ribbon, so the loop has a bright core.
+    for(i=0;i<N;i++){var g=(Math.random()+Math.random()+Math.random())/1.5-1;seeds.push({u:Math.random(),lane:g,sp:.03+Math.random()*.025,b:.6+Math.random()*.5})}
+    function measure(){
+      var s=document.createElement('span');s.textContent='MMMMMMMMMM';pre.appendChild(s);cw=s.getBoundingClientRect().width/10||7.22;s.remove();
+      var r=pre.getBoundingClientRect();cols=Math.ceil(r.width/cw);rows=Math.ceil(r.height/ch);
+      field=new Float32Array(cols*rows);
+      scale=Math.min(r.width*.86/400,r.height*.78/170);
+    }
+    function draw(){
+      field.fill(0);
+      var w=cols*cw,h=rows*ch,cx=w/2,cy=h/2;
+      for(var i=0;i<N;i++){
+        var s=seeds[i],u=(s.u+t*s.sp)%1,k=u*S,a=Math.floor(k),f=k-a,p0=pts[a],p1=pts[(a+1)%S];
+        var px=p0[0]+(p1[0]-p0[0])*f,py=p0[1]+(p1[1]-p0[1])*f;
+        var tx=p1[0]-p0[0],ty=p1[1]-p0[1],tl=Math.hypot(tx,ty)||1;
+        var off=s.lane*(9+6*Math.sin(u*Math.PI*6+t*.9));
+        var X=cx+(px-ty/tl*off)*scale,Y=cy+(py+tx/tl*off)*scale;
+        // the pointer pushes the stream aside
+        var dx=X-mx,dy=Y-my,dd=dx*dx+dy*dy;
+        if(dd<14400){var push=(1-Math.sqrt(dd)/120)*34;var dl=Math.sqrt(dd)||1;X+=dx/dl*push;Y+=dy/dl*push}
+        var c=Math.floor(X/cw),r=Math.floor(Y/ch);
+        if(c<0||r<0||c>=cols||r>=rows)continue;
+        var v=s.b*(1-Math.abs(s.lane)*.55);
+        field[r*cols+c]+=v;
+        if(c+1<cols)field[r*cols+c+1]+=v*.35;
+      }
+      var out='',R=RAMP.length-1;
+      for(var r2=0;r2<rows;r2++){
+        var line='';
+        for(var c2=0;c2<cols;c2++){var val=field[r2*cols+c2];line+=val<=0?' ':RAMP[Math.min(R,1+Math.floor(val*3))]}
+        out+=line+'\n';
+      }
+      pre.textContent=out;
+    }
+    function frame(ts){
+      if(!running){raf=0;return}
+      raf=requestAnimationFrame(frame);
+      if(ts-last<33)return; // ~30 fps is plenty for characters
+      var dt=Math.min(.1,(ts-last)/1000);last=ts;t+=dt;draw();
+    }
+    function start(){if(running||reduce||document.hidden)return;running=true;last=performance.now();raf=requestAnimationFrame(frame)}
+    function stop(){running=false}
+    measure();t=3;draw();
+    onScreen(pre.parentNode,function(v){v?start():stop()},false);
+    document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else{watchers.forEach(function(w){w.was=null});check()}});
+    var fin=pre.parentNode;
+    fin.addEventListener('pointermove',function(e){var r=pre.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top});
+    fin.addEventListener('pointerleave',function(){mx=my=-1e4});
+    var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){measure();draw()},150)});
+  })();
+
+  check();
+  addEventListener('load',check);
 })();
 </script>
-<link rel="stylesheet" href="public/css/flux-originkit-motion.css?v=47b9deff">
-<script defer src="public/js/flux-iconify.js?v=542933eb"></script>
-<script defer src="public/js/flux-originkit-motion.js?v=6b8382a1"></script>
 <script defer src="public/js/flux-scroll-story.js?v=afe817fc"></script>
 </body>
 </html>

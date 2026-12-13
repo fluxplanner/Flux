@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="public/js/flux-frame-guard.js?v=9afa87b3"></script>
+<script src="public/js/flux-sb-config.js?v=0e98cf61"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Flux Operator</title>
+<meta name="theme-color" content="#0b0d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flux Operator">
+<link rel="icon" type="image/png" href="public/flux-planner-logo.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- Flux Operator: the owner's numbers at a glance. Shares the planner's
+     sign-in (same origin, same session key) and reads everything through one
+     owner-only database function, flux_operator_stats(), which returns counts
+     only. Nothing here can change data. -->
+<style>
+:root{--bg:#0b0d14;--panel:#121522;--line:#23283a;--fg:#e8eaf2;--muted:#9097ad;--accent:#7c8cff;--ok:#3ecf8e;--bad:#ff6b6b;--warn:#f5b84a}
+@media (prefers-color-scheme: light){:root{--bg:#f6f7fb;--panel:#fff;--line:#e2e5ee;--fg:#141724;--muted:#5d6377;--accent:#4f5bd5;--ok:#13996a;--bad:#d64545;--warn:#b7791f}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 32px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+h1{font-size:26px;font-weight:600;margin:0}
+.lede{color:var(--muted);margin:6px 0 0;max-width:62ch}
+.lede b{color:var(--fg);font-weight:600}
+.meta{color:var(--muted);font-size:13px;display:flex;gap:10px;align-items:center}
+button{font:inherit;font-size:13px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.label{font-size:12px;color:var(--muted);margin:0}
+.big{font-size:30px;font-weight:600;margin:4px 0;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:var(--muted);margin:0;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+h2{font-size:16px;font-weight:600;margin:0 0 2px}
+.chart{position:relative;height:220px;margin-top:12px}
+.chart svg{display:block;width:100%;height:100%;overflow:visible}
+.chart text{fill:var(--muted);font-size:11px}
+.grid line{stroke:var(--line)}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tablewrap{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.msg{word-break:break-word}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.gate{max-width:420px;margin:15vh auto;text-align:center}
+.gate a{color:var(--accent)}
+.gate form{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.gate input{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;width:200px}
+.gate .err{color:var(--bad)}
+</style>
+</head>
+<body>
+<div id="gate" class="gate"><p class="lede">Checking your account…</p></div>
+
+<div id="app" class="wrap" hidden>
+  <header>
+    <div>
+      <h1>Flux Operator</h1>
+      <p class="lede"><b data-k="new_7d">—</b> new signups in the last 7 days, against <b data-k="new_prev_7d">—</b> the week before. Uptime was <b data-k="uptime_24h_pct">—</b>% over the last 24 hours, and <b data-k="paid">—</b> accounts are on a paid plan.</p>
+    </div>
+    <div class="meta"><span id="updated"></span><button id="refresh" type="button">Refresh</button><button id="lock" type="button">Lock</button></div>
+  </header>
+
+  <section class="kpis">
+    <div class="card"><p class="label">Total accounts</p><p class="big" data-k="users">—</p><p class="sub">Signed in last 30 days: <span data-k="active_30d">—</span></p></div>
+    <div class="card"><p class="label">New signups · last 7 days</p><p class="big" data-k="new_7d">—</p><p class="sub">Prior 7 days: <span data-k="new_prev_7d">—</span></p></div>
+    <div class="card"><p class="label">Signed in · last 7 days</p><p class="big" data-k="active_7d">—</p><p class="sub">Accounts with a sign-in this week</p></div>
+    <div class="card"><p class="label">Subscriptions on trial</p><p class="big" data-k="trialing">—</p><p class="sub">Paid: <span data-k="paid">—</span></p></div>
+    <div class="card"><p class="label">Client errors · last 7 days</p><p class="big" data-k="errors_7d" id="errBig">—</p><p class="sub">Prior 7 days: <span data-k="errors_prev_7d">—</span></p></div>
+    <div class="card"><p class="label">Uptime · last 24 hours</p><p class="big"><span data-k="uptime_24h_pct">—</span>%</p><p class="sub">Avg response: <span data-k="avg_ms_24h">—</span> ms</p></div>
+    <div class="card"><p class="label">Reported users</p><p class="big" data-k="reported_users">—</p><p class="sub">Active bans: <span data-k="active_bans">—</span> · Failed logins 7d: <span data-k="failed_logins_7d">—</span></p></div>
+  </section>
+
+  <section class="row">
+    <div class="card"><h2>Signups per week</h2><p class="sub">New accounts, last 26 weeks</p><div class="chart" id="signups"></div></div>
+    <div class="card"><h2>Response time per day</h2><p class="sub">Average ms per uptime check, last 14 days (red dot: a day under 100% up)</p><div class="chart" id="latency"></div></div>
+  </section>
+
+  <section class="row">
+    <div class="card"><h2>Top errors · last 7 days</h2>
+      <div class="tablewrap"><table><thead><tr><th>Message</th><th class="num">Hits</th><th class="num">Users</th><th>Last seen</th></tr></thead><tbody id="errors"></tbody></table></div>
+    </div>
+    <div class="card"><h2>Students by school</h2>
+      <div class="tablewrap"><table><thead><tr><th>School</th><th class="num">Students</th></tr></thead><tbody id="schools"></tbody></table></div>
+      <p class="note">Spellings like IAE, iae and IA East count as International Academy East; THS counts as Troy High School.</p>
+    </div>
+  </section>
+</div>
+
+<script type="module" src="public/bundles/flux-owner_vendor.a3c44c97.js"></script>
+<script>
+(function () {
+  'use strict';
+  var SB = window.FluxSB;
+  var NS = 'http://www.w3.org/2000/svg';
+  var nf = new Intl.NumberFormat();
+  var gate = document.getElementById('gate');
+  var app = document.getElementById('app');
+  var client = null;
+  // The passcode is checked in the database. It is kept for this tab only.
+  var PASS_KEY = 'flux_operator_pass';
+  function getPass() { try { return sessionStorage.getItem(PASS_KEY); } catch (e) { return null; } }
+  function setPass(v) { try { if (v) sessionStorage.setItem(PASS_KEY, v); else sessionStorage.removeItem(PASS_KEY); } catch (e) { /* private mode */ } }
+
+  function askPass(note, isError) {
+    showGate('<h1>Flux Operator</h1><p class="lede"></p><form id="passForm" autocomplete="off"><input id="passInput" type="password" aria-label="Passcode" placeholder="Passcode" autocomplete="off"><button type="submit">Unlock</button></form>');
+    var p = gate.querySelector('p');
+    p.textContent = note || 'Enter your operator passcode.';
+    if (isError) p.classList.add('err');
+    var input = document.getElementById('passInput');
+    input.focus();
+    document.getElementById('passForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!input.value) return;
+      setPass(input.value);
+      load();
+    });
+  }
+
+  function showGate(html) { app.hidden = true; gate.hidden = false; gate.innerHTML = html; }
+
+  function svgEl(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function day(s) { var d = new Date(s + 'T00:00:00Z'); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+
+  function chart(host, rows, opts) {
+    host.replaceChildren();
+    var W = host.clientWidth || 400, H = host.clientHeight || 220, m = { t: 12, r: 12, b: 22, l: 40 };
+    var max = Math.max(1, Math.max.apply(null, rows.map(opts.y)));
+    var raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    var step = Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag), top = step * 4;
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': opts.label }, host);
+    var gx = function (i) { return m.l + (i + 0.5) * (W - m.l - m.r) / rows.length; };
+    var gy = function (v) { return H - m.b - v / top * (H - m.t - m.b); };
+    var g = svgEl('g', { 'class': 'grid' }, svg);
+    for (var i = 0; i <= 4; i++) {
+      var v = top * i / 4, y = gy(v);
+      svgEl('line', { x1: m.l, x2: W - m.r, y1: y, y2: y }, g);
+      svgEl('text', { x: m.l - 6, y: y + 4, 'text-anchor': 'end' }, svg).textContent = nf.format(Math.round(v));
+    }
+    var every = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor((W - m.l - m.r) / 64))));
+    rows.forEach(function (r, i) {
+      if (i % every === 0) svgEl('text', { x: gx(i), y: H - 6, 'text-anchor': 'middle' }, svg).textContent = day(opts.x(r));
+    });
+    var bw = (W - m.l - m.r) / rows.length;
+    if (opts.kind === 'bar') {
+      rows.forEach(function (r, i) {
+        var y = gy(opts.y(r));
+        svgEl('rect', { x: gx(i) - bw * 0.4, width: bw * 0.8, y: y, height: H - m.b - y, rx: 2, fill: 'var(--accent)' }, svg);
+      });
+    } else {
+      svgEl('path', { d: rows.map(function (r, i) { return (i ? 'L' : 'M') + gx(i) + ',' + gy(opts.y(r)); }).join(''), fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2 }, svg);
+      rows.forEach(function (r, i) { svgEl('circle', { cx: gx(i), cy: gy(opts.y(r)), r: 3.5, fill: opts.alarm && opts.alarm(r) ? 'var(--bad)' : 'var(--accent)' }, svg); });
+    }
+    var tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; host.appendChild(tip);
+    rows.forEach(function (r, i) {
+      var hit = svgEl('rect', { x: gx(i) - bw / 2, width: bw, y: m.t, height: H - m.t - m.b, fill: 'transparent' }, svg);
+      hit.addEventListener('pointerenter', function () {
+        tip.textContent = opts.tip(r); tip.hidden = false;
+        var left = gx(i) / W * host.clientWidth + 8;
+        tip.style.left = Math.max(0, Math.min(left, host.clientWidth - tip.offsetWidth)) + 'px';
+        tip.style.top = '0px';
+      });
+      hit.addEventListener('pointerleave', function () { tip.hidden = true; });
+    });
+  }
+
+  function rowsInto(tbody, rows, cols, empty) {
+    tbody.replaceChildren();
+    if (!rows.length) { var tr = tbody.insertRow(), td = tr.insertCell(); td.colSpan = cols.length; td.textContent = empty; return; }
+    rows.forEach(function (r) {
+      var tr = tbody.insertRow();
+      cols.forEach(function (c) { var td = tr.insertCell(); if (c.cls) td.className = c.cls; td.textContent = c.v(r); });
+    });
+  }
+
+  var last = null;
+  function render(d) {
+    last = d;
+    var k = d.kpis || {};
+    document.querySelectorAll('[data-k]').forEach(function (el) {
+      var v = k[el.dataset.k];
+      el.textContent = v == null ? '—' : (el.dataset.k === 'uptime_24h_pct' ? String(+v) : nf.format(+v));
+    });
+    var eb = document.getElementById('errBig');
+    eb.classList.toggle('bad', +k.errors_7d > +k.errors_prev_7d);
+    eb.classList.toggle('ok', +k.errors_7d < +k.errors_prev_7d);
+    chart(document.getElementById('signups'), d.signups_weekly || [], {
+      kind: 'bar', label: 'Bar chart of new Flux accounts per week, last 26 weeks',
+      x: function (r) { return r.week; }, y: function (r) { return +r.signups; },
+      tip: function (r) { return 'Week of ' + day(r.week) + ': ' + nf.format(r.signups) + ' signups'; }
+    });
+    chart(document.getElementById('latency'), d.uptime_daily || [], {
+      kind: 'line', label: 'Line chart of average response time per day, last 14 days',
+      x: function (r) { return r.day; }, y: function (r) { return +r.avg_ms; },
+      alarm: function (r) { return +r.ok_pct < 100; },
+      tip: function (r) { return day(r.day) + ': ' + nf.format(r.avg_ms) + ' ms · ' + (+r.ok_pct) + '% up · ' + nf.format(r.checks) + ' checks'; }
+    });
+    rowsInto(document.getElementById('errors'), d.errors_top || [], [
+      { v: function (r) { return r.message; }, cls: 'msg' },
+      { v: function (r) { return nf.format(r.hits); }, cls: 'num' },
+      { v: function (r) { return nf.format(r.users); }, cls: 'num' },
+      { v: function (r) { return new Date(r.last_seen).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } }
+    ], 'No client errors in the last 7 days.');
+    rowsInto(document.getElementById('schools'), d.schools || [], [
+      { v: function (r) { return r.school; } },
+      { v: function (r) { return nf.format(r.students); }, cls: 'num' }
+    ], 'No student profiles yet.');
+    document.getElementById('updated').textContent = 'Updated ' + new Date(d.generated_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  }
+
+  async function load() {
+    var btn = document.getElementById('refresh');
+    btn.disabled = true;
+    try {
+      var s = await client.auth.getSession();
+      var user = s && s.data && s.data.session && s.data.session.user;
+      if (!user) { showGate('<h1>Sign in first</h1><p class="lede">Open <a href="./">Flux</a>, sign in with the owner account, then come back to this page.</p>'); return; }
+      if (user.id !== SB.ownerUid) { showGate('<h1>Owner only</h1><p class="lede">This page is only for the Flux owner account.</p>'); return; }
+      var pass = getPass();
+      if (!pass) { askPass(); return; }
+      var res = await client.rpc('flux_operator_stats', { p_passcode: pass });
+      if (res.error) {
+        var msg = String(res.error.message || '');
+        if (msg.indexOf('owner_mfa_required') >= 0) {
+          showGate('<h1>Verify first</h1><p class="lede">Enter your authenticator code in <a href="owner.html">Owner Controls</a>, then come back and refresh.</p>');
+        } else {
+          showGate('<h1>Could not load</h1><p class="lede"></p>');
+          gate.querySelector('p').textContent = msg || 'The stats request failed.';
+        }
+        return;
+      }
+      var err = res.data && res.data.error;
+      if (err) {
+        setPass(null);
+        if (err === 'passcode_wrong') askPass('Wrong passcode. ' + res.data.tries_left + ' tries left before a 15-minute lock.', true);
+        else if (err === 'passcode_locked') askPass('Too many wrong tries. Locked until ' + new Date(res.data.locked_until).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '.', true);
+        else if (err === 'passcode_not_set') showGate('<h1>No passcode set</h1><p class="lede">Set one in the Supabase SQL Editor first (see the note in the passcode migration).</p>');
+        else askPass('Could not check the passcode.', true);
+        return;
+      }
+      gate.hidden = true; app.hidden = false;
+      render(res.data);
+    } finally { btn.disabled = false; }
+  }
+
+  function start() {
+    if (!window.supabase || !window.supabase.createClient) { setTimeout(start, 50); return; }
+    client = window.supabase.createClient(SB.url, SB.anon, {
+      auth: { detectSessionInUrl: false, persistSession: true, autoRefreshToken: true, storageKey: SB.sessionKey }
+    });
+    document.getElementById('refresh').addEventListener('click', load);
+    document.getElementById('lock').addEventListener('click', function () { setPass(null); last = null; askPass('Locked.'); });
+    var t = 0;
+    window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { if (last) render(last); }, 150); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && client && !app.hidden) load(); });
+    load();
+  }
+  start();
+})();
+</script>
+</body>
+</html>

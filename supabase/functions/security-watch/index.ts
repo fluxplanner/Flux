@@ -13,11 +13,17 @@
  * The response says how many alerts went out and nothing else, because GitHub
  * Actions logs on this public repo are public.
  *
- * Secrets: MONITOR_SECRET, DISCORD_WEBHOOK_URL, RESEND_API_KEY, ALERT_EMAIL,
- * ALERT_EMAIL_FROM (optional).
+ * Secrets: MONITOR_SECRET, ALERT_EMAIL, DISCORD_WEBHOOK_URL (optional).
+ * Email goes through the Gmail account account-recovery already uses
+ * (GMAIL_USER, GMAIL_APP_PASSWORD); without it, through Resend
+ * (RESEND_API_KEY, ALERT_EMAIL_FROM optional).
+ *
+ * {"kind":"test"} sends one test alert and answers how many channels took it,
+ * so a new setup can be checked without waiting for something to go wrong.
  */
 import { serviceClient } from "../_shared/auth.ts";
 import { evaluate, formatAlert, type Alert } from "../_shared/security-rules.ts";
+import { canSendGmail, sendGmail } from "../_shared/gmail.ts";
 
 const MONITOR_SECRET = Deno.env.get("MONITOR_SECRET") ?? "";
 const DISCORD = Deno.env.get("DISCORD_WEBHOOK_URL") ?? "";
@@ -63,7 +69,10 @@ async function send(a: Alert): Promise<number> {
       console.error("security-watch: discord", e);
     }
   }
-  if (RESEND && EMAIL_TO) {
+  const subject = `${a.severity === "critical" ? "[URGENT] " : ""}Flux: ${a.title}`;
+  if (EMAIL_TO && canSendGmail()) {
+    if (await sendGmail("security-watch", { to: EMAIL_TO, subject, text: text.replace(/\*\*/g, "") })) sent++;
+  } else if (RESEND && EMAIL_TO) {
     try {
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -71,7 +80,7 @@ async function send(a: Alert): Promise<number> {
         body: JSON.stringify({
           from: EMAIL_FROM,
           to: [EMAIL_TO],
-          subject: `${a.severity === "critical" ? "[URGENT] " : ""}Flux: ${a.title}`,
+          subject,
           text: text.replace(/\*\*/g, ""),
         }),
       });
@@ -115,6 +124,18 @@ Deno.serve(async (req) => {
       p_signal: alert.signal, p_fingerprint: alert.fingerprint, p_repeat_minutes: alert.repeatMinutes,
     });
     return reply({ ok: true, alerts: claim ? (await send(alert) ? 1 : 0) : 0 });
+  }
+
+  if (kind === "test") {
+    const channels = await send({
+      signal: "test",
+      fingerprint: "test",
+      repeatMinutes: 0,
+      severity: "warning",
+      title: "Security watch test",
+      lines: ["The security watch can reach you. Nothing is wrong."],
+    });
+    return reply({ ok: true, channels });
   }
 
   // A scheduled workflow passed: clear its state so the next failure alerts.
