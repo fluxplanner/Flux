@@ -770,7 +770,7 @@
           if (st.tab !== 'keyboard' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
           const tag = (document.activeElement && document.activeElement.tagName) || '';
           if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
-          const off = KB_MAP[e.key.toLowerCase()];
+          const off = KB_MAP[(e.key || '').toLowerCase()];
           if (off == null) return;
           e.preventDefault();
           pressKey(st.kb.from + 12 + off);
