@@ -239,10 +239,11 @@ for (const AORTA_PAGE of ['aorta-tracker.html', 'aorta.html']) {
   }
 }
 
-// 2a-owner. owner.html too.
-{
-  const OWNER_HTML = path.join(ROOT, 'owner.html');
-  let page = fs.readFileSync(OWNER_HTML, 'utf8');
+// 2a-owner. owner.html too, and operator.html, which loads its vendor bundle.
+for (const OWNER_PAGE of ['owner.html', 'operator.html']) {
+  const OWNER_HTML = path.join(ROOT, OWNER_PAGE);
+  let page;
+  try { page = fs.readFileSync(OWNER_HTML, 'utf8'); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
   for (const r of owner) {
     const [base, ext] = r.name.split('.');
     page = page.replace(new RegExp(`public/bundles/${base}(\\.[0-9a-f]{8})?\\.${ext}`, 'g'), `public/bundles/${r.out}`);
@@ -263,7 +264,7 @@ const PRODUCT_PAGES = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/pr
 // The tool pages are not Suite apps (they open inside other apps) but load
 // plain scripts all the same.
 const TOOL_PAGES = ['paper', 'units', 'cite', 'balance', 'formulae', 'score', 'timer', 'plan', 'data', 'lab', 'spell', 'timetable'].map((p) => p + '.html');
-for (const page of [...new Set([...PRODUCT_PAGES, ...TOOL_PAGES, 'owner.html', 'grapher.html', 'calculator.html', 'periodic.html', 'composer.html', 'flashcards.html', 'translate.html', 'pixel.html', 'synara.html', 'partners.html', 'landing.html', 'suite.html', 'split.html', 'teacher.html', 'synara-welcome.html', 'aorta.html', 'aorta-tracker.html', 'index.html'])]) {
+for (const page of [...new Set([...PRODUCT_PAGES, ...TOOL_PAGES, 'owner.html', 'operator.html', 'grapher.html', 'calculator.html', 'periodic.html', 'composer.html', 'flashcards.html', 'translate.html', 'pixel.html', 'synara.html', 'partners.html', 'landing.html', 'suite.html', 'split.html', 'teacher.html', 'synara-welcome.html', 'aorta.html', 'aorta-tracker.html', 'index.html'])]) {
   const file = path.join(ROOT, page);
   if (!fs.existsSync(file)) continue;
   const before = fs.readFileSync(file, 'utf8');
