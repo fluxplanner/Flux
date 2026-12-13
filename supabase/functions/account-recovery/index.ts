@@ -49,11 +49,8 @@ import {
  * 2-Step Verification on that account), FLUX_SITE_URL (optional).
  */
 
-import nodemailer from "npm:nodemailer@6.9.16";
+import { canSendGmail as canSend, sendGmail } from "../_shared/gmail.ts";
 
-const GMAIL_USER = (Deno.env.get("GMAIL_USER") ?? "").trim();
-// Google shows app passwords in groups of four; the spaces are not part of it.
-const GMAIL_APP_PASSWORD = (Deno.env.get("GMAIL_APP_PASSWORD") ?? "").replace(/\s+/g, "");
 const SITE_URL = (Deno.env.get("FLUX_SITE_URL") ?? "https://fluxplanner.github.io/Flux/").replace(/\/?$/, "/");
 const OWNER_UID = (Deno.env.get("FLUX_OWNER_UID") ||
   "eabe2b1f-e428-4181-8530-8e5366eb3975").trim();
@@ -61,19 +58,6 @@ const OWNER_UID = (Deno.env.get("FLUX_OWNER_UID") ||
 const RESET_MINUTES = 60;
 const VERIFY_HOURS = 24;
 const BAD_LINK = "This link has expired or was already used. Ask for a new one.";
-
-const canSend = () => !!(GMAIL_USER && GMAIL_APP_PASSWORD);
-
-let mailer: ReturnType<typeof nodemailer.createTransport> | null = null;
-function transport() {
-  mailer ??= nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 465,
-    secure: true,
-    auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD },
-  });
-  return mailer;
-}
 
 function clientIp(req: Request): string {
   return (req.headers.get("cf-connecting-ip") ||
@@ -103,14 +87,7 @@ const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 async function sendEmail(to: string, subject: string, html: string, text: string): Promise<boolean> {
-  if (!canSend()) return false;
-  try {
-    await transport().sendMail({ from: `Flux <${GMAIL_USER}>`, to, subject, html, text });
-    return true;
-  } catch (e) {
-    console.error("account-recovery: email", e);
-    return false;
-  }
+  return await sendGmail("account-recovery", { to, subject, html, text });
 }
 
 function emailBody(heading: string, line: string, button: string, link: string, foot: string) {
