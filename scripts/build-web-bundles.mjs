@@ -242,8 +242,8 @@ for (const AORTA_PAGE of ['aorta-tracker.html', 'aorta.html']) {
 // 2a-owner. owner.html too, and operator.html, which loads its vendor bundle.
 for (const OWNER_PAGE of ['owner.html', 'operator.html']) {
   const OWNER_HTML = path.join(ROOT, OWNER_PAGE);
-  if (!fs.existsSync(OWNER_HTML)) continue;
-  let page = fs.readFileSync(OWNER_HTML, 'utf8');
+  let page;
+  try { page = fs.readFileSync(OWNER_HTML, 'utf8'); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
   for (const r of owner) {
     const [base, ext] = r.name.split('.');
     page = page.replace(new RegExp(`public/bundles/${base}(\\.[0-9a-f]{8})?\\.${ext}`, 'g'), `public/bundles/${r.out}`);
