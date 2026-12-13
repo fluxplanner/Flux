@@ -99,10 +99,18 @@
     var was = btn.__fxWas || btn.textContent.trim();
     btn.__fxWas = was;
     btn.classList.add('fx-swap');
-    btn.innerHTML = '<span class="fx-lbl fx-in">' + CHECK + label + '</span>';
+    // Labels go in as text, never as HTML; only the fixed tick SVG is markup.
+    function put(text, tick) {
+      var s = document.createElement('span');
+      s.className = 'fx-lbl fx-in';
+      if (tick) s.innerHTML = CHECK;
+      s.appendChild(document.createTextNode(text));
+      btn.textContent = ''; btn.appendChild(s);
+    }
+    put(label, true);
     clearTimeout(btn.__fxT);
     btn.__fxT = setTimeout(function () {
-      btn.innerHTML = '<span class="fx-lbl fx-in">' + was + '</span>';
+      put(was, false);
       btn.__fxWas = null;
     }, ms || 1600);
   }
