@@ -151,7 +151,7 @@ function welcomeStep() {
   return html`
     <div class="welcome-inner intro-step">
       ${raw(dots())}
-      <div class="brand-mark welcome-mark">${raw(brandMark())}</div>
+      <div class="brand-mark welcome-mark">${raw(brandMark(true))}</div>
       <h1 class="welcome-h1" tabindex="-1" data-intro-focus>Synara</h1>
       <p class="welcome-sub">
         Your medication, your seizures, and the card someone needs if you

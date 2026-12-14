@@ -138,12 +138,12 @@
 .hub-tab--owner[aria-selected="true"] { color: #fff; background: linear-gradient(135deg, #fca5a5, #a78bfa); }
 
 /* ── Product marks in the switcher ──
-   Synara's violet tile is a CSS gradient rather than an SVG <linearGradient>:
-   the planner mounts this menu's host twice, and a gradient defined inside a
-   hidden SVG draws nothing where it is referenced from elsewhere. */
+   Synara and Aorta show their own logos as images, clipped to a rounded
+   tile in the logo's own background colour. */
 .fxhub-item-mark { flex: none; width: 22px; height: 22px; align-items: center; justify-content: center; }
 .fxhub-item-mark svg, .fxhub-item-mark img { width: 18px; height: 18px; display: block; }
-.fxhub-item--synara .fxhub-item-mark { padding: 2px; border-radius: 6px; color: #fff; background: linear-gradient(135deg, #9c7aff, #5926d4); }
+.fxhub-item--synara .fxhub-item-mark { overflow: hidden; border-radius: 6px; background: #f3e9fa; }
+.fxhub-item--synara .fxhub-item-mark img { width: 22px; height: 22px; }
 .fxhub-item--aorta .fxhub-item-mark { overflow: hidden; border-radius: 6px; background: #f5f5f2; }
 .fxhub-item--aorta .fxhub-item-mark img { width: 22px; height: 22px; object-fit: cover; }
 .fxhub-item--lumen .fxhub-item-mark { padding: 2px; border-radius: 6px; color: #ffc93c; background: #0b0906; }

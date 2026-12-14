@@ -18,8 +18,8 @@
 <meta property="og:url" content="https://fluxplanner.app/synara-welcome">
 <!-- Link previews (iMessage, Discord…) use the Project Synara logo, not the app icon. -->
 <meta property="og:image" content="https://fluxplanner.app/public/partners/synara-logo.jpg">
-<meta property="og:image:width" content="3840">
-<meta property="og:image:height" content="3840">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="1200">
 <meta property="og:image:alt" content="Project Synara logo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://fluxplanner.app/public/partners/synara-logo.jpg">
@@ -67,8 +67,8 @@ img,svg{display:block}
 .top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;height:62px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1rem;text-decoration:none}
-.mark{width:34px;height:34px;border-radius:10px;background:var(--v);color:#fff;display:grid;place-items:center}
-.mark svg{width:22px;height:22px}
+.mark{width:34px;height:34px;border-radius:10px;overflow:hidden;background:#f3e9fa;flex:none}
+.mark img{display:block;width:100%;height:100%}
 .top-nav{display:flex;align-items:center;gap:8px}
 
 /* buttons */
@@ -254,7 +254,7 @@ footer{padding:48px 0 40px;margin-top:56px;border-top:1px solid var(--line);colo
 <header class="top">
   <div class="wrap top-in">
     <a class="brand" href="synara-welcome.html" aria-label="Synara home">
-      <span class="mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 18h5l3-8 5 14 3.5-9H28" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="mark" aria-hidden="true"><img src="public/synara/icons/mark-128.png" alt="" width="34" height="34"></span>
       Synara
     </a>
     <nav class="top-nav" aria-label="Main">

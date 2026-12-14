@@ -74,10 +74,11 @@ test('the grid is not rebuilt when visibility does not change', async ({ page })
 test('switcher shows each product logo and frame', async ({ page }) => {
   await page.goto('/grapher.html');
   await page.locator('.fxhub-more').first().click();
-  await expect(page.locator('.fxhub-item--synara .fxhub-item-mark svg')).toBeVisible();
+  await expect(page.locator('.fxhub-item--synara .fxhub-item-mark img')).toBeVisible();
   await expect(page.locator('.fxhub-item--aorta .fxhub-item-mark img')).toBeVisible();
-  const bg = await page.locator('.fxhub-item--synara .fxhub-item-mark').evaluate((n) => getComputedStyle(n).backgroundImage);
-  expect(bg).toContain('gradient');
+  // Project Synara's butterfly sits on the lavender of its own logo.
+  const bg = await page.locator('.fxhub-item--synara .fxhub-item-mark').evaluate((n) => getComputedStyle(n).backgroundColor);
+  expect(bg).toBe('rgb(243, 233, 250)');
 });
 
 test('graph/ links stay in the app when installed', async ({ page }) => {

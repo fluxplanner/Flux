@@ -93,7 +93,8 @@
     return out;
   }
 
-  var PULSE = '<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19h4l2.5-6.5L16.5 23l2.8-7H26"/></svg>';
+  /* Project Synara's butterfly, on the lavender of its logo. */
+  var MARK = '<img src="public/synara/icons/mark-128.png" alt="" width="40" height="40" style="display:block;width:100%;height:100%">';
 
   /** School info: a shortcut to the safety card, while Synara is linked. */
   function decorateSchool() {
@@ -108,7 +109,7 @@
     card.style.cssText = 'border-color:rgba(156,122,255,.4);background:linear-gradient(155deg,rgba(156,122,255,.12),transparent 60%),var(--card)';
     card.innerHTML = ''
       + '<div style="display:flex;gap:12px;align-items:center">'
-      + '<span style="flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#fff;background:linear-gradient(135deg,#9c7aff,#5926d4)">' + PULSE + '</span>'
+      + '<span aria-hidden="true" style="flex:none;display:block;width:40px;height:40px;border-radius:12px;overflow:hidden;background:#f3e9fa">' + MARK + '</span>'
       + '<div style="flex:1;min-width:0"><h3 style="margin:0">Seizure safety card</h3>'
       + '<div style="font-size:.8rem;color:var(--muted2)">From Synara: what to do if you have a seizure at school, ready for a teacher, the nurse or a coach.</div></div>'
       + '</div>'

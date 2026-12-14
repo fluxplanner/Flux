@@ -1,9 +1,9 @@
 {
-  "build": "55bbec3c",
+  "build": "b2d431bc",
   "assets": [
     "public/bundles/flux-vendor.c9e011ba.js",
     "public/bundles/flux-core.1397b20a.js",
-    "public/bundles/flux-features.39667621.js",
-    "public/bundles/flux.7690d426.css"
+    "public/bundles/flux-features.ad71adf7.js",
+    "public/bundles/flux.42d6c7de.css"
   ]
 }

@@ -436,11 +436,14 @@ export function isWelcomeOpen() {
   return open.has('welcome');
 }
 
-/** Synara's pulse, as on its icon. */
-export function brandMark() {
-  return '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">' +
-    '<path d="M4 18h5l3-8 5 14 3.5-9H28" stroke="currentColor" stroke-width="2.6" ' +
-    'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/** Project Synara's logo: the butterfly alone, or with its name (`full`)
+    where the mark is big enough to read it. */
+export function brandMark(full = false) {
+  const dir = document.documentElement.dataset.host === 'flux'
+    ? 'public/synara/icons/'
+    : 'icons/';
+  const file = full ? 'icon-192.png' : 'mark-128.png';
+  return `<img src="${dir}${file}" alt="" width="68" height="68" />`;
 }
 
 /* ============================================================

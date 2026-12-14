@@ -223,7 +223,7 @@ test.describe('Synara', () => {
     await expect(card).toHaveAttribute('href', 'synara.html');
     await expect(card.locator('.app-name')).toHaveText(/^Synara/);
     // Set apart from the other apps: its own logo tile and a violet gradient frame.
-    await expect(card.locator('.app-icon--logo svg')).toBeVisible();
+    await expect(card.locator('.app-icon--logo img')).toBeVisible();
     expect(await card.evaluate((a) => getComputedStyle(a, '::before').backgroundImage)).toContain('linear-gradient');
     await expect(page.locator('#apps .app-icon--logo'), 'only the partner apps wear their own logos').toHaveCount(3);
     await card.click();
