@@ -57,12 +57,12 @@ Task writes use optimistic-concurrency read-modify-write (`updated_at` guard + r
 > **Consent page must be statically hosted.** Supabase forces `text/plain` + a sandbox CSP on
 > HTML returned from `*.supabase.co/functions`, so the OAuth approval UI (which runs JS) cannot be
 > served by the function — it lives on GitHub Pages as `connect-claude.html`, and `/authorize`
-> 302-redirects to it (`MCP_CONSENT_URL`, default `https://fluxplanner.github.io/Flux/connect-claude.html`).
+> 302-redirects to it (`MCP_CONSENT_URL`, default `https://fluxplanner.app/connect-claude.html`).
 
 ## Enable / connect
 1. **One-time hosting:** merge branch `feat/claude-mcp-consent`, enable GitHub Pages
    (Settings → Pages → Deploy from a branch → `main` → `/root`), and in Supabase → Auth → URL
-   Configuration → **Redirect URLs** add `https://fluxplanner.github.io/Flux/**` (so consent-page sign-in can return).
+   Configuration → **Redirect URLs** add `https://fluxplanner.app/**` (so consent-page sign-in can return).
 2. Turn on the flag (per-user or globally) — see Dev enable.
 3. In **claude.ai**: Settings → Connectors → *Add custom connector* → paste
    `https://lfigdijuqmbensebnevo.supabase.co/functions/v1/mcp` → **Connect** → approve on the Flux page.

@@ -4,7 +4,7 @@ Written 2026-08-23, at the end of a long working session. Everything below is
 either verified in a browser against the deployed build or traced to a specific
 line. Where something is unverified, it says so.
 
-**Live:** https://fluxplanner.github.io/Flux/ · **Repo:** fluxplanner/Flux ·
+**Live:** https://fluxplanner.app/ · **Repo:** fluxplanner/Flux ·
 deploys from `main` via GitHub Pages.
 
 ---

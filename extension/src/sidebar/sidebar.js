@@ -386,7 +386,7 @@ elNewChat.addEventListener('click', () => {
 
 elOpenWeb.addEventListener('click', async () => {
   const r = await runtime.sendMessage({ type: 'FLUX_GET_CONFIG' });
-  const url = (r && r.ok && r.config && r.config.app_url) || 'https://fluxplanner.github.io/Flux/';
+  const url = (r && r.ok && r.config && r.config.app_url) || 'https://fluxplanner.app/';
   ext.tabs.create({ url });
 });
 

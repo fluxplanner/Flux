@@ -6,7 +6,8 @@
 <script src="public/js/flux-frame-guard.js?v=9afa87b3"></script>
 <script src="public/js/flux-look.js?v=81a3e0d1"></script>
 <script src="public/js/flux-sb-config.js?v=0e98cf61"></script>
-<script src="public/js/flux-app-visibility.js?v=ade4d827"></script>
+<script src="public/js/flux-clean-url.js?v=3bad4bc6"></script>
+<script src="public/js/flux-app-visibility.js?v=d81b8ea7"></script>
 <script defer src="public/js/flux-site-notices.js?v=5e36c924"></script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data:; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://api.anthropic.com https://api.openai.com https://api.groq.com https://api.mistral.ai https://api.deepseek.com https://en.wikipedia.org https://api.duckduckgo.com https://html.duckduckgo.com https://corsproxy.io https://api.allorigins.win https://tessdata.projectnaptha.com https://api.open-meteo.com https://nominatim.openstreetmap.org https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com">
 <script>/* Flux Pulse layout — REMOVED. The experimental "Pulse" reskin caused lag and is
@@ -74,7 +75,7 @@
 (function(){
   try{
     var p=location.pathname||'/';
-    if(/\/[^/]+\.html$/i.test(p))p=p.slice(0,p.lastIndexOf('/')+1);
+    if(/\/[^/]+\.html$/i.test(p)||/\/index$/i.test(p))p=p.slice(0,p.lastIndexOf('/')+1);
     else if(!p.endsWith('/'))p+='/';
     var b=document.createElement('base');
     b.href=location.origin+p.replace(/\/{2,}/g,'/');

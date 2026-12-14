@@ -1,6 +1,6 @@
 name: Live smoke
 
-# Every hour, load the real site (fluxplanner.github.io/Flux) and check the
+# Every hour, load the real site (fluxplanner.app) and check the
 # planner, the main apps and the backend still answer. Read-only: it never
 # signs in or saves anything. A failure is sent to Discord and email through
 # the security-watch function, once until it passes again.

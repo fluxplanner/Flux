@@ -76,7 +76,7 @@ function resolve(req: Request): { base: string; route: string } {
 function consentUrl(): string {
   return (
     Deno.env.get("MCP_CONSENT_URL") ||
-    "https://fluxplanner.github.io/Flux/connect-claude.html"
+    "https://fluxplanner.app/connect-claude.html"
   );
 }
 
