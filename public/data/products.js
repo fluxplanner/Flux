@@ -122,8 +122,8 @@ window.FluxProducts = {
       "href": "synara.html",
       "free": true,
       "partner": true,
-      "mark": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13.5h3.75l2.25-6 3.75 10.5 2.6-6.75H21\"/></svg>",
-      "logo": "<svg viewBox=\"0 0 32 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 19h4l2.5-6.5L16.5 23l2.8-7H26\"/></svg>"
+      "mark": "<img src=\"public/synara/icons/mark-128.png\" alt=\"\" width=\"18\" height=\"18\">",
+      "logo": "<img src=\"public/synara/icons/mark-128.png\" alt=\"\" width=\"54\" height=\"54\">"
     },
     {
       "id": "aorta",
