@@ -16,16 +16,22 @@
 <link rel="icon" type="image/png" href="public/flux-planner-logo.png">
 <script>
 /* GitHub Pages serves this for every unknown path. Extensionless paths are
-   old app deep links (/Flux/calendar), so those still go to the planner.
+   old app deep links (/calendar), so those still go to the planner.
    DECISION: a missing *.html or asset is a real dead link and stays here, so
    the reader sees why instead of landing in the app with no explanation. */
 (function(){
   var seg=(location.pathname||'/').split('/').filter(Boolean);
+  /* On fluxplanner.app the site is the domain root. A *.github.io copy (the
+     test site) lives in a folder named by the first segment. */
+  var inFolder=/\.github\.io$/i.test(location.hostname)&&seg.length>0;
+  /* Links from before the move carry the old /Flux/ folder: drop it. */
+  if(!inFolder&&seg[0]==='Flux'){location.replace('/'+seg.slice(1).join('/')+location.search+location.hash);return;}
+  var root='/'+(inFolder?seg[0]+'/':'');
   /* This page is served at the missing URL, so relative links would resolve
-     inside the dead folder. Anchor them at the site root (first segment). */
-  var b=document.createElement('base');b.href='/'+(seg.length>1?seg[0]+'/':'');document.head.appendChild(b);
+     inside the dead folder. Anchor them at the site root. */
+  var b=document.createElement('base');b.href=root;document.head.appendChild(b);
   if(/\.[a-z0-9]+$/i.test(seg[seg.length-1]||''))return;
-  location.replace('/'+(seg.length?seg[0]+'/':'')+'index.html'+location.search+location.hash);
+  location.replace(root+'index.html'+location.search+location.hash);
 })();
 </script>
 <style>

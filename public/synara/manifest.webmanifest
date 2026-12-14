@@ -4,7 +4,7 @@
   "id": "../../synara.html",
   "description": "Medication reminders, a seizure log and an emergency card, for students with epilepsy.",
   "start_url": "../../synara.html",
-  "scope": "../../synara.html",
+  "scope": "../../synara",
   "display": "standalone",
   "background_color": "#f6f5fa",
   "theme_color": "#f6f5fa",

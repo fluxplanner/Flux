@@ -455,7 +455,7 @@ export function brandMark(full = false) {
    Inside Flux, Synara's files live under public/synara/.
    ============================================================ */
 
-const FLUX_URL = 'https://fluxplanner.github.io/Flux/landing.html';
+const FLUX_URL = 'https://fluxplanner.app/landing';
 
 export function poweredByFlux(extraClass = '') {
   const logo = document.documentElement.dataset.host === 'flux'

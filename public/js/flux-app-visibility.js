@@ -155,7 +155,10 @@
     var id = cssAttr(rawId);
     var also = ALSO[rawId] || { pages: [], hashes: [] };
     var out = ['[data-flux-app~="' + id + '"]'];
-    [rawId + '.html'].concat(also.pages).map(cssAttr).forEach(function (page) {
+    var pages = [rawId + '.html'].concat(also.pages);
+    /* Each page also has a short address without .html (fluxplanner.app/synara). */
+    pages = pages.concat(pages.filter(function (p) { return /\.html$/.test(p); }).map(function (p) { return p.replace(/\.html$/, ''); }));
+    pages.map(cssAttr).forEach(function (page) {
       out.push(
         'a[href="' + page + '"]',
         'a[href^="' + page + '?"]',

@@ -31,7 +31,7 @@ try {
   ok('extension loaded');
 
   const page = await ctx.newPage();
-  await page.goto('https://fluxplanner.github.io/Flux/?ext_auth=1', { waitUntil: 'domcontentloaded' });
+  await page.goto('https://fluxplanner.app/?ext_auth=1', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2500); // content script injects at document_idle
 
   const closed = new Promise((res) => page.once('close', () => res(true)));

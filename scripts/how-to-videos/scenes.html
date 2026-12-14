@@ -79,7 +79,7 @@ html,body{width:1280px;height:800px;overflow:hidden;font-family:Inter,-apple-sys
 const $=id=>document.getElementById(id);
 const ev={4:'Spanish vocab',10:'Biology Quiz 4',12:'English essay',13:'History project',19:'Algebra test'};
 let h='';for(let d=1;d<=28;d++)h+=`<div>${d}${ev[d]?`<span class="ev">${ev[d]}</span>`:''}</div>`;$('days').innerHTML=h;
-const S='yourschool.schoology.com',C='yourschool.instructure.com',F='fluxplanner.github.io/Flux';
+const S='yourschool.schoology.com',C='yourschool.instructure.com',F='fluxplanner.app';
 const LINK=$('sUrl').textContent,TOK=$('cVal').textContent;
 // n: step number · s: screen · to: what the cursor moves to · type: fill a field as it plays
 const VIDEOS={

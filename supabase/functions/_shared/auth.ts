@@ -114,9 +114,11 @@ export function serviceClient(headers?: Record<string, string>) {
   );
 }
 
-const DEFAULT_ORIGIN = "https://fluxplanner.github.io";
+const DEFAULT_ORIGIN = "https://fluxplanner.app";
 const ALLOWED_ORIGINS = new Set([
   DEFAULT_ORIGIN,
+  // The old GitHub Pages address now redirects here; kept for tabs still open on it.
+  "https://fluxplanner.github.io",
   "https://azfermohammed.github.io",
   "https://claude.ai",
   "https://claude.com",

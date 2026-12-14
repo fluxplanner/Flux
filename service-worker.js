@@ -116,7 +116,11 @@ self.addEventListener('fetch', e => {
         const res = await fetch(e.request, { cache: 'no-store' });
         return putInCache(e.request, res);
       } catch (_) {
-        const cached = await caches.match(e.request);
+        // A page opened at its short address (/synara) was cached under its
+        // file name (synara.html) by an older visit.
+        const short = !/\.[a-z0-9]+$/i.test(new URL(url).pathname) && !url.endsWith('/');
+        const cached = await caches.match(e.request) ||
+          (short ? await caches.match(new URL(url).pathname + '.html', { ignoreSearch: true }) : null);
         return cached || caches.match(INDEX_HTML);
       }
     })());

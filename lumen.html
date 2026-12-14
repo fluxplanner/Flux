@@ -7,12 +7,13 @@
   GitHub Pages can't send headers, so the CSP rides in a meta tag. A meta CSP
   ignores frame-ancestors; flux-frame-guard.js stays the clickjacking control.
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data: blob: https://fluxplanner.github.io; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data: blob: https://fluxplanner.app; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self'; form-action 'self'">
 <script src="public/js/flux-frame-guard.js?v=9afa87b3"></script>
 <!-- While the owner has it hidden (Owner Controls → Hide apps), anyone else
      who opens this URL is sent to Flux Suite instead. -->
 <script src="public/js/flux-sb-config.js?v=0e98cf61"></script>
-<script src="public/js/flux-app-visibility.js?v=ade4d827" data-app="lumen"></script>
+<script src="public/js/flux-clean-url.js?v=3bad4bc6"></script>
+<script src="public/js/flux-app-visibility.js?v=d81b8ea7" data-app="lumen"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Project Lumen</title>
 <meta name="description" content="Project Lumen is a student-led initiative bringing light to cancer awareness: learn about every kind of cancer, find ways to support the people fighting it, and keep track of your own journey.">
@@ -23,7 +24,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Project Lumen">
 <meta property="og:title" content="Project Lumen">
-<meta property="og:url" content="https://fluxplanner.github.io/Flux/lumen.html">
+<meta property="og:url" content="https://fluxplanner.app/lumen">
 <link rel="icon" type="image/svg+xml" href="public/partners/lumen/logo.svg">
 
 <!--
@@ -640,7 +641,7 @@
   <div class="wrap">
     <a class="ig" href="https://www.instagram.com/project.lumen/" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>@project.lumen</a>
     <span>Project Lumen · a student-led initiative</span>
-    <a class="powered" href="https://fluxplanner.github.io/Flux/"><img src="icons/icon-192.png" alt="" width="24" height="24">Powered by Flux</a>
+    <a class="powered" href="https://fluxplanner.app/"><img src="icons/icon-192.png" alt="" width="24" height="24">Powered by Flux</a>
   </div>
 </footer>
 
