@@ -16,7 +16,7 @@ $('openSidebar').addEventListener('click', async () => {
 
 $('openWeb').addEventListener('click', async () => {
   const cfg = await getConfig();
-  ext.tabs.create({ url: cfg.app_url || 'https://fluxplanner.github.io/Flux/' });
+  ext.tabs.create({ url: cfg.app_url || 'https://fluxplanner.app/' });
 });
 
 /* Sign in: open the planner with ?ext_auth=1 — after login it hands the
@@ -42,7 +42,7 @@ $('signIn').addEventListener('click', async () => {
     return;
   }
   const cfg = await getConfig();
-  const base = (cfg.app_url || 'https://fluxplanner.github.io/Flux/').replace(/\/+$/, '');
+  const base = (cfg.app_url || 'https://fluxplanner.app/').replace(/\/+$/, '');
   ext.tabs.create({ url: base + '/?ext_auth=1' });
   window.close();
 });

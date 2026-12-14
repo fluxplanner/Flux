@@ -132,7 +132,7 @@ runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (!sender.tab || !/^j[A-Za-z0-9_-]+$/.test(code)) { sendResponse({ ok: false, error: 'Not a Quizlet set' }); return; }
       getConfig()
         .then((cfg) => {
-          const base = String(cfg.app_url || 'https://fluxplanner.github.io/Flux/').replace(/\/+$/, '');
+          const base = String(cfg.app_url || 'https://fluxplanner.app/').replace(/\/+$/, '');
           return ext.tabs.create({ url: base + '/flashcards.html#share=' + code, index: sender.tab.index + 1 });
         })
         .then(() => sendResponse({ ok: true }))

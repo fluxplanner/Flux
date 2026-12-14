@@ -8,7 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
  *   npx playwright test -c playwright.live.config.ts
  *   LIVE_URL=https://staging.example/ npx playwright test -c playwright.live.config.ts
  */
-const baseURL = (process.env.LIVE_URL || 'https://fluxplanner.github.io/Flux/').replace(/\/?$/, '/');
+const baseURL = (process.env.LIVE_URL || 'https://fluxplanner.app/').replace(/\/?$/, '/');
 
 export default defineConfig({
   testDir: './e2e-live',

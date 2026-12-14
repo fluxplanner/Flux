@@ -24,7 +24,7 @@ const noop = () => {};
 const el = () => ({ setAttribute: noop, appendChild: noop, style: {}, classList: { add: noop } });
 const document = { readyState: 'complete', querySelectorAll: () => [], getElementById: () => null, addEventListener: noop, createElement: el, head: el(), body: null, currentScript: null };
 const window = { addEventListener: noop, matchMedia: () => ({ matches: false }), navigator: {} };
-const sandbox = { window, document, location: { href: 'https://fluxplanner.github.io/Flux/suite.html' }, navigator: {}, setTimeout: noop, URL, Image: function () {}, globalThis: null };
+const sandbox = { window, document, location: { href: 'https://fluxplanner.app/suite.html' }, navigator: {}, setTimeout: noop, URL, Image: function () {}, globalThis: null };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 for (const src of [productsJs, read('public/js/flux-hub.js'), read('public/js/flux-suite-render.js')]) vm.runInContext(src, sandbox);

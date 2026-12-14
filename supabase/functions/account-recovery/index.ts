@@ -51,7 +51,7 @@ import {
 
 import { canSendGmail as canSend, sendGmail } from "../_shared/gmail.ts";
 
-const SITE_URL = (Deno.env.get("FLUX_SITE_URL") ?? "https://fluxplanner.github.io/Flux/").replace(/\/?$/, "/");
+const SITE_URL = (Deno.env.get("FLUX_SITE_URL") ?? "https://fluxplanner.app/").replace(/\/?$/, "/");
 const OWNER_UID = (Deno.env.get("FLUX_OWNER_UID") ||
   "eabe2b1f-e428-4181-8530-8e5366eb3975").trim();
 

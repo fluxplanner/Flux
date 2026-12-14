@@ -5,7 +5,7 @@
 # The test site is a copy of Flux that talks to its own database
 # (Supabase project "FluxPlanner-Test", ref bwgtpqvvxunyvxrgvpny), so
 # nothing done there can touch real users. The real site
-# (fluxplanner.github.io/Flux, from main) is never changed by this script.
+# (fluxplanner.app, from main) is never changed by this script.
 #
 # Usage:  npm run publish:test        (publishes whatever is committed on HEAD)
 set -euo pipefail

@@ -18,7 +18,7 @@ const FALLBACK_CONFIG = {
   // <app_url>/config.json overrides these, and popup → "Planner host"
   // overrides where that config is fetched from.
   ai_proxy_url: 'https://lfigdijuqmbensebnevo.supabase.co/functions/v1/ai-proxy',
-  app_url: 'https://fluxplanner.github.io/Flux/',
+  app_url: 'https://fluxplanner.app/',
   // Supabase publishable anon key (same one the web app ships in app.js) —
   // the platform rejects requests with no Authorization header.
   anon_key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxmaWdkaWp1cW1iZW5zZWJuZXZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzNjEzMDgsImV4cCI6MjA4ODkzNzMwOH0.qG1d9DLKrs0qqLgAp-6UGdaU7xWvlg2sWq-oD-y2kVo',
