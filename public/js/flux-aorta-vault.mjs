@@ -1,13 +1,13 @@
 /* ============================================================================
    FLUX AORTA VAULT  ·  flux-aorta-vault.mjs
-   The Aorta Project's blood pressure tracker (aorta-tracker.html) saves to a
+   The Aorta Project's blood pressure tracker (aorta.html) saves to a
    Flux account through this. Bundled by scripts/build-web-bundles.mjs into
    public/bundles/flux-aorta_vault.<hash>.js and loaded only by that page.
 
    Same pattern as flux-synara-vault.mjs: the planner's Supabase project and
    default session storage key, so someone signed in to Flux is signed in
    here too. Signing in happens on the planner's own login (index.html),
-   which sends them back (app.js, flux_return_to = "aorta-tracker.html").
+   which sends them back (app.js, flux_return_to = "aorta.html").
    This file never starts a sign-in itself, and never OAuth (see getSB's
    Google block in app.js).
 

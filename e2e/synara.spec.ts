@@ -133,7 +133,7 @@ test.describe('Synara', () => {
     await page.goto('/synara.html');
     const welcomeBadge = page.locator('#welcome .powered-by');
     await expect(welcomeBadge).toBeVisible();
-    await expect(welcomeBadge).toHaveAttribute('href', /fluxplanner\.github\.io\/Flux/);
+    await expect(welcomeBadge).toHaveAttribute('href', /fluxplanner\.app\//);
     // The logo path differs inside Flux; a broken image would still be "visible".
     expect(await welcomeBadge.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
 
@@ -216,7 +216,7 @@ test.describe('Synara', () => {
     const hrefs = await page.locator('#apps .app').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     // Flux's own apps first, then the partner app it builds for someone else.
     expect(hrefs[0]).toBe('index.html');
-    expect(hrefs.slice(-3), 'the partner apps close the list, under Partners').toEqual(['synara.html', 'aorta-tracker.html', 'lumen.html']);
+    expect(hrefs.slice(-3), 'the partner apps close the list, under Partners').toEqual(['synara.html', 'aorta.html', 'lumen.html']);
     await page.getByRole('tab', { name: /Partners/ }).click();
     await expect(page.locator('#apps-partner a.app--synara')).toHaveCount(1);
     const card = page.locator('#apps a.app--synara');

@@ -205,7 +205,7 @@
   }
   /* Other ways of linking to an app, beyond <id>.html. Shared in spirit with
      flux-app-visibility.js's ALSO; keep the two in step. */
-  var ALIAS = { grapher: ['graph/'], synara: ['synara-welcome.html'], aorta: ['aorta-tracker.html'] };
+  var ALIAS = { grapher: ['graph/'], synara: ['synara-welcome.html'], aorta: ['aorta-project.html', 'aorta-tracker.html'] };
   function isFluxPage(href) {
     try {
       var u = new URL(href, location.href);
