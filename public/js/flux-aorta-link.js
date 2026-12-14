@@ -1,6 +1,6 @@
 /* ============================================================================
    FLUX × AORTA  ·  flux-aorta-link.js
-   The Aorta Project's blood pressure tracker (aorta-tracker.html) lets a
+   The Aorta Project's blood pressure tracker (aorta.html) lets a
    family give each medicine a reminder time. The planner puts those times on
    its calendar and shows a reminder when one is due, the same way it does
    for Synara doses (flux-synara-link.js), using the same `_synara` medicine
@@ -8,7 +8,7 @@
 
    WHERE IT READS FROM
    - The signed-in student's own row in aorta_bp_records (their Flux account,
-     written by aorta-tracker.html through flux-aorta-vault.mjs), so it works
+     written by aorta.html through flux-aorta-vault.mjs), so it works
      on any device signed in to that account.
    - Otherwise this device's tracker copy (localStorage aorta_bp_v1), but
      only when it was never saved to a different account (aorta_bp_sync).

@@ -6129,7 +6129,7 @@ function renderCalDay(){
     if(k==='s'){
       // A Synara or Aorta dose: read-only here; it is logged in that app.
       const ao=o._src==='aorta';
-      return`<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(156,122,255,.1);border:1px solid rgba(156,122,255,.35);border-radius:10px;margin-bottom:6px"><span style="font-size:.85rem">💊</span><div style="flex:1;min-width:0"><div style="font-size:.72rem;font-weight:700;color:#a78bfa">${ao?(o._taken?'Aorta · medicine · taken':'Aorta · medicine'):'Synara · medication'}</div><div style="font-size:.85rem;font-weight:600">${esc(o.title)}</div>${o.time?`<div style="font-size:.7rem;color:var(--muted);font-family:'JetBrains Mono',monospace">${esc(formatCalTimeShort(o.time))}</div>`:''}</div><a href="${ao?'aorta-tracker.html':'synara.html#/meds'}" style="font-size:.78rem;font-weight:700;color:#a78bfa;text-decoration:none;padding:4px 6px" title="${ao?'Mark it taken in the Aorta tracker':'Log this dose in Synara'}">Log →</a></div>`;
+      return`<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(156,122,255,.1);border:1px solid rgba(156,122,255,.35);border-radius:10px;margin-bottom:6px"><span style="font-size:.85rem">💊</span><div style="flex:1;min-width:0"><div style="font-size:.72rem;font-weight:700;color:#a78bfa">${ao?(o._taken?'Aorta · medicine · taken':'Aorta · medicine'):'Synara · medication'}</div><div style="font-size:.85rem;font-weight:600">${esc(o.title)}</div>${o.time?`<div style="font-size:.7rem;color:var(--muted);font-family:'JetBrains Mono',monospace">${esc(formatCalTimeShort(o.time))}</div>`:''}</div><a href="${ao?'aorta.html':'synara.html#/meds'}" style="font-size:.78rem;font-weight:700;color:#a78bfa;text-decoration:none;padding:4px 6px" title="${ao?'Mark it taken in the Aorta tracker':'Log this dose in Synara'}">Log →</a></div>`;
     }
     if(k==='w'){
       const sch=fluxEventScope(o)==='school';
@@ -14124,7 +14124,7 @@ async function initAuth(){
         // Only a fixed list of pages, never a URL from the address bar.
         let back='';try{back=sessionStorage.getItem('flux_return_to')||'';sessionStorage.removeItem('flux_return_to');}catch(_){}
         if(back==='synara.html'){location.href='synara.html';return;}
-        if(back==='aorta-tracker.html'){location.href='aorta-tracker.html';return;}
+        if(back==='aorta.html'){location.href='aorta.html';return;}
         // Only do full sign-in flow if this is a new user or account switch
         if(!currentUser||currentUser.id!==s.user.id){
           await handleSignedIn(s.user,s);

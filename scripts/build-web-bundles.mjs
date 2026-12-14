@@ -161,7 +161,7 @@ async function buildSynara() {
   ];
 }
 
-/* The Aorta tracker (aorta-tracker.html) saves to a Flux account through
+/* The Aorta tracker (aorta.html) saves to a Flux account through
  * public/js/flux-aorta-vault.mjs, built the same way as Synara's vault. */
 async function buildAortaVault() {
   const res = await esbuild.build({
@@ -226,8 +226,8 @@ if (synara.length && fs.existsSync(SYNARA_HTML)) {
   fs.writeFileSync(SYNARA_HTML, page);
 }
 
-// 2a-aorta. aorta-tracker.html and aorta.html load the vault the same way.
-for (const AORTA_PAGE of ['aorta-tracker.html', 'aorta.html']) {
+// 2a-aorta. aorta.html and aorta-project.html load the vault the same way.
+for (const AORTA_PAGE of ['aorta.html', 'aorta-project.html']) {
   const AORTA_HTML = path.join(ROOT, AORTA_PAGE);
   if (fs.existsSync(AORTA_HTML)) {
     let page = fs.readFileSync(AORTA_HTML, 'utf8');
@@ -264,7 +264,7 @@ const PRODUCT_PAGES = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/pr
 // The tool pages are not Suite apps (they open inside other apps) but load
 // plain scripts all the same.
 const TOOL_PAGES = ['paper', 'units', 'cite', 'balance', 'formulae', 'score', 'timer', 'plan', 'data', 'lab', 'spell', 'timetable'].map((p) => p + '.html');
-for (const page of [...new Set([...PRODUCT_PAGES, ...TOOL_PAGES, 'owner.html', 'operator.html', 'grapher.html', 'calculator.html', 'periodic.html', 'composer.html', 'flashcards.html', 'translate.html', 'pixel.html', 'synara.html', 'partners.html', 'landing.html', 'suite.html', 'split.html', 'teacher.html', 'synara-welcome.html', 'aorta.html', 'aorta-tracker.html', 'index.html'])]) {
+for (const page of [...new Set([...PRODUCT_PAGES, ...TOOL_PAGES, 'owner.html', 'operator.html', 'grapher.html', 'calculator.html', 'periodic.html', 'composer.html', 'flashcards.html', 'translate.html', 'pixel.html', 'synara.html', 'partners.html', 'landing.html', 'suite.html', 'split.html', 'teacher.html', 'synara-welcome.html', 'aorta-project.html', 'aorta.html', 'index.html'])]) {
   const file = path.join(ROOT, page);
   if (!fs.existsSync(file)) continue;
   const before = fs.readFileSync(file, 'utf8');
