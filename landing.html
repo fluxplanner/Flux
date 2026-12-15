@@ -566,6 +566,7 @@ html.lg-pending .brand-mark{opacity:0}
 @media(prefers-reduced-motion:reduce){.lg-intro{display:none}html.lg-pending .brand-mark{opacity:1}}
 </style>
 <link rel="stylesheet" href="public/css/flux-scroll-story.css?v=cb163716">
+<link rel="stylesheet" href="public/css/flux-infinity-flight.css?v=489a61a9">
 </head>
 <body>
 <script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('flux-logo-intro'))document.documentElement.classList.add('lg-pending')}catch(e){}</script>
@@ -690,6 +691,24 @@ html.lg-pending .brand-mark{opacity:0}
     </div>
   </section>
 
+  <!-- THE FLUX LOOP: a 3D fly-through along the ∞ (public/js/flux-infinity-flight.js).
+       One loop passes over the other, like the logo's two strands. The list
+       below is the plain version: shown with reduced motion, read by screen
+       readers always. -->
+  <section class="ifl" data-fs data-ifl aria-labelledby="iflTitle">
+    <div class="ifl-stage">
+      <div class="ifl-world" aria-hidden="true"></div>
+      <div class="ifl-head">
+        <p class="kicker">Everything in Flux</p>
+        <h2 id="iflTitle">One loop. <em>Every part of school.</em></h2>
+        <p>Scroll to fly the Flux ∞: plan, learn, remember, and back again.</p>
+      </div>
+      <ol class="ifl-hud" aria-label="Stops on the loop"></ol>
+      <div class="ifl-end" aria-hidden="true"><img src="public/flux-planner-logo.png" alt="" width="96" height="96"><b>And round again.</b></div>
+      <ul class="ifl-static" aria-label="What Flux does"></ul>
+    </div>
+  </section>
+
 
 
 
@@ -741,6 +760,43 @@ html.lg-pending .brand-mark{opacity:0}
         <div class="fs-blk" style="--n:3;--from:.44">Draft<small>1½ hours</small></div>
         <div class="fs-blk" style="--n:4;--from:.6">Edit<small>45 min</small></div>
         <div class="fs-due">Due<span class="fs-done">✓ Finished Thursday</span></div>
+      </div>
+    </div>
+  </section>
+  <!-- EXPLODED PLANNER: the planner screen comes apart into the layers Flux
+       builds it from (CSS only, public/css/flux-infinity-flight.css). -->
+  <section class="fxx" data-fs aria-labelledby="fxxTitle">
+    <div class="fs-stage">
+      <div class="fxx-scene" aria-hidden="true">
+        <div class="fxx-stack">
+          <div class="fxx-l fxx-base" style="--i:0;--lh:216"><div class="bar"><i></i><i></i><i></i><b>Flux Planner</b></div><div class="side"><span></span><span></span><span></span><span></span><span></span></div></div>
+          <div class="fxx-l fxx-grid" style="--i:1"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div></div>
+          <div class="fxx-l fxx-canvas" style="--i:2">
+            <span class="fxx-chip" style="grid-area:1/2">Problem set 4.2</span>
+            <span class="fxx-chip" style="grid-area:3/3">Lab report</span>
+            <span class="fxx-chip" style="grid-area:1/5">History essay</span>
+            <span class="fxx-chip" style="grid-area:4/5">Quiz</span>
+          </div>
+          <div class="fxx-l fxx-plan" style="--i:3">
+            <span class="fxx-chip" style="grid-area:2/1">Research · 1 h</span>
+            <span class="fxx-chip" style="grid-area:2/2">Outline · 45 min</span>
+            <span class="fxx-chip" style="grid-area:2/3">Draft · 1½ h</span>
+            <span class="fxx-chip" style="grid-area:2/4">Edit · 45 min</span>
+            <span class="fxx-chip" style="grid-area:4/2">Lab · results</span>
+          </div>
+          <div class="fxx-l fxx-today" style="--i:4"><b>Today</b><span>Problem set 4.2</span><span>Essay outline</span><span>Lab results</span><span class="ai">Stuck on 4.2? Ask for a hint.</span></div>
+        </div>
+      </div>
+      <div>
+        <p class="kicker">Under the hood</p>
+        <h2 id="fxxTitle" style="font-size:clamp(1.8rem,3.6vw,2.8rem);line-height:1.05;letter-spacing:-.03em;margin-bottom:26px">Five layers. <em style="font-family:var(--serif);font-weight:400">One calm week.</em></h2>
+        <ol class="fxx-keys">
+          <li style="--at:.10;--lh:216"><span class="n">01</span><b>Your planner</b><p>Classes, tests and no-school days.</p></li>
+          <li style="--at:.18;--lh:210"><span class="n">02</span><b>Your calendar</b><p>Every day you have, laid out.</p></li>
+          <li style="--at:.26;--lh:200"><span class="n">03</span><b>What Canvas sends</b><p>Assignments arrive on their own.</p></li>
+          <li style="--at:.34;--lh:40"><span class="n">04</span><b>The plan Flux makes</b><p>Big work split into a little each day.</p></li>
+          <li style="--at:.42;--lh:270"><span class="n">05</span><b>Today</b><p>Just what's next, and help if you're stuck.</p></li>
+        </ol>
       </div>
     </div>
   </section>
@@ -1229,6 +1285,7 @@ html.lg-pending .brand-mark{opacity:0}
 })();
 </script>
 <script defer src="public/js/flux-scroll-story.js?v=afe817fc"></script>
+<script defer src="public/js/flux-infinity-flight.js?v=67f4ec15"></script>
 <script>
 // Logo intro (styles: "Logo intro" above). Runs once, on the first scroll.
 (function(){
