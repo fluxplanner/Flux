@@ -1017,11 +1017,7 @@
   }
   function speak(text, lang) {
     try {
-      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') return;
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = VOICE[lang] || 'en-GB';
-      speechSynthesis.speak(u);
+      if (window.FluxVoice) window.FluxVoice.speak(text, { lang: VOICE[lang] || 'en-GB' });
     } catch (_) { /* no voice */ }
   }
   function toggleMic() {

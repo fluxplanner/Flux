@@ -8,11 +8,8 @@ import { gotoScenario } from './helpers';
  */
 
 const HOSTS: [string, string, string][] = [
-  ['periodic.html', 'balance.html', 'Balance'],
   ['grapher.html', 'data.html', 'Statistics'],
   ['grapher.html', 'lab.html', 'Lab helper'],
-  ['pixel.html', 'paper.html', 'Graph paper'],
-  ['flashcards.html', 'spell.html', 'Spelling'],
 ];
 
 for (const [host, tool, title] of HOSTS) {
@@ -29,13 +26,11 @@ for (const [host, tool, title] of HOSTS) {
   });
 }
 
-test('Balance works inside the Periodic Table', async ({ page }) => {
-  await page.goto('/periodic.html');
-  await page.locator('[data-flux-tool="balance.html"]').click();
-  const f = page.frameLocator('.ftx-sheet iframe');
-  await f.locator('#eqIn').fill('H2 + O2 -> H2O');
-  await f.locator('#eqForm button').click();
-  await expect(f.locator('#eqOut .ft-big')).toHaveText('2H₂ + O₂ → 2H₂O');
+test('Flashcards, Periodic Table and Pixel carry no tool buttons in their header', async ({ page }) => {
+  for (const host of ['flashcards.html', 'periodic.html', 'pixel.html']) {
+    await page.goto('/' + host);
+    await expect(page.locator('header [data-flux-tool]')).toHaveCount(0);
+  }
 });
 
 test('the Suite no longer lists the tool pages', async ({ page }) => {

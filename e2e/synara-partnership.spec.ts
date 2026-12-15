@@ -111,7 +111,7 @@ test.describe('Flux Partners', () => {
 
     // The Purple Day post is there, and the badge snippet is the badge shown.
     await expect(page.locator('#p2')).toContainText('#PurpleDay');
-    await expect(page.locator('#badgePreview a')).toHaveAttribute('href', /landing\.html/);
+    await expect(page.locator('#badgePreview a')).toHaveAttribute('href', /\/landing(\.html)?$/);
     await expect(page.locator('a[href^="mailto:"]').first()).toHaveAttribute('href', /Flux%20Partners/);
   });
 

@@ -1683,7 +1683,7 @@
      (copied from the notes), so it keeps the grounding rule; only the
      joining phrases are Flux's. Nothing is sent anywhere. */
   let speaking = false;
-  function canSpeak() { return typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance === 'function'; }
+  function canSpeak() { return !!(window.FluxVoice && window.FluxVoice.supported); }
   function audioScript(set) {
     const g = set.guide, parts = ['Audio overview of ' + (set.title || 'your notes') + '.'];
     g.outline.forEach((o) => { if (o.summary.length) parts.push(o.title + '. ' + o.summary.map((x) => x.text).join(' ')); });
@@ -1694,19 +1694,20 @@
   function stopListening() {
     if (!speaking) return;
     speaking = false;
-    try { window.speechSynthesis.cancel(); } catch (e) { /* no speech */ }
+    window.FluxVoice.cancel();
   }
   function toggleListen() {
     if (speaking) { stopListening(); renderScreen('[data-act="guide-listen"]'); announce('Stopped.'); return; }
     const parts = audioScript(app.open.set);
     speaking = true;
-    window.speechSynthesis.cancel();
+    window.FluxVoice.cancel();
     // One utterance per part: a single long one is cut off by some browsers.
     parts.forEach((text, i) => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.rate = 1;
-      if (i === parts.length - 1) u.onend = () => { if (speaking) { speaking = false; if (app.tab === 'guide') renderScreen(); } };
-      window.speechSynthesis.speak(u);
+      const last = i === parts.length - 1;
+      window.FluxVoice.speak(text, {
+        lang: 'en', queue: true,
+        onend: last ? () => { if (speaking) { speaking = false; if (app.tab === 'guide') renderScreen(); } } : undefined,
+      });
     });
     renderScreen('[data-act="guide-listen"]');
   }
