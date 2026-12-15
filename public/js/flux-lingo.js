@@ -170,7 +170,7 @@
     /* One language for the whole app: switching it in Conjugate or in the
        Dictionary clears both, so neither shows a word from the other. */
     function setLang(l) {
-      state.lang = l; save(state);
+      state.lang = l === 'fr' ? 'fr' : 'es'; save(state);
       cur = null; verbEl.innerHTML = ''; q.value = '';
       dictWord = null; dq.value = ''; drawDictEmpty();
       paintLang(); drawEmpty(); writeHash();

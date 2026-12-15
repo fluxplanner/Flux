@@ -30,10 +30,10 @@
   var ROBOTIC = /\b(fred|albert|zarvox|trinoids|whisper|wobble|bad news|good news|bells|boing|bubbles|cellos|jester|organ|superstar|ralph|kathy|junior|bahh|hysterical|deranged|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|espeak|compact)\b/i;
 
   var voices = [];
-  var chosen = {};
+  var chosen = Object.create(null);  // keyed by language: no inherited keys to trip on
   function refresh() {
     try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { voices = []; }
-    chosen = {};
+    chosen = Object.create(null);
   }
   if (supported) {
     refresh();
