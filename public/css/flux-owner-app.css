@@ -214,3 +214,7 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .own-mfa-form input { width: 9ch; font: inherit; font-size: 1.25rem; letter-spacing: .2em; text-align: center; padding: 8px 10px; border-radius: 10px; }
 .own-mfa-form p { flex-basis: 100%; min-height: 1.2em; margin: 0; }
 .own-gate img { display: block; margin: 8px auto; background: #fff; border-radius: 8px; }
+
+/* Invite links: the role ticks under the form (Owner Controls › Sign-ups). */
+.own-invite-roles { border: 0; padding: 0; margin: 4px 0 10px; min-width: 0; }
+.own-invite-roles legend { padding: 0; margin-bottom: 6px; }

@@ -35,6 +35,7 @@ const RPC: Record<string, unknown> = {
   flux_owner_sign_out: 3,
   flux_owner_set_setting: {},
   flux_owner_create_invite: 'ABCD2345',
+  flux_owner_invite_uses: [{ code: 'WXYZ6789', user_id: 'u7', username: 'lumen.owner', name: EVIL, at: '2026-11-06T06:09:00Z' }],
   flux_owner_set_profile: null,
   flux_owner_rename_username: 'jose.alvarez',
   flux_owner_export_person: { account: { username: 'jo' }, user_data: { data: { tasks: [] } } },
@@ -64,7 +65,8 @@ const TABLES: Record<string, unknown[]> = {
   platform_settings: [],
   flux_feature_flags: [],
   flux_owner_alerts: [{ id: 1, kind: 'owner_new_device', title: 'Your owner account was used on a new device', detail: EVIL, user_id: null, created_at: '2026-11-06T05:09:00Z', seen_at: null }],
-  flux_invite_codes: [{ code: 'WXYZ6789', note: EVIL, uses: 1, max_uses: 30, active: true, created_at: '2026-11-06T05:09:00Z' }],
+  flux_invite_codes: [{ code: 'WXYZ6789', note: EVIL, uses: 1, max_uses: 30, active: true, created_at: '2026-11-06T05:09:00Z', role_ids: ['lumen-role'], account_role: 'teacher' }],
+  flux_roles: [{ id: 'lumen-role', name: 'Project Lumen', color: '#7c5cff' }],
   flux_name_locks: [],
   flux_post_reports: [],
   flux_announcements: [],
@@ -555,9 +557,18 @@ test.describe('site-wide controls', () => {
     await expect(page.locator('#ownerToasts')).toContainText('Saved');
     await expect(page.locator('#osSecurityMount')).not.toHaveClass(/own-muted/);
     await page.waitForTimeout(150);
+    // An existing link shows what it gives and who joined with it.
+    const card = page.locator('.own-card .own-card', { hasText: 'WXYZ6789' });
+    await expect(card).toContainText('Teacher account');
+    await expect(card).toContainText('Project Lumen role');
+    await expect(card).toContainText('lumen.owner');
     await page.locator('#ownInviteUses').fill('25');
-    await page.getByRole('button', { name: 'Make a code' }).click();
-    await expect.poll(() => db.calls.find((c) => c.rpc === 'flux_owner_create_invite')?.args).toEqual({ p_note: null, p_max_uses: 25, p_days: null });
+    await page.locator('#ownInviteAccount').selectOption('teacher');
+    await page.getByRole('checkbox', { name: 'Project Lumen' }).check();
+    await page.getByRole('button', { name: 'Make a link' }).click();
+    await expect.poll(() => db.calls.find((c) => c.rpc === 'flux_owner_create_invite')?.args).toEqual({
+      p_note: null, p_max_uses: 25, p_days: null, p_role_ids: ['lumen-role'], p_account_role: 'teacher',
+    });
     await page.getByRole('button', { name: 'Turn off' }).click();
     await expect.poll(() => db.writes.find((w) => w.table === 'flux_invite_codes')?.body).toEqual({ active: false });
   });
