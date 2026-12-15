@@ -3,7 +3,7 @@ import { overDailyLimit } from "../_shared/rate-limit.ts";
 
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
 const STRIPE_PRICE_ID = Deno.env.get("STRIPE_PRICE_ID") ?? "";
-const APP_URL = "https://azfermohammed.github.io/Fluxplanner";
+const APP_URL = "https://fluxplanner.app";
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";

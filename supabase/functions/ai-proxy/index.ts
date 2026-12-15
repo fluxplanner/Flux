@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
         error: "feature_requires_pro",
         feature: "image_analysis",
         message: "Image analysis requires Flux Pro",
-        upgrade_url: "https://azfermohammed.github.io/Fluxplanner/?upgrade=1",
+        upgrade_url: "https://fluxplanner.app/?upgrade=1",
       }, 403, origin);
     }
 
@@ -216,7 +216,7 @@ Deno.serve(async (req) => {
           plan: entitlement.plan,
           is_trialing: entitlement.isTrialing,
           trial_ends_at: entitlement.trialEndsAt,
-          upgrade_url: "https://azfermohammed.github.io/Fluxplanner/?upgrade=1",
+          upgrade_url: "https://fluxplanner.app/?upgrade=1",
         }, 429, origin);
       }
       chargedQuota = true;

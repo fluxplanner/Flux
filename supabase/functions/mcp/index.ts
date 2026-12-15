@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
           authorization_servers: [base],
           scopes_supported: SUPPORTED_SCOPES,
           bearer_methods_supported: ["header"],
-          resource_documentation: "https://azfermohammed.github.io/Fluxplanner/",
+          resource_documentation: "https://fluxplanner.app/",
         },
         200,
         ch,
