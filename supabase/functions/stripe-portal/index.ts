@@ -2,7 +2,7 @@ import { verifyUserJWT, serviceClient, json, corsHeaders } from "../_shared/auth
 import { overDailyLimit } from "../_shared/rate-limit.ts";
 
 const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? "";
-const APP_URL = "https://azfermohammed.github.io/Fluxplanner";
+const APP_URL = "https://fluxplanner.app";
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";

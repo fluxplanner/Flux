@@ -107,7 +107,7 @@ it.
 
 ---
 
-Everything in **Done** is merged and live at https://fluxplanner.github.io/Flux/
+Everything in **Done** is merged and live at https://fluxplanner.app/
 — all three checks passed and the site rebuilt. You did the Supabase redirect
 setting, so email sign-up works end to end. The rest you said you didn't follow,
 so I made those calls myself; they're in **Decisions I made for you** below.
@@ -174,9 +174,9 @@ sign-up ever misbehaves. **No action needed.**
 3. In the left sidebar click **Authentication**.
 4. Click **URL Configuration**.
 5. Find **Site URL**. Set it to exactly:
-   `https://fluxplanner.github.io/Flux/`
+   `https://fluxplanner.app/`
 6. Below that, find **Redirect URLs** and click **Add URL**. Add exactly:
-   `https://fluxplanner.github.io/Flux/`
+   `https://fluxplanner.app/`
 7. Click **Add URL** once more and add this second one, which lets sign-up work
    while the site is being tested on a computer:
    `http://localhost:3344/`
