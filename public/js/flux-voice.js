@@ -30,10 +30,10 @@
   var ROBOTIC = /\b(fred|albert|zarvox|trinoids|whisper|wobble|bad news|good news|bells|boing|bubbles|cellos|jester|organ|superstar|ralph|kathy|junior|bahh|hysterical|deranged|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|espeak|compact)\b/i;
 
   var voices = [];
-  var chosen = Object.create(null);  // keyed by language: no inherited keys to trip on
+  var chosen = new Map();  // language → voice; a Map, so no key can reach Object.prototype
   function refresh() {
     try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { voices = []; }
-    chosen = Object.create(null);
+    chosen = new Map();
   }
   if (supported) {
     refresh();
@@ -63,11 +63,11 @@
   /** The best voice on this device for a language ('es', 'fr-FR', …), or null. */
   function pick(lang) {
     var want = norm(lang);
-    if (chosen[want] !== undefined) return chosen[want];
+    if (chosen.has(want)) return chosen.get(want);
     if (!voices.length) refresh();
     var best = null, top = -Infinity;
     voices.forEach(function (v) { var s = score(v, want); if (s > top) { top = s; best = v; } });
-    if (voices.length) chosen[want] = best;
+    if (voices.length) chosen.set(want, best);
     return best;
   }
 

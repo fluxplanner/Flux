@@ -62,7 +62,7 @@
   function doc(html) { return parser ? parser.parseFromString('<body>' + (html || '') + '</body>', 'text/html').body : null; }
   function text(html) {
     var b = doc(html);
-    var t = b ? b.textContent : String(html || '').replace(/<[^>]*>/g, '').replace(/[<>]/g, '');
+    var t = b ? b.textContent : String(html || '').replace(/[<>]/g, ' ');  // no parser: drop every bracket, so no tag can survive
     return t.replace(/\s+/g, ' ').trim();
   }
   /** "inflection of tener" → "tener". */

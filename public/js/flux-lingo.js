@@ -192,8 +192,9 @@
       chips.innerHTML = h;
     }
     function forgetRecent(verb) {
-      var list = state.recent[state.lang] || [];
-      state.recent[state.lang] = verb == null ? [] : list.filter(function (v) { return v !== verb; });
+      var L = state.lang === 'fr' ? 'fr' : 'es';
+      var list = state.recent[L] || [];
+      state.recent[L] = verb == null ? [] : list.filter(function (v) { return v !== verb; });
       save(state);
       /* Keep the keyboard where it was: on the next chip's ×, else the box. */
       var xs = Array.prototype.slice.call(chips.querySelectorAll('[data-forget]'));
@@ -956,10 +957,11 @@
       dchips.innerHTML = h;
     }
     function forgetDict(w) {
-      var list = state.dictRecent[state.lang] || [];
+      var L = state.lang === 'fr' ? 'fr' : 'es';
+      var list = state.dictRecent[L] || [];
       var xs = Array.prototype.slice.call(dchips.querySelectorAll('[data-dforget]'));
       var at = w == null ? -1 : xs.findIndex(function (b) { return b.dataset.dforget === w; });
-      state.dictRecent[state.lang] = w == null ? [] : list.filter(function (v) { return v !== w; });
+      state.dictRecent[L] = w == null ? [] : list.filter(function (v) { return v !== w; });
       save(state);
       drawDictChips();
       var left = dchips.querySelectorAll('[data-dforget]');
