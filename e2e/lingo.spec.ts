@@ -106,7 +106,7 @@ test.describe('Flux Lingo', () => {
 
   test('French: être verbs agree, reflexives stay reflexive, and the language switch follows the link', async ({ page }) => {
     await open(page, '#fr/aller');
-    await expect(page.locator('.lg-lang[data-lang="fr"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#lgConj .lg-lang[data-lang="fr"]')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-cell="passeCompose-3"] .lg-form')).toHaveText('sommes allé(e)s');
     await expect(page.locator('.lg-nf')).toContainText('être');
     await page.locator('#lgQ').fill('se lever');
@@ -186,18 +186,23 @@ test.describe('Flux Lingo', () => {
     });
   }
 
-  test('the Translate tab still translates', async ({ page }) => {
-    await page.addInitScript(() => { delete (window as any).Translator; });
-    await page.route('https://api.mymemory.translated.net/**', (route) => route.fulfill({
-      contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-      body: JSON.stringify({ responseStatus: 200, responseData: { translatedText: 'Hola' } }),
-    }));
-    await open(page);
-    await page.locator('.lg-tab[data-tab="translate"]').click();
-    await page.locator('#ftIn').fill('Hello');
-    await page.locator('#ftGo').click();
-    await expect(page.locator('#ftOut')).toHaveText('Hola');
-    await expect(page).toHaveURL(/#translate$/);
+  test('a recent verb can be taken off the list, and the list cleared', async ({ page }) => {
+    await open(page, '#es');
+    for (const v of ['hablar', 'comer']) {
+      await page.locator('#lgQ').fill(v);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#lgVerb .lg-inf')).toHaveText(v);
+    }
+    await expect(page.locator('#lgChips .lg-chip-go')).toHaveText(['comer', 'hablar']);
+    await page.getByRole('button', { name: 'Remove comer from recent' }).click();
+    await expect(page.locator('#lgChips .lg-chip-go')).toHaveText(['hablar']);
+    // Focus stays on the list, on the next ×.
+    await expect(page.getByRole('button', { name: 'Remove hablar from recent' })).toBeFocused();
+    await page.reload();
+    await expect(page.locator('#lgChips .lg-chip-go')).toHaveText(['hablar']);
+    await page.locator('#lgChips [data-forget-all]').click();
+    await expect(page.locator('#lgChips .lg-chip-go')).toHaveCount(0);
+    await expect(page.locator('#lgChips')).toContainText('Try');
   });
 
   test('fits a 390px phone with no sideways scroll, and has no serious accessibility problems', async ({ page }) => {

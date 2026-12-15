@@ -45,6 +45,17 @@
 }
 .lg-chip:hover { border-color: var(--accent); }
 .lg-chip.is-saved { border-color: color-mix(in srgb, #f2b53a 60%, transparent); }
+/* A recent verb: the word, then a × that takes it off the list. */
+.lg-chip--rm { display: inline-flex; align-items: center; padding: 0; cursor: default; }
+.lg-chip--rm:hover { border-color: var(--border); }
+.lg-chip--rm:focus-within { border-color: var(--accent); }
+.lg-chip-go, .lg-chip-x { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.lg-chip-go { padding: 6px 4px 6px 12px; font-weight: 600; }
+.lg-chip-x { width: 28px; min-height: 30px; padding: 0 8px 0 4px; border-radius: 0 999px 999px 0; color: var(--muted2); font-size: 1rem; line-height: 1; }
+.lg-chip-go:hover { color: var(--accent); }
+.lg-chip-x:hover { color: var(--lg-bad); }
+.lg-chip-go:focus-visible, .lg-chip-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 999px; }
+.lg-chips-clear { margin-left: 4px; font-size: .8rem; }
 
 /* ── Empty state ── */
 .lg-empty { padding: 28px; border-radius: 18px; border: 1px dashed var(--border); text-align: center; color: var(--muted2); }
@@ -101,6 +112,29 @@
 .lg-row.is-flash { animation: lg-flash 2.2s ease; border-radius: 8px; }
 @keyframes lg-flash { 0%, 40% { background: color-mix(in srgb, var(--accent) 30%, transparent); } 100% { background: transparent; } }
 .lg-foot { font-size: .8rem; color: var(--muted2); }
+
+/* ── Dictionary ── */
+.lg-dsec { margin: 18px 0 0; }
+.lg-dg { margin-left: 6px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--accent); }
+.lg-defs { margin: 0; padding-left: 22px; line-height: 1.55; }
+.lg-defs > li { margin: 0 0 10px; padding-left: 2px; }
+.lg-defs > li::marker { color: var(--muted2); font-weight: 700; }
+.lg-dlink { padding: 0; font-weight: 700; }
+.lg-ex { margin: 4px 0 0; padding: 6px 10px; border-left: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 0 10px 10px 0; background: var(--lg-soft); font-size: .92rem; }
+.lg-ex-o { display: block; font-style: italic; cursor: pointer; }
+.lg-ex-o:hover { color: var(--accent); }
+.lg-ex-t { display: block; color: var(--muted2); }
+.lg-trs { list-style: none; margin: 0; padding: 0; }
+.lg-tr { display: grid; grid-template-columns: minmax(140px, 1fr) 2fr; gap: 6px 12px; align-items: center; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.lg-tr:first-child { border-top: 0; }
+.lg-tr-g { color: var(--muted2); font-size: .88rem; }
+.lg-tr-g b { color: var(--text); font-weight: 700; }
+.lg-tr-w { display: flex; flex-wrap: wrap; gap: 6px; }
+.lg-tr-w small { color: var(--muted2); font-weight: 600; }
+.lg-dload { color: var(--muted2); padding: 12px 2px; }
+.lg-dict .lg-foot { margin-top: 18px; }
+.lg-dict .lg-foot a { color: var(--accent); }
+@media (max-width: 560px) { .lg-tr { grid-template-columns: 1fr; } }
 
 /* ── Practice ── */
 .lg-ph { margin: 0 0 4px; font-size: 1.5rem; }
@@ -205,7 +239,7 @@
   #lgPrintSheet { break-after: avoid; page-break-after: avoid; }
   body, main { background: #fff !important; color: #000 !important; }
   #lgPrintSheet { display: block; }
-  header.top, .lg-tabs, .lg-head, .lg-chips, .lg-actions, .lg-tools, .lg-foot, .lg-find, .lg-pp, #lgPractice, #lgTranslate { display: none !important; }
+  header.top, .lg-tabs, .lg-head, .lg-chips, .lg-actions, .lg-tools, .lg-foot, .lg-find, .lg-pp, #lgPractice, #lgDict { display: none !important; }
 }
 
 /* ── Practice setup, v2: header, what-to-practise cards, one bottom bar ── */

@@ -16,6 +16,7 @@
   ],
   "core": [
     "public/js/flux-iconify.js",
+    "public/js/flux-voice.js",
     "public/js/flux-connectors.js",
     "public/js/flux-integrations-hub.js",
     "public/js/flux-modern-ui.js",

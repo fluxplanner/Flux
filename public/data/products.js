@@ -107,8 +107,8 @@ window.FluxProducts = {
       "id": "translate",
       "group": "study",
       "name": "Flux Lingo",
-      "tagline": "Every verb conjugated, practice, translate",
-      "blurb": "Every tense of every Spanish and French verb, irregular forms highlighted. Type any form (tuvimos, eûmes) to find the verb, hear it read aloud, and practise against the clock. Plus translation between 35 languages.",
+      "tagline": "Every verb conjugated, practice, dictionary",
+      "blurb": "Every tense of every Spanish and French verb, irregular forms highlighted. Type any form (tuvimos, eûmes) to find the verb, hear it read aloud, and practise against the clock. Plus a full Spanish and French ↔ English dictionary with genders and examples.",
       "href": "translate.html",
       "free": true,
       "mark": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 8 6 6\"/><path d=\"m4 14 6-6 2-3\"/><path d=\"M2 5h12\"/><path d=\"M7 2h1\"/><path d=\"m22 22-5-10-5 10\"/><path d=\"M14 18h6\"/></svg>"

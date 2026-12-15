@@ -110,22 +110,12 @@
 
   /* ── Speech ─────────────────────────────────────────────────────────── */
 
-  var canSpeak = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+  /* The warm voice lives in flux-voice.js, shared by every Flux read-aloud. */
+  var V = window.FluxVoice;
+  var canSpeak = !!(V && V.supported);
   function speak(text, lang) {
     if (!canSpeak || !text) return;
-    try {
-      speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(String(text).replace(/[*_^{}]/g, ''));
-      if (lang) {
-        u.lang = lang;
-        var pre = lang.slice(0, 2);
-        var v = speechSynthesis.getVoices().filter(function (x) { return x.lang === lang; })[0]
-          || speechSynthesis.getVoices().filter(function (x) { return x.lang && x.lang.slice(0, 2) === pre; })[0];
-        if (v) u.voice = v;
-      }
-      u.rate = 0.95;
-      speechSynthesis.speak(u);
-    } catch (e) {}
+    V.speak(String(text).replace(/[*_^{}]/g, ''), { lang: lang || 'en' });
   }
   function speakBtn(text, lang, extra) {
     if (!canSpeak) return '';
@@ -272,7 +262,7 @@
       setView(null);
       // A dialog belongs to the view it was opened from.
       $$('.ff-modal-ov').forEach(function (m) { if (m._close) m._close(); else m.remove(); });
-      try { if (canSpeak) speechSynthesis.cancel(); } catch (e) {}
+      if (canSpeak) V.cancel();
       window.scrollTo(0, 0);
       var m;
       if ((m = h.match(/^#share=(.+)$/))) return viewShared(m[1]);
