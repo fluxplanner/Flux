@@ -1,8 +1,9 @@
 /* ============================================================================
    FLUX LINGO  ·  flux-lingo.js
    The page translate.html became: Conjugate (every tense of any Spanish or
-   French verb), Practice (type the form, against the clock) and Translate
-   (flux-translator.js, unchanged).
+   French verb), Practice (type the form, against the clock) and Dictionary
+   (Spanish and French ↔ English, from Wiktionary through flux-dictionary.js).
+   The old Translate tab (MyMemory) is gone; #translate opens the Dictionary.
 
    The forms come from flux-conj.js and nowhere else; this file only draws
    them, speaks them and asks for them.
@@ -55,16 +56,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
 
   function speak(text, lang) {
-    try {
-      if (!('speechSynthesis' in window)) return;
-      speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = VOICE[lang];
-      var v = speechSynthesis.getVoices().filter(function (x) { return x.lang && x.lang.slice(0, 2) === lang; })[0];
-      if (v) u.voice = v;
-      u.rate = 0.9;
-      speechSynthesis.speak(u);
-    } catch (e) { /* no speech here */ }
+    if (window.FluxVoice) window.FluxVoice.speak(text, { lang: VOICE[lang] || lang, rate: 0.88 });
   }
 
   /** The subject a form is read with: "yo tengo", "j'ai", "que nous soyons". */
@@ -96,13 +88,13 @@
       '<nav class="lg-tabs" role="tablist" aria-label="Flux Lingo">'
       + '<button type="button" role="tab" class="lg-tab" data-tab="conjugate">Conjugate</button>'
       + '<button type="button" role="tab" class="lg-tab" data-tab="practice">Practice</button>'
-      + '<button type="button" role="tab" class="lg-tab" data-tab="translate">Translate</button>'
+      + '<button type="button" role="tab" class="lg-tab" data-tab="dictionary">Dictionary</button>'
       + '</nav>'
       + '<section class="lg-panel" id="lgConj" role="tabpanel" aria-label="Conjugate"></section>'
       + '<section class="lg-panel" id="lgPractice" role="tabpanel" aria-label="Practice" hidden></section>'
-      + '<section class="lg-panel" id="lgTranslate" role="tabpanel" aria-label="Translate" hidden></section>';
+      + '<section class="lg-panel" id="lgDict" role="tabpanel" aria-label="Dictionary" hidden></section>';
     var $ = function (sel) { return host.querySelector(sel); };
-    var conjEl = $('#lgConj'), pracEl = $('#lgPractice'), trEl = $('#lgTranslate');
+    var conjEl = $('#lgConj'), pracEl = $('#lgPractice'), dictEl = $('#lgDict');
 
     /* ── Tabs and the address ──────────────────────────────────────────── */
 
@@ -115,8 +107,7 @@
       });
       conjEl.hidden = t !== 'conjugate';
       pracEl.hidden = t !== 'practice';
-      trEl.hidden = t !== 'translate';
-      if (t === 'translate' && !trEl.dataset.ready && window.FluxTranslator) { window.FluxTranslator.mount(trEl); trEl.dataset.ready = '1'; }
+      dictEl.hidden = t !== 'dictionary';
       if (t === 'practice' && !pracEl.dataset.ready) { drawPracticeSetup(); pracEl.dataset.ready = '1'; }
       if (!quiet) writeHash();
     }
@@ -125,14 +116,24 @@
       if (b) setTab(b.dataset.tab);
     });
     function writeHash() {
-      var h = tab === 'conjugate' ? '#' + state.lang + (cur ? '/' + encodeURIComponent(cur.infinitive) : '') : '#' + tab;
+      var h = tab === 'conjugate' ? '#' + state.lang + (cur ? '/' + encodeURIComponent(cur.infinitive) : '')
+        : tab === 'dictionary' ? '#dict/' + state.lang + (dictWord ? '/' + encodeURIComponent(dictWord) : '')
+        : '#' + tab;
       if (location.hash !== h) history.replaceState(null, '', h);
     }
     function readHash() {
       var h = decodeURIComponent(location.hash.replace(/^#/, ''));
       var m = h.match(/^(es|fr)(?:\/(.+))?$/);
-      if (m) { state.lang = m[1]; paintLang(); setTab('conjugate', true); if (m[2]) show(m[2]); return; }
-      if (h === 'practice' || h === 'translate') { setTab(h, true); return; }
+      // Opened from the address (a reload, a shared link): shown, but not added back to Recent.
+      if (m) { state.lang = m[1]; paintLang(); setTab('conjugate', true); if (m[2]) show(m[2], null, true); return; }
+      var d = h.match(/^dict(?:\/(es|fr)(?:\/(.+))?)?$/);
+      if (d || h === 'translate') {
+        if (d && d[1] && d[1] !== state.lang) { state.lang = d[1]; paintLang(); }
+        setTab('dictionary', true);
+        if (d && d[2]) lookUp(d[2], true);
+        return;
+      }
+      if (h === 'practice') { setTab(h, true); return; }
       setTab('conjugate', true);
     }
 
@@ -158,25 +159,57 @@
       });
       q.placeholder = state.lang === 'es' ? 'Type a verb, any form, or English — tener, tuvimos, "we had"' : 'Type a verb, any form, or English — avoir, eûmes, "we had"';
       drawChips();
+      if (dq) { dq.placeholder = state.lang === 'es' ? 'A Spanish or English word — mañana, casa, "house"' : 'A French or English word — maison, déjà, "house"'; drawDictChips(); }
     }
     host.querySelector('.lg-langs').addEventListener('click', function (e) {
       var b = e.target.closest('.lg-lang');
       if (!b || b.dataset.lang === state.lang) return;
-      state.lang = b.dataset.lang; save(state);
-      cur = null; verbEl.innerHTML = ''; q.value = '';
-      paintLang(); drawEmpty(); writeHash(); q.focus();
+      setLang(b.dataset.lang);
+      q.focus();
     });
+    /* One language for the whole app: switching it in Conjugate or in the
+       Dictionary clears both, so neither shows a word from the other. */
+    function setLang(l) {
+      state.lang = l === 'fr' ? 'fr' : 'es'; save(state);
+      cur = null; verbEl.innerHTML = ''; q.value = '';
+      dictWord = null; dq.value = ''; drawDictEmpty();
+      paintLang(); drawEmpty(); writeHash();
+    }
 
     function drawChips() {
       var saved = state.saved[state.lang] || [], recent = (state.recent[state.lang] || []).filter(function (v) { return saved.indexOf(v) === -1; });
       var chip = function (v, cls) { return '<button type="button" class="lg-chip' + (cls || '') + '" data-verb="' + esc(v) + '">' + esc(v) + '</button>'; };
       var h = '';
       if (saved.length) h += '<span class="lg-chips-h">★ Saved</span>' + saved.map(function (v) { return chip(v, ' is-saved'); }).join('');
-      if (recent.length) h += '<span class="lg-chips-h">Recent</span>' + recent.slice(0, 10).map(function (v) { return chip(v); }).join('');
+      /* A recent verb carries its own × so one can be taken off the list;
+         "Clear" empties the list for this language. Saved verbs are
+         removed with their star instead. */
+      if (recent.length) h += '<span class="lg-chips-h">Recent</span>' + recent.slice(0, 10).map(function (v) {
+        return '<span class="lg-chip lg-chip--rm">' + '<button type="button" class="lg-chip-go" data-verb="' + esc(v) + '">' + esc(v) + '</button>'
+          + '<button type="button" class="lg-chip-x" data-forget="' + esc(v) + '" aria-label="Remove ' + esc(v) + ' from recent" title="Remove from recent">×</button></span>';
+      }).join('') + '<button type="button" class="lg-linkbtn lg-chips-clear" data-forget-all>Clear</button>';
       if (!h) h = '<span class="lg-chips-h">Try</span>' + STARTERS[state.lang].map(function (v) { return chip(v); }).join('');
       chips.innerHTML = h;
     }
-    chips.addEventListener('click', function (e) { var b = e.target.closest('[data-verb]'); if (b) show(b.dataset.verb); });
+    function forgetRecent(verb) {
+      var L = state.lang === 'fr' ? 'fr' : 'es';
+      var list = state.recent[L] || [];
+      state.recent[L] = verb == null ? [] : list.filter(function (v) { return v !== verb; });
+      save(state);
+      /* Keep the keyboard where it was: on the next chip's ×, else the box. */
+      var xs = Array.prototype.slice.call(chips.querySelectorAll('[data-forget]'));
+      var at = verb == null ? -1 : xs.findIndex(function (b) { return b.dataset.forget === verb; });
+      drawChips();
+      var left = chips.querySelectorAll('[data-forget]');
+      var next = at >= 0 && left.length ? left[Math.min(at, left.length - 1)] : null;
+      (next || q).focus();
+    }
+    chips.addEventListener('click', function (e) {
+      var x = e.target.closest('[data-forget]');
+      if (x) { forgetRecent(x.dataset.forget); return; }
+      if (e.target.closest('[data-forget-all]')) { forgetRecent(null); return; }
+      var b = e.target.closest('[data-verb]'); if (b) show(b.dataset.verb);
+    });
 
     function drawEmpty() {
       verbEl.innerHTML = '<div class="lg-empty"><p class="lg-empty-h">Every tense of every ' + LANG_NAME[state.lang] + ' verb.</p>'
@@ -288,7 +321,7 @@
     }
 
     var flash = null;
-    function show(verb, hit) {
+    function show(verb, hit, fromAddress) {
       var r = null;
       try { r = C.conjugate(state.lang, verb); } catch (e) { r = null; }
       if (!r) {
@@ -299,10 +332,12 @@
       cur = r;
       flash = hit || null;
       q.value = r.infinitive;
-      var rec = state.recent[r.lang] = (state.recent[r.lang] || []).filter(function (v) { return v !== r.infinitive; });
-      rec.unshift(r.infinitive);
-      if (rec.length > 12) rec.length = 12;
-      save(state);
+      if (!fromAddress) {
+        var rec = state.recent[r.lang] = (state.recent[r.lang] || []).filter(function (v) { return v !== r.infinitive; });
+        rec.unshift(r.infinitive);
+        if (rec.length > 12) rec.length = 12;
+        save(state);
+      }
       drawVerb(); drawChips(); writeHash();
       document.title = r.infinitive + ' — conjugation · Flux Lingo';
       if (flash) {
@@ -878,6 +913,232 @@
       var retry = pracEl.querySelector('#lgRetry');
       if (retry) retry.addEventListener('click', function () { startRound(last.lang, [], [], 'count', last.strict, true, missed, last.vo); });
     }
+
+    /* ── Dictionary ────────────────────────────────────────────────────── */
+    /* Spanish or French ↔ English, from Wiktionary (flux-dictionary.js).
+       A word is looked up both ways at once: its meanings if it is a
+       Spanish/French word, and its translations if it is an English one —
+       "pan" and "house" each find what they should, with no direction to
+       pick. Needs the internet; Conjugate and Practice do not. */
+    var D = window.FluxDict;
+    var dictWord = null, dictSeq = 0;
+    var DSTART = { es: ['mañana', 'casa', 'tiempo', 'hablar', 'house', 'beautiful'], fr: ['maison', 'déjà', 'temps', 'parler', 'house', 'beautiful'] };
+    var GENDER_NAME = { m: 'masculine', f: 'feminine', mf: 'masculine or feminine', mfbysense: 'masculine or feminine', mfequiv: 'masculine or feminine', 'm-p': 'masculine plural', 'f-p': 'feminine plural', n: 'neuter' };
+    state.dictRecent = state.dictRecent || { es: [], fr: [] };
+
+    dictEl.innerHTML =
+      '<div class="lg-head">'
+      + '<div class="lg-langs" id="lgDLangs" role="radiogroup" aria-label="Language">'
+      + '<button type="button" role="radio" class="lg-lang" data-lang="es"><span aria-hidden="true">ñ</span> Spanish</button>'
+      + '<button type="button" role="radio" class="lg-lang" data-lang="fr"><span aria-hidden="true">ç</span> French</button></div>'
+      + '<form class="lg-search" id="lgDForm" role="search"><label class="lg-sr" for="lgDQ">Look up a word</label>'
+      + '<input id="lgDQ" class="lg-q" type="search" autocomplete="off" spellcheck="false" autocapitalize="off" role="combobox" aria-expanded="false" aria-controls="lgDSugg" aria-autocomplete="list">'
+      + '<ul id="lgDSugg" class="lg-sugg" role="listbox" hidden></ul></form></div>'
+      + '<div class="lg-chips" id="lgDChips"></div>'
+      + '<div id="lgDOut" aria-live="polite"></div>';
+    var dq = $('#lgDQ'), dsugg = $('#lgDSugg'), dout = $('#lgDOut'), dchips = $('#lgDChips');
+
+    $('#lgDLangs').addEventListener('click', function (e) {
+      var b = e.target.closest('.lg-lang');
+      if (!b || b.dataset.lang === state.lang) return;
+      setLang(b.dataset.lang);
+      dq.focus();
+    });
+
+    function drawDictChips() {
+      var rec = state.dictRecent[state.lang] || [];
+      var h = '';
+      if (rec.length) {
+        h = '<span class="lg-chips-h">Recent</span>' + rec.slice(0, 10).map(function (w) {
+          return '<span class="lg-chip lg-chip--rm"><button type="button" class="lg-chip-go" data-look="' + esc(w) + '">' + esc(w) + '</button>'
+            + '<button type="button" class="lg-chip-x" data-dforget="' + esc(w) + '" aria-label="Remove ' + esc(w) + ' from recent" title="Remove from recent">×</button></span>';
+        }).join('') + '<button type="button" class="lg-linkbtn lg-chips-clear" data-dforget-all>Clear</button>';
+      }
+      dchips.innerHTML = h;
+    }
+    function forgetDict(w) {
+      var L = state.lang === 'fr' ? 'fr' : 'es';
+      var list = state.dictRecent[L] || [];
+      var xs = Array.prototype.slice.call(dchips.querySelectorAll('[data-dforget]'));
+      var at = w == null ? -1 : xs.findIndex(function (b) { return b.dataset.dforget === w; });
+      state.dictRecent[L] = w == null ? [] : list.filter(function (v) { return v !== w; });
+      save(state);
+      drawDictChips();
+      var left = dchips.querySelectorAll('[data-dforget]');
+      var next = at >= 0 && left.length ? left[Math.min(at, left.length - 1)] : null;
+      (next || dq).focus();
+    }
+    dchips.addEventListener('click', function (e) {
+      var x = e.target.closest('[data-dforget]');
+      if (x) { forgetDict(x.dataset.dforget); return; }
+      if (e.target.closest('[data-dforget-all]')) { forgetDict(null); return; }
+    });
+
+    function drawDictEmpty() {
+      var L = LANG_NAME[state.lang];
+      dout.innerHTML = '<div class="lg-empty"><p class="lg-empty-h">A full ' + L + '–English dictionary.</p>'
+        + '<p>Type a ' + L + ' word to see every meaning, its gender and examples, or an English word to see how to say it in ' + L + '. Accents are optional.</p>'
+        + '<div class="lg-starters">' + DSTART[state.lang].map(function (w) { return '<button type="button" class="lg-chip" data-look="' + esc(w) + '">' + esc(w) + '</button>'; }).join('') + '</div></div>';
+    }
+
+    function genderLabel(g) {
+      if (!g) return '';
+      return g.split(' ').map(function (x) { return GENDER_NAME[x] || x; }).join(', ');
+    }
+    /** The infinitive a dictionary result belongs to, if Conjugate knows it. */
+    function verbOf(r) {
+      var cands = [];
+      r.entries.forEach(function (e) {
+        if (e.pos !== 'Verb') return;
+        cands.push(r.word);
+        e.defs.forEach(function (d) { if (d.formOf) cands.push(d.formOf); });
+      });
+      for (var i = 0; i < cands.length; i++) {
+        try { var c = C.conjugate(r.lang, cands[i]); if (c && c.known) return c.infinitive; } catch (e) { /* not a verb */ }
+      }
+      return null;
+    }
+
+    function drawResult(r, asked) {
+      var L = LANG_NAME[r.lang];
+      var verb = verbOf(r);
+      var first = r.entries[0];
+      /* English first when the word is plainly English: no accents, and far
+         more translations than native meanings ("house" is also a French
+         word for house music, but that is not what a student is after). */
+      var nDefs = r.entries.reduce(function (n, e) { return n + e.defs.length; }, 0);
+      var trFirst = r.translations.length > nDefs && !/[^\x00-\x7f]/.test(r.word);
+      var trGloss = r.translations.length ? r.translations[0].terms.map(function (x) { return x.word; }).join(', ') : '';
+      var badges = trFirst ? '' : r.entries.map(function (e) {
+        return '<span class="lg-badge">' + esc(e.pos) + (e.gender ? ' · ' + esc(genderLabel(e.gender)) : '') + '</span>';
+      }).filter(function (b, i, a) { return a.indexOf(b) === i; }).join('');
+      var h = '<article class="lg-verb lg-dict">'
+        + '<header class="lg-vh"><div><h1 class="lg-inf" data-say="' + esc(r.word) + '"' + (trFirst ? ' data-say-lang="en"' : '') + ' title="Hear it">' + esc(r.word) + '</h1>'
+        + (r.from ? '<p class="lg-gloss">Showing <b>' + esc(r.word) + '</b> for “' + esc(r.from) + '”.</p>' : '')
+        + (trFirst || !first ? (trGloss ? '<p class="lg-gloss">' + esc(L) + ': ' + esc(trGloss) + '</p>' : '')
+          : first.defs[0] ? '<p class="lg-gloss">' + esc(first.defs[0].text) + '</p>' : '')
+        + (badges ? '<div class="lg-badges">' + badges + '</div>' : '') + '</div>'
+        + '<div class="lg-actions">'
+        + btn('dsay', '🔊', 'Hear it')
+        + (verb ? '<button type="button" class="lg-act lg-act--wide" data-conj="' + esc(verb) + '"><span aria-hidden="true">⇄</span><span>Conjugate ' + esc(verb) + '</span></button>' : '')
+        + '</div></header>';
+
+      var defsHtml = '', trHtml = '';
+      r.entries.forEach(function (e) {
+        defsHtml += '<section class="lg-dsec"><h2 class="lg-gh">' + esc(L) + ' ' + esc(e.pos.toLowerCase())
+          + (e.gender ? ' <span class="lg-dg">' + esc(genderLabel(e.gender)) + '</span>' : '') + '</h2>'
+          + '<ol class="lg-defs">' + e.defs.map(function (d) {
+            var text = esc(d.text);
+            if (d.formOf) text = text.replace(esc(d.formOf), '<button type="button" class="lg-linkbtn lg-dlink" data-look="' + esc(d.formOf) + '">' + esc(d.formOf) + '</button>');
+            return '<li>' + text + d.examples.map(function (x) {
+              return '<p class="lg-ex"><span class="lg-ex-o" data-say="' + esc(x.ex) + '">' + esc(x.ex) + '</span>' + (x.tr ? '<span class="lg-ex-t">' + esc(x.tr) + '</span>' : '') + '</p>';
+            }).join('') + '</li>';
+          }).join('') + '</ol></section>';
+      });
+
+      if (r.translations.length) {
+        trHtml = '<section class="lg-dsec"><h2 class="lg-gh">English “' + esc(r.word) + '” in ' + esc(L) + '</h2><ul class="lg-trs">'
+          + r.translations.map(function (t) {
+            return '<li class="lg-tr"><span class="lg-tr-g">' + (t.pos ? '<b>' + esc(t.pos.toLowerCase()) + '</b>' : '') + (t.gloss ? (t.pos ? ' · ' : '') + esc(t.gloss) : '') + '</span>'
+              + '<span class="lg-tr-w">' + t.terms.map(function (x) {
+                return '<button type="button" class="lg-chip" data-look="' + esc(x.word) + '">' + esc(x.word)
+                  + (x.gender ? ' <small title="' + esc(genderLabel(x.gender)) + '">' + esc(x.gender.replace(/-/g, ' ')) + '</small>' : '') + '</button>';
+              }).join('') + '</span></li>';
+          }).join('') + '</ul></section>';
+      }
+      h += trFirst ? trHtml + defsHtml : defsHtml + trHtml;
+      h += '<p class="lg-foot">Tap a word to look it up; tap an example to hear it. Definitions and translations from <a href="https://en.wiktionary.org/wiki/'
+        + encodeURIComponent(r.word) + '" target="_blank" rel="noopener">Wiktionary</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>'
+        + '</article>';
+      dout.innerHTML = h;
+    }
+
+    function lookUp(word, fromAddress) {
+      var w = String(word || '').trim();
+      if (!w) return;
+      hideDSugg();
+      dq.value = w;
+      if (!D) { dout.innerHTML = '<div class="lg-empty"><p class="lg-empty-h">The dictionary could not load.</p><p>Try refreshing the page.</p></div>'; return; }
+      var seq = ++dictSeq, lang = state.lang;
+      dout.innerHTML = '<p class="lg-dload" role="status">Looking up “' + esc(w) + '”…</p>';
+      D.lookup(w, lang).then(function (r) {
+        if (seq !== dictSeq || lang !== state.lang) return;
+        if (!r) {
+          dictWord = null; writeHash();
+          dout.innerHTML = '<div class="lg-empty"><p class="lg-empty-h">No entry for “' + esc(w) + '”.</p><p>Check the spelling, or try the word without an ending (the dictionary lists <i>casa</i>, not <i>casas</i>). '
+            + 'An English word should be its dictionary form, like <i>run</i> rather than <i>running</i>.</p></div>';
+          return;
+        }
+        dictWord = r.word;
+        if (!fromAddress) {
+          var rec = state.dictRecent[lang] = (state.dictRecent[lang] || []).filter(function (v) { return v !== r.word; });
+          rec.unshift(r.word);
+          if (rec.length > 12) rec.length = 12;
+          save(state);
+        }
+        drawResult(r, w); drawDictChips(); writeHash();
+        document.title = r.word + ' — dictionary · Flux Lingo';
+      }, function (err) {
+        if (seq !== dictSeq) return;
+        dout.innerHTML = '<div class="lg-empty"><p class="lg-empty-h">' + (err && err.busy ? 'The dictionary is busy right now.' : 'The dictionary needs the internet.') + '</p><p>'
+          + (err && err.busy ? 'Wait a few seconds and try again.' : 'Check your connection and try again. Conjugate and Practice still work offline.') + '</p>'
+          + '<button type="button" class="lg-act lg-act--wide" data-look="' + esc(w) + '"><span>Try again</span></button></div>';
+      });
+    }
+
+    dout.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-conj]');
+      if (c) { setTab('conjugate'); show(c.dataset.conj); return; }
+      var a = e.target.closest('[data-act="dsay"]');
+      var s = a ? dout.querySelector('.lg-inf[data-say]') : e.target.closest('[data-say]');
+      if (s) speak(s.dataset.say, s.dataset.sayLang || state.lang);
+    });
+    // Every [data-look] in the panel (results, starters, recent chips) looks the word up.
+    dictEl.addEventListener('click', function (e) {
+      var l = e.target.closest('[data-look]');
+      if (l) { lookUp(l.dataset.look); dout.scrollIntoView({ block: 'nearest' }); }
+    });
+
+    /* Suggestions as you type: Wiktionary's titles, after a short pause. */
+    var dActive = -1, dResults = [], dTimer = 0, dSuggSeq = 0;
+    function hideDSugg() { dsugg.hidden = true; dq.setAttribute('aria-expanded', 'false'); dq.removeAttribute('aria-activedescendant'); dResults = []; dActive = -1; }
+    function paintDSugg() {
+      if (!dResults.length) { hideDSugg(); return; }
+      dsugg.innerHTML = dResults.map(function (t, i) {
+        return '<li role="option" id="lgDOpt' + i + '" class="lg-opt' + (i === dActive ? ' is-on' : '') + '" data-i="' + i + '" aria-selected="' + (i === dActive) + '"><b>' + esc(t) + '</b></li>';
+      }).join('');
+      dsugg.hidden = false;
+      dq.setAttribute('aria-expanded', 'true');
+      if (dActive >= 0) dq.setAttribute('aria-activedescendant', 'lgDOpt' + dActive); else dq.removeAttribute('aria-activedescendant');
+    }
+    dq.addEventListener('input', function () {
+      clearTimeout(dTimer);
+      var t = dq.value.trim();
+      if (t.length < 2 || !D) { hideDSugg(); return; }
+      dTimer = setTimeout(function () {
+        var seq = ++dSuggSeq;
+        D.suggest(t).then(function (list) {
+          if (seq !== dSuggSeq || dq.value.trim() !== t) return;
+          dResults = list; dActive = -1; paintDSugg();
+        });
+      }, 350);
+    });
+    dq.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && dResults.length) { e.preventDefault(); dActive = (dActive + 1) % dResults.length; paintDSugg(); }
+      else if (e.key === 'ArrowUp' && dResults.length) { e.preventDefault(); dActive = (dActive - 1 + dResults.length) % dResults.length; paintDSugg(); }
+      else if (e.key === 'Escape') { hideDSugg(); }
+    });
+    dq.addEventListener('blur', function () { setTimeout(hideDSugg, 150); });
+    dsugg.addEventListener('mousedown', function (e) {
+      var o = e.target.closest('[data-i]');
+      if (o) { e.preventDefault(); lookUp(dResults[Number(o.dataset.i)]); }
+    });
+    $('#lgDForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      clearTimeout(dTimer); dSuggSeq++;
+      lookUp(dActive >= 0 && dResults[dActive] ? dResults[dActive] : dq.value);
+    });
+    drawDictEmpty();
 
     /* ── Start ─────────────────────────────────────────────────────────── */
 

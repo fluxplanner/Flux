@@ -9,10 +9,9 @@
   var saved = T.load('flux_spell_words', null);
   if (saved) $('#spList').value = saved;
   var q = [], cur = null, right = 0, tries = 0, missed = {};
-  var canSpeak = 'speechSynthesis' in window;
+  var canSpeak = !!(window.FluxVoice && window.FluxVoice.supported);
   function say(w) {
-    if (!canSpeak) return;
-    try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(w); u.rate = 0.85; speechSynthesis.speak(u); } catch (e) { canSpeak = false; }
+    if (canSpeak) window.FluxVoice.speak(w, { lang: 'en', rate: 0.85 });
   }
   function hint(w) { return w.split('').map(function (ch, i) { return i === 0 || i === w.length - 1 || /[^a-z]/i.test(ch) || i % 3 === 0 ? ch : '_'; }).join(' '); }
   function next() {

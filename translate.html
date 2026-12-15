@@ -8,8 +8,8 @@
 <script src="public/js/flux-app-visibility.js?v=b9f9cb59" data-app="translate"></script>
 <script defer src="public/js/flux-site-notices.js?v=5e36c924"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Flux Lingo — every Spanish and French verb, conjugated</title>
-<meta name="description" content="Flux Lingo: every tense of every Spanish and French verb, irregulars highlighted, look up any form, practise against the clock, and translate between 35 languages. Free, no account.">
+<title>Flux Lingo — Spanish and French verbs and dictionary</title>
+<meta name="description" content="Flux Lingo: every tense of every Spanish and French verb, irregulars highlighted, look up any form, practise against the clock, and a full Spanish and French ↔ English dictionary. Free, no account.">
 <meta name="theme-color" content="#0c0a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,12 +19,12 @@
 <meta name="apple-mobile-web-app-title" content="Flux Lingo">
 
 <!--
-  Flux Translate: made the way flashcards.html is — no app bundles and no
+  Flux Lingo: made the way flashcards.html is — no app bundles and no
   Supabase library, so it opens on any school computer without an account.
 -->
 <link rel="stylesheet" href="public/css/flux-hub.css?v=61dd7675">
 <link rel="stylesheet" href="public/css/flux-standalone-dark.css?v=806aa2b8">
-<link rel="stylesheet" href="public/css/flux-lingo.css?v=0938566a">
+<link rel="stylesheet" href="public/css/flux-lingo.css?v=0b090cc2">
 <style>
   :root { --bg: #0c0a14; --accent: #2dd4bf; } /* the rest: public/css/flux-standalone-dark.css */
   * { box-sizing: border-box; }
@@ -63,58 +63,6 @@
     padding: clamp(14px, 2.6vw, 28px) max(16px, env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   }
   @media (max-width: 560px) { .title small { display: none; } }
-
-  .ft-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .ft-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-  .ft-lang { flex: 1; min-width: 0; }
-  .ft-lang select {
-    width: 100%; min-height: 44px; padding: 0 12px; border-radius: 12px;
-    background: rgba(255,255,255,.05); color: var(--text); border: 1px solid var(--border);
-    font: inherit; font-weight: 700;
-  }
-  .ft-lang select option { background: #14111f; color: #f4f2fb; }
-  .ft-swap {
-    width: 44px; height: 44px; flex: none; border-radius: 50%; cursor: pointer;
-    border: 1px solid var(--border); background: rgba(45,212,191,.12); color: var(--accent);
-    font-size: 1.2rem; transition: transform .25s ease;
-  }
-  .ft-swap:hover { transform: rotate(180deg); }
-  .ft-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 760px) { .ft-panes { grid-template-columns: 1fr; } }
-  .ft-pane {
-    display: flex; flex-direction: column; min-height: 260px;
-    border: 1px solid var(--border); border-radius: 16px; background: rgba(255,255,255,.035); overflow: hidden;
-  }
-  .ft-pane--out { background: rgba(45,212,191,.05); }
-  .ft-pane textarea, .ft-out {
-    flex: 1; width: 100%; padding: 16px; border: 0; resize: vertical; min-height: 200px;
-    background: transparent; color: var(--text); font: inherit; font-size: 1.1rem; line-height: 1.55;
-    white-space: pre-wrap; overflow-wrap: anywhere;
-  }
-  .ft-pane textarea:focus { outline: none; }
-  .ft-pane:focus-within { border-color: var(--accent); }
-  .ft-hint { color: var(--muted2); }
-  .ft-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
-  .ft-count, .ft-how { font-size: .8rem; color: var(--muted2); }
-  .ft-btn {
-    min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer;
-    font: inherit; font-weight: 700; font-size: .9rem;
-    border: 1px solid var(--border); background: rgba(255,255,255,.05); color: var(--text);
-  }
-  .ft-btn:disabled { opacity: .45; cursor: default; }
-  .ft-go { background: var(--accent); color: #062421; border-color: transparent; }
-  .ft-tip { font-size: .85rem; color: var(--muted2); margin: 14px 2px; }
-  .ft-history-head { display: flex; align-items: center; justify-content: space-between; margin: 22px 2px 10px; }
-  .ft-history-head h2 { font-size: 1rem; margin: 0; }
-  .ft-item {
-    display: grid; gap: 2px; width: 100%; text-align: left; cursor: pointer; margin-bottom: 8px;
-    padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
-    background: rgba(255,255,255,.03); color: var(--text); font: inherit;
-  }
-  .ft-item:hover { border-color: var(--accent); }
-  .ft-item-langs { font-size: .75rem; font-weight: 800; color: var(--accent); }
-  .ft-item-src { color: var(--muted2); font-size: .9rem; }
-  @media (prefers-reduced-motion: reduce) { .ft-swap { transition: none; } }
 </style>
 <script src="public/js/flux-theme-carry.js?v=c2d84cfb"></script>
 <script src="public/js/flux-purple-day.js?v=b8cd878a"></script>
@@ -123,7 +71,7 @@
   <header class="top">
     <a class="brand" href="translate.html" aria-label="Flux Lingo">
       <img class="brand-mark" src="public/flux-planner-logo.png" alt="" width="30" height="30">
-      <span class="title">Flux Lingo<small>Conjugate, practise, translate</small></span>
+      <span class="title">Flux Lingo<small>Conjugate, practise, look up</small></span>
     </a>
     <span class="grow"></span>
     <div data-flux-hub="translate"></div>
@@ -131,14 +79,15 @@
   <main id="ftHost" aria-label="Flux Lingo"></main>
 
   <!-- Plain script tags, not the app bundles: this page has to stand alone. -->
-  <script src="public/data/products.js?v=3a83ef4e"></script>
+  <script src="public/data/products.js?v=07628738"></script>
 <script src="public/js/flux-hub.js?v=d9c89992"></script>
 <script src="public/js/flux-suite-timer.js?v=998cda1e"></script>
-  <script src="public/js/flux-translator.js?v=713e3801"></script>
+  <script src="public/js/flux-voice.js?v=6ffdb1da"></script>
   <script src="public/js/flux-conj.js?v=1962084d"></script>
   <script src="public/js/flux-conj-lexicon.js?v=b7d77aab"></script>
   <script src="public/js/flux-lang-practice.js?v=7493c2e2"></script>
-  <script src="public/js/flux-lingo.js?v=ef2891d7"></script>
+  <script src="public/js/flux-dictionary.js?v=6b21107e"></script>
+  <script src="public/js/flux-lingo.js?v=7e6ac44d"></script>
   <script>
     (function () {
       var host = document.getElementById('ftHost');

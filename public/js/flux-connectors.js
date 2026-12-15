@@ -409,9 +409,7 @@
     status: () => 'connected',
     smokeTest: async () => {
       try {
-        const u = new SpeechSynthesisUtterance('Flux read-aloud is working.');
-        u.rate = 1.0;
-        speechSynthesis.speak(u);
+        if (!window.FluxVoice || !window.FluxVoice.speak('Flux read-aloud is working.', { lang: 'en' })) throw new Error('This browser has no voice to read with.');
         return { ok: true, message: 'Playing test phrase.' };
       } catch (e) {
         return { ok: false, message: e && e.message };
