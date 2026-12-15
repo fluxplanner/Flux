@@ -4,7 +4,8 @@
      Alerts          things that need the owner, raised by the database
      Site mode       normal, read-only, or maintenance with a countdown
      Sign-ins        sign out everyone
-     Sign-ups        open, invite code only, or closed
+     Sign-ups        open, invite code only, or closed; invite links that
+                     give roles and an account type to whoever signs up
      Profile review  names, bios and pictures people set themselves
      Reported posts  what people reported, and the report threshold
      Announcements   banners for every app or one app, with read counts
@@ -26,6 +27,16 @@
     ['composer', 'Composer'], ['translate', 'Translate'], ['synara', 'Synara'], ['suite', 'Flux Suite'],
   ];
   var LEVELS = [['info', 'Information'], ['warning', 'Warning'], ['urgent', 'Urgent']];
+  /* What an invite link can make the new account. Same list the database
+     accepts (flux_invite_codes_account_role). */
+  var ACCOUNT_TYPES = [['', 'Account type: student (normal)'], ['teacher', 'Teacher'], ['counselor', 'Counselor'],
+    ['staff', 'Staff'], ['admin', 'School admin'], ['parent', 'Parent']];
+  function accountLabel(v) {
+    for (var i = 0; i < ACCOUNT_TYPES.length; i++) if (ACCOUNT_TYPES[i][0] === v) return ACCOUNT_TYPES[i][1];
+    return v;
+  }
+  /* The planner sits in the same folder as owner.html. */
+  function inviteLink(code) { return new URL('./?invite=' + encodeURIComponent(code), location.href).href; }
 
   function sb() { return window.getSB(); }
   function esc(v) {
@@ -218,9 +229,19 @@
   async function renderSignups(body) {
     var v = await setting('signup_policy');
     var mode = v.mode || 'open';
-    var codes = await sb().from('flux_invite_codes').select('*').order('created_at', { ascending: false }).limit(200);
+    var got = await Promise.all([
+      sb().from('flux_invite_codes').select('*').order('created_at', { ascending: false }).limit(200),
+      sb().from('flux_roles').select('id,name,color').order('name'),
+      rpc('flux_owner_invite_uses', {}).catch(function () { return []; }),
+    ]);
+    var codes = got[0];
     if (codes.error) throw codes.error;
     var rows = codes.data || [];
+    var roles = (got[1] && got[1].data) || [];
+    var roleName = {};
+    roles.forEach(function (r) { roleName[r.id] = r.name; });
+    var usesBy = {};
+    (got[2] || []).forEach(function (u) { (usesBy[u.code] = usesBy[u.code] || []).push(u); });
     body.innerHTML =
       card('<h3 class="own-h3">Who can make an account</h3>' +
         '<p class="own-text"><b>Open</b>: anyone. <b>Invite code</b>: the sign-up form asks for a code you made below. ' +
@@ -230,24 +251,41 @@
         options([['open', 'Open'], ['invite', 'Invite code'], ['closed', 'Closed']], mode) + '</select>' +
         button('Save', 'signup-save', null, 'primary') + '</div>' +
         (mode === 'open' ? tag('Anyone can sign up', 'ok') : tag(mode === 'closed' ? 'Sign-ups are closed' : 'Invite code needed', 'warn'))) +
-      card('<h3 class="own-h3">Invite codes</h3>' +
-        '<p class="own-text">Hand a code to a class or a person. Each code can have a limit on uses and an end date. ' +
-        'Codes only matter while sign-ups are set to Invite code.</p>' +
+      card('<h3 class="own-h3">Invite links</h3>' +
+        '<p class="own-text">Like a Discord invite. Send the link (or just the code) to a person or a class. Whoever makes ' +
+        'an account with it gets what you tick here straight away: roles (for example Project Lumen, to see that app while it ' +
+        'is hidden) and an account type (for example Teacher). Each link can have a limit on uses and an end date. ' +
+        'Links work whatever the sign-up setting is, except Closed. Someone who already has an account gets nothing from a ' +
+        'link: give them the role in Roles instead.</p>' +
         '<div class="own-filters">' +
         '<input id="ownInviteNote" class="own-input" type="text" placeholder="Who it is for (only you see this)" aria-label="Who it is for">' +
         '<input id="ownInviteUses" class="own-input" type="number" min="0" placeholder="Uses (empty = no limit)" aria-label="Number of uses">' +
         '<input id="ownInviteDays" class="own-input" type="number" min="0" placeholder="Days it works (empty = forever)" aria-label="Days it works">' +
-        button('Make a code', 'invite-new', null, 'primary') + '</div>' +
+        '<select id="ownInviteAccount" class="own-input" aria-label="Account type">' +
+        options(ACCOUNT_TYPES, '') + '</select></div>' +
+        (roles.length
+          ? '<fieldset class="own-filters own-invite-roles"><legend class="own-muted">Roles it gives</legend>' + roles.map(function (r) {
+              return '<label class="own-check"><input type="checkbox" class="own-invite-role" value="' + esc(r.id) + '"> ' + esc(r.name) + '</label>';
+            }).join('') + '</fieldset>'
+          : '<p class="own-text">' + muted('No roles yet. Make one in Roles to give it with a link.') + '</p>') +
+        actions(button('Make a link', 'invite-new', null, 'primary')) +
         (rows.length ? rows.map(function (c) {
           var expired = c.expires_at && new Date(c.expires_at) <= new Date();
           var used = c.max_uses && c.uses >= c.max_uses;
           var on = c.active && !expired && !used;
+          var perks = [];
+          if (c.account_role) perks.push(accountLabel(c.account_role) + ' account');
+          (c.role_ids || []).forEach(function (id) { perks.push(roleName[id] ? roleName[id] + ' role' : 'a deleted role'); });
+          var who = usesBy[c.code] || [];
           return '<div class="own-card"><b class="own-code">' + esc(c.code) + '</b> ' +
             (on ? tag('Works', 'ok') : tag(!c.active ? 'Turned off' : expired ? 'Expired' : 'Used up')) +
+            (perks.length ? ' ' + perks.map(function (p) { return tag(p); }).join(' ') : '') +
             '<div>' + muted((c.note ? c.note + ' · ' : '') + c.uses + (c.max_uses ? ' of ' + c.max_uses : '') + ' used' +
               (c.expires_at ? ' · ends ' + when(c.expires_at) : '')) + '</div>' +
-            actions(button('Copy', 'invite-copy', { value: c.code }) + (c.active ? button('Turn off', 'invite-off', { value: c.code }, 'danger') : '')) + '</div>';
-        }).join('') : muted('No codes yet.')));
+            (who.length ? '<div>' + muted('Joined with it: ' + who.map(function (u) { return (u.name ? u.name + ' (' + u.username + ')' : u.username) + ', ' + ago(u.at); }).join(' · ')) + '</div>' : '') +
+            actions(button('Copy link', 'invite-link', { value: c.code }, on ? 'primary' : null) + button('Copy code', 'invite-copy', { value: c.code }) +
+              (c.active ? button('Turn off', 'invite-off', { value: c.code }, 'danger') : '')) + '</div>';
+        }).join('') : muted('No invite links yet.')));
   }
 
   /* ---------- Profile review ---------- */
@@ -499,13 +537,24 @@
     if (act === 'invite-new') {
       var uses = parseInt(document.getElementById('ownInviteUses').value, 10);
       var days = parseInt(document.getElementById('ownInviteDays').value, 10);
+      var account = document.getElementById('ownInviteAccount').value || null;
+      var roleIds = Array.prototype.map.call(document.querySelectorAll('.own-invite-role:checked'), function (c) { return c.value; });
+      if (account && account !== 'parent' &&
+          !window.confirm('Anyone who signs up with this link becomes ' + accountLabel(account).toLowerCase() + ' straight away, with no check. Make it?')) return;
       var code = await rpc('flux_owner_create_invite', {
         p_note: document.getElementById('ownInviteNote').value.trim() || null,
         p_max_uses: uses > 0 ? uses : null, p_days: days > 0 ? days : null,
+        p_role_ids: roleIds, p_account_role: account,
       });
-      audit('invite_code', { uses: uses, days: days });
-      try { await navigator.clipboard.writeText(code); toast('Made ' + code + ' and copied it', 'success'); } catch (e) { toast('Made ' + code, 'success'); }
+      audit('invite_code', { uses: uses, days: days, roles: roleIds.length, account: account });
+      var link = inviteLink(code);
+      try { await navigator.clipboard.writeText(link); toast('Made ' + code + ' and copied its link', 'success'); } catch (e) { toast('Made ' + code + ': ' + link, 'success'); }
       return again();
+    }
+    if (act === 'invite-link') {
+      var url = inviteLink(value);
+      try { await navigator.clipboard.writeText(url); toast('Link copied', 'success'); } catch (e) { toast(url); }
+      return;
     }
     if (act === 'invite-copy') {
       try { await navigator.clipboard.writeText(value); toast('Copied', 'success'); } catch (e) { toast(value); }

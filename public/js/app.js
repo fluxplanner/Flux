@@ -12671,7 +12671,7 @@ function toggleAuthMode(){
     if(nameRow)nameRow.style.display='block';
     fluxSignupPolicy().then(mode=>{
       const row=document.getElementById('loginInviteRow');
-      if(row)row.style.display=mode==='invite'&&_authMode==='signup'?'':'none';
+      if(row)row.style.display=(mode==='invite'||fluxPendingInvite())&&_authMode==='signup'?'':'none';
     });
     _setLoginEmailBtnText(btn,'Create account');
     if(toggleText)toggleText.textContent='Already have an account?';
@@ -12680,6 +12680,8 @@ function toggleAuthMode(){
     if(sub)sub.textContent='Start syncing across devices';
   } else {
     if(nameRow)nameRow.style.display='none';
+    const inviteRow=document.getElementById('loginInviteRow');
+    if(inviteRow)inviteRow.style.display='none';
     _setLoginEmailBtnText(btn,'Sign in');
     if(toggleText)toggleText.textContent="Don't have an account?";
     if(toggleAction)toggleAction.textContent='Sign up';
@@ -12811,7 +12813,7 @@ function fluxAuthErrorText(e,mode,name){
   const m=String(e&&e.message||'').toLowerCase();
   /* What a sign-up refused by the owner's sign-up setting comes back as. */
   if(mode==='signup'&&m.includes('database error saving new user')){
-    if(_fluxSignupPolicy==='invite')return'That invite code did not work. Check it, or ask for a new one.';
+    if(_fluxSignupPolicy==='invite')return'That invite code did not work: it may be used up, turned off or out of date. Check it, or ask for a new one.';
     if(_fluxSignupPolicy==='closed')return'New accounts are not being made right now. Ask your teacher or school.';
   }
   if(m.includes('already registered')||m.includes('already been registered')){
@@ -12926,6 +12928,82 @@ async function fluxSignupPolicy(){
   }catch(_){return'open';}
   return _fluxSignupPolicy;
 }
+
+/* ── Invite links ──────────────────────────────────────────────────────
+   fluxplanner.app/?invite=CODE, made in Owner Controls › Sign-ups. The page
+   opens on "Create your account" with the code filled in and says what it
+   gives before the account is made (flux_invite_preview). The database gives
+   the perks the moment the account exists (flux_apply_invite_perks in
+   migration 20261215120000_invite_link_perks): roles such as Project Lumen,
+   and an account type such as teacher. The code is kept for this tab only,
+   so reloading or flipping to "Sign in" and back keeps it. */
+const FLUX_INVITE_KEY='flux_invite_link';
+const FLUX_INVITE_ACCOUNT={teacher:'a teacher account',counselor:'a counselor account',staff:'a staff account',admin:'a school admin account',parent:'a parent account'};
+function fluxPendingInvite(){
+  try{
+    const params=new URLSearchParams(location.search);
+    const raw=params.get('invite');
+    if(raw!=null){
+      const code=String(raw).trim().toUpperCase();
+      if(/^[A-Z0-9]{4,16}$/.test(code))sessionStorage.setItem(FLUX_INVITE_KEY,code);
+      params.delete('invite');
+      const q=params.toString();
+      history.replaceState(history.state,'',location.pathname+(q?'?'+q:'')+location.hash);
+    }
+    return sessionStorage.getItem(FLUX_INVITE_KEY)||'';
+  }catch(_){return'';}
+}
+function fluxForgetInvite(){try{sessionStorage.removeItem(FLUX_INVITE_KEY);}catch(_){}}
+/** Says under the code box what the code gives, or that it does not work. */
+async function fluxShowInvitePerks(code){
+  const el=document.getElementById('loginInvitePerks');
+  if(!el)return;
+  code=String(code||'').trim().toUpperCase();
+  if(!code){el.hidden=true;el.textContent='';return;}
+  let r=null;
+  try{const sb=getSB();const res=await sb.rpc('flux_invite_preview',{p_code:code});r=res&&res.data;}catch(_){r=null;}
+  if((document.getElementById('loginInvite')?.value||'').trim().toUpperCase()!==code)return; // typed on since
+  el.classList.remove('is-bad');
+  if(!r){el.hidden=true;return;}
+  if(!r.valid){
+    el.textContent='This invite code does not work: it may be used up, turned off or out of date.';
+    el.classList.add('is-bad');el.hidden=false;return;
+  }
+  const perks=[];
+  if(r.account_role&&FLUX_INVITE_ACCOUNT[r.account_role])perks.push(FLUX_INVITE_ACCOUNT[r.account_role]);
+  (r.roles||[]).forEach(x=>{if(x&&x.name)perks.push('the '+x.name+' role');});
+  el.textContent=perks.length?'✓ This invite gives you '+perks.join(', ').replace(/, ([^,]*)$/,' and $1')+'.':'✓ Invite code accepted.';
+  el.hidden=false;
+}
+/** Signed out: open the sign-up form with the code in it. Signed in: say the
+ *  link is for new accounts, once. */
+function fluxApplyInviteLink(fromApp){
+  const code=fluxPendingInvite();
+  if(!code)return;
+  const signedIn=typeof currentUser!=='undefined'&&currentUser&&currentUser.id;
+  if(fromApp&&!signedIn)return; // a guest view: keep the code for the sign-up form
+  if(signedIn){
+    fluxForgetInvite();
+    if(typeof showToast==='function')showToast('That invite link is for making a new account. You are already signed in, so nothing changed. Ask whoever sent it to add the role to this account.','info');
+    return;
+  }
+  if(_authMode!=='signup')toggleAuthMode();
+  const inp=document.getElementById('loginInvite');
+  const row=document.getElementById('loginInviteRow');
+  if(inp&&!inp.value)inp.value=code;
+  if(row)row.style.display='';
+  void fluxShowInvitePerks(inp?inp.value:code);
+}
+(function wireInviteBox(){
+  const go=()=>{
+    const inp=document.getElementById('loginInvite');
+    if(!inp||inp.dataset.fluxInvite)return;
+    inp.dataset.fluxInvite='1';
+    let t=0;
+    inp.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>fluxShowInvitePerks(inp.value),400);});
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go,{once:true});else go();
+})();
 
 /** True when the hidden bot-trap field has been filled: a form-filling script. */
 function fluxLoginTrapped(){
@@ -13052,6 +13130,7 @@ async function handleEmailAuth(){
         if(btn){_setLoginEmailBtnText(btn,'Create account');btn.disabled=false;}
         return;
       }
+      fluxForgetInvite();
       fluxShowPasswordKeepsafe(username);
       /* The recovery email. Sent after the account exists because the
          address is stored against the signed-in account; never allowed to
@@ -14369,6 +14448,7 @@ function showLoginScreen(){
   initFeaturePills();
   initLoginFeatureCards();
   initLoginScrollAnimations();
+  fluxApplyInviteLink();
   setTimeout(()=>{
     if(typeof initLoginAmbient==='function')initLoginAmbient();
     if(typeof initFluxAnimeLogin==='function')initFluxAnimeLogin();
@@ -14377,6 +14457,7 @@ function showLoginScreen(){
 }
 function showApp(){
   try{ensureDashboardDom();}catch(_){}
+  try{fluxApplyInviteLink(true);}catch(_){}
   const ls=document.getElementById('loginScreen');
   const app=document.getElementById('app');
   if(typeof stopLoginAmbient==='function')stopLoginAmbient();

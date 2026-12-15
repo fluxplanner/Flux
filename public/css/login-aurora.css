@@ -309,6 +309,10 @@
 #loginScreen .lx-field{display:block;margin-bottom:13px;
   font-size:.74rem;font-weight:700;letter-spacing:.02em;color:var(--lx-muted)}
 #loginScreen .lx-field .lx-opt{color:var(--lx-faint);font-weight:500}
+/* What an invite link gives, under the code: "Gives you: Project Lumen". */
+#loginScreen .lx-invite-perks{display:block;margin-top:7px;font-size:.82rem;font-weight:600;line-height:1.4;color:#7ee0b5}
+#loginScreen .lx-invite-perks.is-bad{color:#fca5a5}
+#loginScreen .lx-invite-perks[hidden]{display:none}
 #loginScreen .lx-field input{
   width:100%;margin-top:7px;padding:13px 14px;border-radius:12px;
   font-size:.95rem;color:#eef4ff;background:rgba(8,12,22,.7);
