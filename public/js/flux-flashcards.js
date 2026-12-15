@@ -215,8 +215,34 @@
     return (prefs().myName || '').trim();
   }
 
+  /** Call a Supabase RPC as the anon role (no sign-in needed). */
+  function sbRpc(fn, args) {
+    return fetch(SB_URL + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON },
+      body: JSON.stringify(args),
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Share server said ' + r.status);
+      return r.json();
+    });
+  }
+
+  /**
+   * A short code: "s" + a 12-char id of the deck stored on the server. Chat
+   * apps (Messages above all) refuse to send links tens of thousands of
+   * characters long, which is what carrying the deck in the URL made.
+   * Offline or server down: fall back to the deck-in-the-link code.
+   */
   function shareCode(deck) {
     var sharer = myName();
+    return sbRpc('flash_share_put', { p_payload: F.sharePayload(deck, sharer) })
+      .then(function (id) {
+        if (typeof id !== 'string' || !/^[0-9a-f]{12}$/.test(id)) throw new Error('Bad share id');
+        return 's' + id;
+      })
+      .catch(function () { return inlineShareCode(deck, sharer); });
+  }
+  function inlineShareCode(deck, sharer) {
     if (typeof CompressionStream === 'undefined') return Promise.resolve(F.encodeShare(deck, sharer));
     var json = new TextEncoder().encode(JSON.stringify(F.sharePayload(deck, sharer)));
     return streamBytes(json, new CompressionStream('deflate-raw'))
@@ -224,6 +250,12 @@
       .catch(function () { return F.encodeShare(deck, sharer); });
   }
   function readShareCode(code) {
+    if (code[0] === 's') {
+      return sbRpc('flash_share_get', { p_id: code.slice(1) }).then(function (p) {
+        if (!p) throw new Error('This shared deck was not found. Ask for a new link.');
+        return F.fromSharePayload(p);
+      });
+    }
     if (code[0] === 'z') {
       if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('This browser cannot open compressed links. Try Chrome, Edge or Safari 16.4+.'));
       return streamBytes(F.bytesFromB64url(code.slice(1)), new DecompressionStream('deflate-raw'))
