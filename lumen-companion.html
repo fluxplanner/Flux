@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<!--
+  GitHub Pages can't send headers, so the CSP rides in a meta tag. A meta CSP
+  ignores frame-ancestors; flux-frame-guard.js stays the clickjacking control.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; frame-src 'none'; form-action 'self'">
+<script src="public/js/flux-frame-guard.js?v=9afa87b3"></script>
+<!-- Part of Project Lumen: hidden with it (Owner Controls → Hide apps), and
+     shown to the same people (a role with app:lumen). -->
+<script src="public/js/flux-sb-config.js?v=0e98cf61"></script>
+<script src="public/js/flux-clean-url.js?v=3bad4bc6"></script>
+<script src="public/js/flux-app-visibility.js?v=f48aaddc" data-app="lumen"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lumen Companion</title>
+<meta name="description" content="Lumen Companion keeps track of medicines, appointments and the journey through cancer treatment. Everything stays on this device.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#08070a">
+<link rel="icon" type="image/svg+xml" href="public/partners/lumen/logo.svg">
+<!--
+  Lumen Companion: the app Project Lumen asked for ("an app for patients to
+  keep track of medications, appointments and their journey, like Synara").
+  One file, no build step, no account.
+
+  PRIVACY
+  Health records never leave the device. Everything is one JSON object in
+  localStorage under STORE_KEY; there is no sync. "Back up" downloads that
+  object as a file and "Restore" reads it back, which is how someone moves to
+  a new phone. flux-app-visibility.js lets a device that already holds
+  Companion records keep the app even while Lumen is hidden.
+
+  DATA (STORE_KEY, version 1)
+    meds       [{id, name, dose, times: ['08:00'], note}]
+    taken      {'YYYY-MM-DD': {'<medId>@<HH:MM>': <ms taken>}}
+    appts      [{id, title, date: 'YYYY-MM-DD', time: 'HH:MM', place, bring,
+                 questions: [{id, text, done}]}]
+    days       {'YYYY-MM-DD': {mood: 1-5, note}}
+    milestones [{id, date, title, note}]
+  Dates are local calendar days, never UTC, so a 9 pm dose stays on its day.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #08070a; --ink2: #121016; --ink3: #1c1920; --card: #1b1820;
+    --gold: #ffc93c; --flame: #ff7a1a;
+    --text: #f4efe6; --muted: #a49d92; --hair: rgba(255,255,255,.09);
+    --danger: #ff8a7a;
+    --display: 'Bricolage Grotesque', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --serif: 'Instrument Serif', Georgia, serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100dvh; background: radial-gradient(80% 50% at 50% 0%, rgba(255,140,20,.12), transparent 70%), var(--ink);
+    color: var(--text); font: 16px/1.45 var(--display);
+    padding: env(safe-area-inset-top) 0 calc(86px + env(safe-area-inset-bottom));
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  a { color: var(--gold); }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 18px; }
+
+  header.top { display: flex; align-items: center; gap: 10px; padding: 18px 0 6px; }
+  header.top img { width: 30px; height: 30px; }
+  header.top .name { font-weight: 800; letter-spacing: -.01em; }
+  header.top .back { margin-left: auto; color: var(--muted); font-size: .9rem; text-decoration: none; }
+
+  h1 { margin: 14px 0 2px; font-size: 2.1rem; letter-spacing: -.03em; line-height: 1.1; }
+  h1 em, h2 em { font: italic 400 1.05em var(--serif); color: var(--gold); }
+  h2 { margin: 26px 0 10px; font-size: 1.25rem; letter-spacing: -.02em; }
+  .sub { margin: 0 0 14px; color: var(--muted); }
+
+  .view { display: none; }
+  .view.on { display: block; }
+
+  .card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid rgba(255,255,255,.06); margin-bottom: 10px; }
+  .card .dot { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,201,60,.12); color: var(--gold); font-weight: 800; font-size: .85rem; }
+  .card .body { flex: 1; min-width: 0; }
+  .card b { display: block; overflow-wrap: anywhere; }
+  .card small { color: var(--muted); display: block; overflow-wrap: anywhere; }
+  .card.done b { text-decoration: line-through; opacity: .55; }
+  .tick {
+    flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #4a4452; background: transparent; cursor: pointer; display: grid; place-items: center;
+  }
+  .tick svg { width: 20px; height: 20px; opacity: 0; }
+  .card.done .tick { border-color: var(--gold); background: var(--gold); color: var(--ink); }
+  .card.done .tick svg { opacity: 1; }
+  .card .more { flex: none; min-width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--hair); background: transparent; cursor: pointer; color: var(--muted); padding: 0 12px; }
+
+  .ring { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; margin-bottom: 14px; background: linear-gradient(135deg, rgba(255,201,60,.16), rgba(255,122,26,.08)); }
+  .ring svg { width: 64px; height: 64px; transform: rotate(-90deg); flex: none; }
+  .ring circle { fill: none; stroke-width: 6; }
+  .ring b { font-size: 1.1rem; display: block; }
+  .ring small { color: var(--muted); }
+
+  .appt-next { padding: 16px; border-radius: 18px; background: var(--gold); color: var(--ink); margin-bottom: 10px; cursor: pointer; border: 0; width: 100%; text-align: left; display: block; }
+  .appt-next small { display: block; opacity: .75; }
+  .appt-next b { display: block; font-size: 1.1rem; }
+
+  .empty { padding: 22px; border-radius: 18px; border: 1.5px dashed var(--hair); color: var(--muted); text-align: center; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 0; cursor: pointer; font-weight: 800; background: var(--gold); color: var(--ink); text-decoration: none; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--hair); }
+  .btn.danger { background: transparent; color: var(--danger); border: 1px solid rgba(255,138,122,.4); }
+  .btn.wide { width: 100%; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 10px; }
+  .moods button { min-height: 58px; border-radius: 16px; border: 1px solid var(--hair); background: var(--card); cursor: pointer; font-size: 1.5rem; }
+  .moods button[aria-pressed="true"] { border-color: var(--gold); background: rgba(255,201,60,.14); box-shadow: 0 0 0 1px var(--gold) inset; }
+
+  .journey { position: relative; display: grid; gap: 14px; padding-left: 24px; margin-top: 6px; }
+  .journey::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(var(--gold), rgba(255,201,60,.1)); }
+  .journey .m { position: relative; }
+  .journey .m::before { content: ''; position: absolute; left: -22px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); border: 2px solid var(--gold); box-shadow: 0 0 10px rgba(255,201,60,.6); }
+  .journey .m:first-child::before { background: var(--gold); }
+  .journey .m b { display: block; overflow-wrap: anywhere; }
+  .journey .m small { color: var(--muted); }
+  .journey .m p { margin: 4px 0 0; color: #cfc8bc; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .journey .m button { margin-top: 4px; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 6px 0; font-size: .85rem; }
+
+  .note-list .card { align-items: flex-start; }
+  .note-list p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #cfc8bc; }
+
+  nav.tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, 1fr);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: rgba(8,7,10,.92); backdrop-filter: blur(14px); border-top: 1px solid var(--hair);
+  }
+  nav.tabs button { display: grid; justify-items: center; gap: 2px; min-height: 54px; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: .75rem; font-weight: 600; border-radius: 14px; }
+  nav.tabs button svg { width: 22px; height: 22px; }
+  nav.tabs button[aria-current="page"] { color: var(--gold); background: rgba(255,201,60,.08); }
+  @media (min-width: 640px) { nav.tabs { left: 50%; right: auto; width: 560px; transform: translateX(-50%); border-radius: 22px 22px 0 0; border: 1px solid var(--hair); border-bottom: 0; } }
+
+  dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); border: 1px solid var(--hair); border-radius: 24px; padding: 0; background: var(--ink2); color: var(--text); }
+  dialog::backdrop { background: rgba(0,0,0,.65); }
+  dialog form { padding: 22px; display: grid; gap: 14px; }
+  dialog h3 { margin: 0; font-size: 1.3rem; }
+  label { display: grid; gap: 6px; font-weight: 600; font-size: .92rem; }
+  label small { color: var(--muted); font-weight: 400; }
+  input, textarea, select { width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--hair); background: var(--ink3); }
+  textarea { min-height: 90px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .times { display: grid; gap: 8px; }
+  .times .t { display: flex; gap: 8px; }
+  .times .t button { flex: none; width: 46px; border-radius: 14px; border: 1px solid var(--hair); background: none; cursor: pointer; color: var(--muted); }
+  .qs { display: grid; gap: 8px; }
+  .qs .q { display: flex; gap: 10px; align-items: center; }
+  .qs .q input[type=checkbox] { width: 24px; min-height: 24px; height: 24px; flex: none; accent-color: var(--gold); }
+  .qs .q span { flex: 1; overflow-wrap: anywhere; }
+  .qs .q.done span { text-decoration: line-through; opacity: .55; }
+  .qs .q button { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--hair); background: none; cursor: pointer; color: var(--muted); }
+  .dlg-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .dlg-actions .del { margin-right: auto; }
+
+  .privacy { margin-top: 26px; padding: 16px; border-radius: 18px; background: var(--ink2); border: 1px solid var(--hair); color: var(--muted); font-size: .9rem; }
+  .privacy b { color: var(--text); }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; padding: 12px 18px; border-radius: 999px; background: var(--text); color: var(--ink); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .toast.show { opacity: 1; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="public/partners/lumen/logo.svg" alt="" width="30" height="30">
+    <span class="name">Lumen Companion</span>
+    <a class="back" href="lumen.html">Project Lumen ↗</a>
+  </header>
+
+  <!-- TODAY -->
+  <main>
+  <section class="view on" id="view-today" aria-labelledby="today-h">
+    <h1 id="today-h">Good <em id="greet">day</em></h1>
+    <p class="sub" id="todayDate"></p>
+    <div class="ring" id="ring" hidden>
+      <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="24" stroke="rgba(255,255,255,.1)"/><circle id="ringArc" cx="30" cy="30" r="24" stroke="#ffc93c" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg>
+      <div><b id="ringTitle"></b><small id="ringSub"></small></div>
+    </div>
+    <h2>Today’s doses</h2>
+    <div id="doseList"></div>
+    <h2>Coming up</h2>
+    <div id="nextAppt"></div>
+    <h2>How are you feeling?</h2>
+    <div class="moods" id="todayMoods" role="group" aria-label="How are you feeling today?"></div>
+  </section>
+
+  <!-- MEDICINES -->
+  <section class="view" id="view-meds" aria-labelledby="meds-h">
+    <h1 id="meds-h">Medicines</h1>
+    <p class="sub">Each one, its dose and when to take it. Today’s doses appear on Today.</p>
+    <div id="medList"></div>
+    <button class="btn wide" type="button" id="addMed">Add a medicine</button>
+  </section>
+
+  <!-- APPOINTMENTS -->
+  <section class="view" id="view-appts" aria-labelledby="appts-h">
+    <h1 id="appts-h">Appointments</h1>
+    <p class="sub">Scans, treatments and check-ups, with the questions you want to ask.</p>
+    <div id="apptList"></div>
+    <button class="btn wide" type="button" id="addAppt">Add an appointment</button>
+    <h2 id="pastH" hidden>Past</h2>
+    <div id="pastList"></div>
+  </section>
+
+  <!-- JOURNEY -->
+  <section class="view" id="view-journey" aria-labelledby="journey-h">
+    <h1 id="journey-h">My <em>journey</em></h1>
+    <p class="sub">Milestones, how you’ve felt, and notes to look back on.</p>
+    <div class="row"><button class="btn" type="button" id="addMilestone">Light a milestone</button><button class="btn ghost" type="button" id="addNote">Write today’s note</button></div>
+    <h2>Milestones</h2>
+    <div id="milestones"></div>
+    <h2>Your days</h2>
+    <div class="note-list" id="dayList"></div>
+
+    <div class="privacy">
+      <b>Everything stays on this device.</b> Nothing is sent to Flux or anyone else, so nobody can see it but you. That also means clearing this browser’s data, or losing the phone, loses it: back it up now and then.
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" type="button" id="backup">Back up</button>
+        <label class="btn ghost" style="display:inline-flex">Restore<input type="file" id="restore" accept="application/json,.json" class="sr"></label>
+        <button class="btn danger" type="button" id="wipe">Erase everything</button>
+      </div>
+      <p style="margin:12px 0 0">Lumen Companion is a notebook, not medical advice. Always follow your care team’s instructions.</p>
+    </div>
+  </section>
+  </main>
+</div>
+
+<nav class="tabs" aria-label="Lumen Companion">
+  <button type="button" data-view="today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button>
+  <button type="button" data-view="meds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>Medicines</button>
+  <button type="button" data-view="appts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Appointments</button>
+  <button type="button" data-view="journey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg>Journey</button>
+</nav>
+
+<!-- Medicine editor -->
+<dialog id="medDlg" aria-labelledby="medDlgH">
+  <form method="dialog" id="medForm">
+    <h3 id="medDlgH">Medicine</h3>
+    <label>Name<input name="name" required maxlength="80" autocomplete="off"></label>
+    <label>Dose <small>e.g. 1 tablet, 5 ml</small><input name="dose" maxlength="60" autocomplete="off"></label>
+    <div class="times" id="medTimes" role="group" aria-label="Times to take it"></div>
+    <button class="btn ghost" type="button" id="addTime">Add another time</button>
+    <label>Notes <small>e.g. with food</small><input name="note" maxlength="120" autocomplete="off"></label>
+    <div class="dlg-actions">
+      <button class="btn danger del" type="button" id="medDel">Delete</button>
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Appointment editor -->
+<dialog id="apptDlg" aria-labelledby="apptDlgH">
+  <form method="dialog" id="apptForm">
+    <h3 id="apptDlgH">Appointment</h3>
+    <label>What is it?<input name="title" required maxlength="80" placeholder="Treatment session" autocomplete="off"></label>
+    <div class="row">
+      <label style="flex:1 1 160px">Date<input name="date" type="date" required></label>
+      <label style="flex:1 1 120px">Time<input name="time" type="time"></label>
+    </div>
+    <label>Where<input name="place" maxlength="100" autocomplete="off"></label>
+    <label>Bring<input name="bring" maxlength="140" placeholder="Water, a book, a warm layer" autocomplete="off"></label>
+    <div>
+      <label for="qInput">Questions to ask</label>
+      <div class="qs" id="qList" style="margin:8px 0"></div>
+      <div class="row"><input id="qInput" maxlength="200" placeholder="Type a question" style="flex:1" autocomplete="off"><button class="btn ghost" type="button" id="qAdd">Add</button></div>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn danger del" type="button" id="apptDel">Delete</button>
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Milestone editor -->
+<dialog id="msDlg" aria-labelledby="msDlgH">
+  <form method="dialog" id="msForm">
+    <h3 id="msDlgH">Light a milestone</h3>
+    <label>What happened?<input name="title" required maxlength="100" placeholder="Halfway through treatment" autocomplete="off"></label>
+    <label>When<input name="date" type="date" required></label>
+    <label>A few words <small>optional</small><textarea name="note" maxlength="1000"></textarea></label>
+    <div class="dlg-actions">
+      <button class="btn danger del" type="button" id="msDel">Delete</button>
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Day note editor -->
+<dialog id="noteDlg" aria-labelledby="noteDlgH">
+  <form method="dialog" id="noteForm">
+    <h3 id="noteDlgH">Today’s note</h3>
+    <div class="moods" id="noteMoods" role="group" aria-label="How are you feeling?"></div>
+    <label>Anything to remember?<textarea name="note" maxlength="2000" placeholder="How you slept, side effects, a good moment…"></textarea></label>
+    <div class="dlg-actions">
+      <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var STORE_KEY = 'lumen.companion.v1';
+  var MOODS = ['😔', '😐', '🙂', '😊', '🌟'];
+  var MOOD_WORDS = ['Low', 'Okay', 'Alright', 'Good', 'Great'];
+  var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  /* ---------- store ---------- */
+  function blank() { return { v: 1, meds: [], taken: {}, appts: [], days: {}, milestones: [] }; }
+  function clean(d) {
+    var b = blank();
+    if (!d || typeof d !== 'object') return b;
+    b.meds = Array.isArray(d.meds) ? d.meds.filter(function (m) { return m && m.id && m.name; }) : [];
+    b.meds.forEach(function (m) { if (!Array.isArray(m.times)) m.times = []; });
+    b.taken = d.taken && typeof d.taken === 'object' ? d.taken : {};
+    b.appts = Array.isArray(d.appts) ? d.appts.filter(function (a) { return a && a.id && a.title && a.date; }) : [];
+    b.appts.forEach(function (a) { if (!Array.isArray(a.questions)) a.questions = []; });
+    b.days = d.days && typeof d.days === 'object' ? d.days : {};
+    b.milestones = Array.isArray(d.milestones) ? d.milestones.filter(function (m) { return m && m.id && m.title; }) : [];
+    return b;
+  }
+  function load() {
+    try { return clean(JSON.parse(localStorage.getItem(STORE_KEY) || 'null')); } catch (e) { return blank(); }
+  }
+  var data = load();
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+    catch (e) { toast('Could not save: this browser’s storage is full or blocked.'); }
+  }
+  // Another tab changed it: take theirs.
+  window.addEventListener('storage', function (e) { if (e.key === STORE_KEY) { data = load(); render(); } });
+
+  /* ---------- helpers ---------- */
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function today() { return dayKey(new Date()); }
+  function parseDay(k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function niceDay(k) {
+    var d = parseDay(k), t = parseDay(today()), diff = Math.round((d - t) / 864e5);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Tomorrow';
+    if (diff === -1) return 'Yesterday';
+    var s = DAY_NAMES[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3);
+    return d.getFullYear() === t.getFullYear() ? s : s + ' ' + d.getFullYear();
+  }
+  function niceTime(hm) {
+    if (!hm) return '';
+    var p = hm.split(':'), h = +p[0], m = p[1];
+    return (h % 12 || 12) + ':' + m + (h < 12 ? ' am' : ' pm');
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12l4 4 8-8"/></svg>';
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+  function apptWhen(a) { return a.date + ' ' + (a.time || '23:59'); }
+  function nowStamp() { var d = new Date(); return dayKey(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+  /* ---------- tabs ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('nav.tabs button'));
+  function go(view) {
+    tabs.forEach(function (b) { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'view-' + view); });
+    if (location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+    window.scrollTo(0, 0);
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.view); }); });
+
+  /* ---------- today ---------- */
+  function doses() {
+    var list = [];
+    data.meds.forEach(function (m) {
+      (m.times.length ? m.times : ['']).forEach(function (t) { list.push({ med: m, time: t, key: m.id + '@' + t }); });
+    });
+    list.sort(function (a, b) { return (a.time || '99').localeCompare(b.time || '99') || a.med.name.localeCompare(b.med.name); });
+    return list;
+  }
+  function renderToday() {
+    var h = new Date().getHours();
+    document.getElementById('greet').textContent = h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening';
+    var d = new Date();
+    document.getElementById('todayDate').textContent = DAY_NAMES[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+
+    var list = doses(), tk = data.taken[today()] || {}, done = 0;
+    var box = document.getElementById('doseList'); box.textContent = '';
+    if (!list.length) {
+      var e = el('div', 'empty', 'No medicines yet. ');
+      var a = el('a', null, 'Add your first one'); a.href = '#meds';
+      a.addEventListener('click', function (ev) { ev.preventDefault(); go('meds'); openMed(null); });
+      e.appendChild(a); box.appendChild(e);
+    }
+    list.forEach(function (x) {
+      var isDone = !!tk[x.key]; if (isDone) done++;
+      var c = el('div', 'card' + (isDone ? ' done' : ''));
+      c.appendChild(el('span', 'dot', x.time ? niceTime(x.time).replace(/:00/, '').replace(' ', '') : '•'));
+      var body = el('div', 'body');
+      body.appendChild(el('b', null, x.med.name));
+      var bits = [x.time ? niceTime(x.time) : 'Any time', x.med.dose, x.med.note].filter(Boolean);
+      if (isDone) bits.push('taken ' + niceTime(pad(new Date(tk[x.key]).getHours()) + ':' + pad(new Date(tk[x.key]).getMinutes())));
+      body.appendChild(el('small', null, bits.join(' · ')));
+      c.appendChild(body);
+      var t = el('button', 'tick'); t.type = 'button'; t.innerHTML = CHECK;
+      t.setAttribute('aria-pressed', String(isDone));
+      t.setAttribute('aria-label', (isDone ? 'Taken: ' : 'Mark as taken: ') + x.med.name + (x.time ? ' at ' + niceTime(x.time) : ''));
+      t.addEventListener('click', function () {
+        var k = today(); data.taken[k] = data.taken[k] || {};
+        if (data.taken[k][x.key]) delete data.taken[k][x.key]; else data.taken[k][x.key] = Date.now();
+        save(); renderToday();
+      });
+      c.appendChild(t);
+      box.appendChild(c);
+    });
+
+    var ring = document.getElementById('ring');
+    ring.hidden = !list.length;
+    if (list.length) {
+      document.getElementById('ringArc').setAttribute('stroke-dashoffset', String(150.8 * (1 - done / list.length)));
+      var left = list.length - done;
+      document.getElementById('ringTitle').textContent = left === 0 ? 'All done for today' : done === 0 ? 'A fresh start' : 'Nearly there';
+      document.getElementById('ringSub').textContent = done + ' of ' + list.length + ' taken' + (left ? ' · ' + left + ' to go' : '');
+    }
+
+    var up = data.appts.filter(function (a) { return apptWhen(a) >= nowStamp(); }).sort(function (a, b) { return apptWhen(a).localeCompare(apptWhen(b)); })[0];
+    var na = document.getElementById('nextAppt'); na.textContent = '';
+    if (up) {
+      var btn = el('button', 'appt-next'); btn.type = 'button';
+      btn.appendChild(el('small', null, niceDay(up.date) + (up.time ? ' · ' + niceTime(up.time) : '') + (up.place ? ' · ' + up.place : '')));
+      btn.appendChild(el('b', null, up.title));
+      var open = up.questions.filter(function (q) { return !q.done; }).length;
+      var extra = [up.bring ? 'Bring: ' + up.bring : '', open ? open + ' question' + (open > 1 ? 's' : '') + ' to ask' : ''].filter(Boolean).join(' · ');
+      if (extra) btn.appendChild(el('small', null, extra));
+      btn.addEventListener('click', function () { openAppt(up); });
+      na.appendChild(btn);
+    } else {
+      na.appendChild(el('div', 'empty', 'No appointments coming up.'));
+    }
+    renderMoods(document.getElementById('todayMoods'), (data.days[today()] || {}).mood, function (v) {
+      var k = today(); data.days[k] = data.days[k] || {};
+      data.days[k].mood = data.days[k].mood === v ? 0 : v;
+      save(); render(); toast(data.days[k].mood ? 'Saved: ' + MOOD_WORDS[v - 1].toLowerCase() + ' today' : 'Cleared');
+    });
+  }
+  function renderMoods(box, current, onPick) {
+    box.textContent = '';
+    MOODS.forEach(function (m, i) {
+      var b = el('button', null, m); b.type = 'button';
+      b.setAttribute('aria-label', MOOD_WORDS[i]);
+      b.setAttribute('aria-pressed', String(current === i + 1));
+      b.addEventListener('click', function () { onPick(i + 1); });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- medicines ---------- */
+  function renderMeds() {
+    var box = document.getElementById('medList'); box.textContent = '';
+    if (!data.meds.length) box.appendChild(el('div', 'empty', 'Nothing here yet.'));
+    data.meds.slice().sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (m) {
+      var c = el('div', 'card');
+      c.appendChild(el('span', 'dot', m.name.charAt(0).toUpperCase()));
+      var body = el('div', 'body');
+      body.appendChild(el('b', null, m.name + (m.dose ? ' · ' + m.dose : '')));
+      body.appendChild(el('small', null, [m.times.length ? m.times.map(niceTime).join(', ') : 'Any time', m.note].filter(Boolean).join(' · ')));
+      c.appendChild(body);
+      var e = el('button', 'more', 'Edit'); e.type = 'button'; e.setAttribute('aria-label', 'Edit ' + m.name);
+      e.addEventListener('click', function () { openMed(m); });
+      c.appendChild(e);
+      box.appendChild(c);
+    });
+  }
+  var medDlg = document.getElementById('medDlg'), medForm = document.getElementById('medForm'), editingMed = null;
+  function timeRow(v) {
+    var r = el('div', 't');
+    var i = el('input'); i.type = 'time'; i.value = v || ''; i.setAttribute('aria-label', 'Time');
+    var x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove this time');
+    x.addEventListener('click', function () { r.remove(); });
+    r.appendChild(i); r.appendChild(x);
+    return r;
+  }
+  function openMed(m) {
+    editingMed = m;
+    medForm.reset();
+    document.getElementById('medDlgH').textContent = m ? 'Edit medicine' : 'Add a medicine';
+    medForm.name.value = m ? m.name : ''; medForm.dose.value = m ? m.dose || '' : ''; medForm.note.value = m ? m.note || '' : '';
+    var t = document.getElementById('medTimes'); t.textContent = '';
+    var lbl = el('span', null, 'When to take it'); lbl.style.fontWeight = '600'; lbl.style.fontSize = '.92rem';
+    t.appendChild(lbl);
+    ((m && m.times.length) ? m.times : ['08:00']).forEach(function (v) { t.appendChild(timeRow(v)); });
+    document.getElementById('medDel').hidden = !m;
+    medDlg.showModal();
+  }
+  document.getElementById('addMed').addEventListener('click', function () { openMed(null); });
+  document.getElementById('addTime').addEventListener('click', function () { document.getElementById('medTimes').appendChild(timeRow('')); });
+  medDlg.addEventListener('close', function () {
+    if (medDlg.returnValue !== 'save') return;
+    var times = Array.prototype.map.call(document.querySelectorAll('#medTimes input'), function (i) { return i.value; })
+      .filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+    var rec = { id: editingMed ? editingMed.id : uid(), name: medForm.name.value.trim(), dose: medForm.dose.value.trim(), times: times, note: medForm.note.value.trim() };
+    if (!rec.name) return;
+    if (editingMed) data.meds[data.meds.indexOf(editingMed)] = rec; else data.meds.push(rec);
+    save(); render(); toast('Saved');
+  });
+  document.getElementById('medDel').addEventListener('click', function () {
+    if (!editingMed || !confirm('Delete ' + editingMed.name + '? Its ticks stay in your history.')) return;
+    data.meds.splice(data.meds.indexOf(editingMed), 1);
+    medDlg.close('cancel'); save(); render(); toast('Deleted');
+  });
+
+  /* ---------- appointments ---------- */
+  function apptCard(a) {
+    var c = el('div', 'card');
+    var d = parseDay(a.date);
+    c.appendChild(el('span', 'dot', String(d.getDate())));
+    var body = el('div', 'body');
+    body.appendChild(el('b', null, a.title));
+    var open = a.questions.filter(function (q) { return !q.done; }).length;
+    body.appendChild(el('small', null, [niceDay(a.date) + (a.time ? ' · ' + niceTime(a.time) : ''), a.place, open ? open + ' question' + (open > 1 ? 's' : '') : ''].filter(Boolean).join(' · ')));
+    c.appendChild(body);
+    var e = el('button', 'more', 'Open'); e.type = 'button'; e.setAttribute('aria-label', 'Open ' + a.title);
+    e.addEventListener('click', function () { openAppt(a); });
+    c.appendChild(e);
+    return c;
+  }
+  function renderAppts() {
+    var now = nowStamp();
+    var sorted = data.appts.slice().sort(function (a, b) { return apptWhen(a).localeCompare(apptWhen(b)); });
+    var up = sorted.filter(function (a) { return apptWhen(a) >= now; });
+    var past = sorted.filter(function (a) { return apptWhen(a) < now; }).reverse();
+    var box = document.getElementById('apptList'); box.textContent = '';
+    if (!up.length) box.appendChild(el('div', 'empty', 'No appointments coming up.'));
+    up.forEach(function (a) { box.appendChild(apptCard(a)); });
+    document.getElementById('pastH').hidden = !past.length;
+    var pb = document.getElementById('pastList'); pb.textContent = '';
+    past.forEach(function (a) { pb.appendChild(apptCard(a)); });
+  }
+  var apptDlg = document.getElementById('apptDlg'), apptForm = document.getElementById('apptForm'), editingAppt = null, draftQs = [];
+  function renderQs() {
+    var box = document.getElementById('qList'); box.textContent = '';
+    draftQs.forEach(function (q, i) {
+      var r = el('div', 'q' + (q.done ? ' done' : ''));
+      var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!q.done; cb.setAttribute('aria-label', 'Asked: ' + q.text);
+      cb.addEventListener('change', function () { q.done = cb.checked; renderQs(); });
+      var x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove question');
+      x.addEventListener('click', function () { draftQs.splice(i, 1); renderQs(); });
+      r.appendChild(cb); r.appendChild(el('span', null, q.text)); r.appendChild(x);
+      box.appendChild(r);
+    });
+  }
+  function addQ() {
+    var i = document.getElementById('qInput'), v = i.value.trim();
+    if (!v) return;
+    draftQs.push({ id: uid(), text: v, done: false }); i.value = ''; renderQs(); i.focus();
+  }
+  document.getElementById('qAdd').addEventListener('click', addQ);
+  document.getElementById('qInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addQ(); } });
+  function openAppt(a) {
+    editingAppt = a;
+    apptForm.reset();
+    document.getElementById('apptDlgH').textContent = a ? 'Appointment' : 'Add an appointment';
+    apptForm.title.value = a ? a.title : ''; apptForm.date.value = a ? a.date : today(); apptForm.time.value = a ? a.time || '' : '';
+    apptForm.place.value = a ? a.place || '' : ''; apptForm.bring.value = a ? a.bring || '' : '';
+    draftQs = a ? a.questions.map(function (q) { return { id: q.id, text: q.text, done: !!q.done }; }) : [];
+    renderQs();
+    document.getElementById('apptDel').hidden = !a;
+    apptDlg.showModal();
+  }
+  document.getElementById('addAppt').addEventListener('click', function () { openAppt(null); });
+  apptDlg.addEventListener('close', function () {
+    if (apptDlg.returnValue !== 'save') return;
+    var pending = document.getElementById('qInput').value.trim();
+    if (pending) draftQs.push({ id: uid(), text: pending, done: false });
+    var rec = { id: editingAppt ? editingAppt.id : uid(), title: apptForm.title.value.trim(), date: apptForm.date.value, time: apptForm.time.value,
+      place: apptForm.place.value.trim(), bring: apptForm.bring.value.trim(), questions: draftQs };
+    if (!rec.title || !rec.date) return;
+    if (editingAppt) data.appts[data.appts.indexOf(editingAppt)] = rec; else data.appts.push(rec);
+    save(); render(); toast('Saved');
+  });
+  document.getElementById('apptDel').addEventListener('click', function () {
+    if (!editingAppt || !confirm('Delete ' + editingAppt.title + '?')) return;
+    data.appts.splice(data.appts.indexOf(editingAppt), 1);
+    apptDlg.close('cancel'); save(); render(); toast('Deleted');
+  });
+
+  /* ---------- journey ---------- */
+  function renderJourney() {
+    var ms = document.getElementById('milestones'); ms.textContent = '';
+    var list = data.milestones.slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+    if (!list.length) ms.appendChild(el('div', 'empty', 'Diagnosis day, first treatment, halfway, the last one: light each milestone as you pass it.'));
+    else {
+      var j = el('div', 'journey');
+      list.forEach(function (m) {
+        var n = el('div', 'm');
+        n.appendChild(el('b', null, m.title));
+        n.appendChild(el('small', null, niceDay(m.date)));
+        if (m.note) n.appendChild(el('p', null, m.note));
+        var e = el('button', null, 'Edit'); e.type = 'button'; e.setAttribute('aria-label', 'Edit milestone: ' + m.title);
+        e.addEventListener('click', function () { openMs(m); });
+        n.appendChild(e);
+        j.appendChild(n);
+      });
+      ms.appendChild(j);
+    }
+    var dl = document.getElementById('dayList'); dl.textContent = '';
+    var keys = Object.keys(data.days).filter(function (k) { var d = data.days[k]; return d && (d.mood || d.note); }).sort().reverse();
+    if (!keys.length) dl.appendChild(el('div', 'empty', 'Pick a face on Today, or write a note, and your days collect here.'));
+    keys.slice(0, 60).forEach(function (k) {
+      var d = data.days[k], c = el('div', 'card');
+      c.appendChild(el('span', 'dot', d.mood ? MOODS[d.mood - 1] : '✎'));
+      var body = el('div', 'body');
+      body.appendChild(el('b', null, niceDay(k) + (d.mood ? ' · ' + MOOD_WORDS[d.mood - 1] : '')));
+      if (d.note) body.appendChild(el('p', null, d.note));
+      c.appendChild(body);
+      dl.appendChild(c);
+    });
+  }
+  var msDlg = document.getElementById('msDlg'), msForm = document.getElementById('msForm'), editingMs = null;
+  function openMs(m) {
+    editingMs = m; msForm.reset();
+    msForm.title.value = m ? m.title : ''; msForm.date.value = m ? m.date : today(); msForm.note.value = m ? m.note || '' : '';
+    document.getElementById('msDel').hidden = !m;
+    msDlg.showModal();
+  }
+  document.getElementById('addMilestone').addEventListener('click', function () { openMs(null); });
+  msDlg.addEventListener('close', function () {
+    if (msDlg.returnValue !== 'save') return;
+    var rec = { id: editingMs ? editingMs.id : uid(), title: msForm.title.value.trim(), date: msForm.date.value, note: msForm.note.value.trim() };
+    if (!rec.title || !rec.date) return;
+    if (editingMs) data.milestones[data.milestones.indexOf(editingMs)] = rec; else data.milestones.push(rec);
+    save(); render(); toast('Milestone lit');
+  });
+  document.getElementById('msDel').addEventListener('click', function () {
+    if (!editingMs || !confirm('Delete this milestone?')) return;
+    data.milestones.splice(data.milestones.indexOf(editingMs), 1);
+    msDlg.close('cancel'); save(); render(); toast('Deleted');
+  });
+
+  var noteDlg = document.getElementById('noteDlg'), noteForm = document.getElementById('noteForm'), noteMood = 0;
+  function paintNoteMoods() { renderMoods(document.getElementById('noteMoods'), noteMood, function (v) { noteMood = noteMood === v ? 0 : v; paintNoteMoods(); }); }
+  document.getElementById('addNote').addEventListener('click', function () {
+    var d = data.days[today()] || {};
+    noteMood = d.mood || 0; noteForm.note.value = d.note || '';
+    paintNoteMoods(); noteDlg.showModal();
+  });
+  noteDlg.addEventListener('close', function () {
+    if (noteDlg.returnValue !== 'save') return;
+    var k = today();
+    data.days[k] = { mood: noteMood, note: noteForm.note.value.trim() };
+    save(); render(); toast('Saved');
+  });
+
+  /* ---------- backup ---------- */
+  document.getElementById('backup').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var a = el('a'); a.href = URL.createObjectURL(blob); a.download = 'lumen-companion-' + today() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  document.getElementById('restore').addEventListener('change', function () {
+    var f = this.files && this.files[0]; this.value = '';
+    if (!f) return;
+    f.text().then(function (txt) {
+      var d = JSON.parse(txt);
+      if (!d || d.v !== 1) throw new Error('not a backup');
+      if (!confirm('Replace everything here with this backup?')) return;
+      data = clean(d); save(); render(); toast('Restored');
+    }).catch(function () { toast('That file isn’t a Lumen Companion backup.'); });
+  });
+  document.getElementById('wipe').addEventListener('click', function () {
+    if (!confirm('Erase every medicine, appointment, note and milestone on this device? This cannot be undone unless you have a backup.')) return;
+    data = blank(); save(); render(); toast('Erased');
+  });
+
+  /* ---------- go ---------- */
+  function render() { renderToday(); renderMeds(); renderAppts(); renderJourney(); }
+  render();
+  var start = (location.hash || '').slice(1);
+  go(['today', 'meds', 'appts', 'journey'].indexOf(start) >= 0 ? start : 'today');
+  // Roll over at midnight and keep "coming up" honest without a reload.
+  var lastDay = today();
+  setInterval(function () { if (today() !== lastDay) { lastDay = today(); render(); } else renderToday(); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) render(); });
+})();
+</script>
+</body>
+</html>

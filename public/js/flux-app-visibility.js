@@ -37,7 +37,8 @@
 
    ONE DELIBERATE EXCEPTION
    A device with Synara medicines or seizures saved on it keeps Synara, and one
-   with Aorta readings or medicines keeps Aorta. That
+   with Aorta readings or medicines keeps Aorta, and one with Lumen Companion
+   medicines or appointments keeps Lumen. That
    person already uses it, so there is no secret to keep from them, and locking
    them out of their emergency card could hurt someone.
    ========================================================================== */
@@ -58,6 +59,7 @@
     grapher: { pages: ['graph/'], hashes: ['#grapher'] },
     synara: { pages: ['synara-welcome.html', 'partners.html'], hashes: [] },
     aorta: { pages: ['aorta-project.html', 'aorta-tracker.html'], hashes: [] },
+    lumen: { pages: ['lumen-companion.html'], hashes: [] },
   };
 
   var root = document.documentElement;
@@ -132,6 +134,10 @@
     if (id === 'synara') {
       var d = readJSON('synara.v2');
       return !!(d && ((d.meds && d.meds.length) || (d.seizures && d.seizures.length)));
+    }
+    if (id === 'lumen') {
+      var l = readJSON('lumen.companion.v1');
+      return !!(l && ((l.meds && l.meds.length) || (l.appts && l.appts.length)));
     }
     if (id === 'aorta') {
       var a = readJSON('aorta_bp_v1');
