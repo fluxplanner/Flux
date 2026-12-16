@@ -752,7 +752,8 @@
     const c = this.c, st = c.st, w = st.win, fns = this.fns();
     const dx = (w.Xmax - w.Xmin) / graphPixelsX(st), dy = (w.Ymax - w.Ymin) / graphPixelsY(st);
     // Typing a number moves the trace cursor to that X (and answers X= in CALC value).
-    const canType = this.mode === 'trace' || (this.mode === 'calc' && this.calc && this.calc.which !== 'isect');
+    // Intersect takes a typed X only at its Guess? prompt, after both curves are picked.
+    const canType = this.mode === 'trace' || (this.mode === 'calc' && this.calc && (this.calc.which !== 'isect' || this.calc.step >= 2));
     if (canType && (/^[0-9]$/.test(k) || k === 'dot' || k === 'neg' || this.typed != null)) {
       if (this.typed == null) this.typed = '';
       if (/^[0-9]$/.test(k)) { this.typed += k; return true; }
@@ -834,7 +835,10 @@
           const step = fn.par ? w.Tstep : w['θstep'];
           this.ct = (this.ct == null ? (fn.par ? w.Tmin : w['θmin']) : this.ct) + d * step;
         } else {
-          this.cx = this.snapX(this.cx + d * dx);
+          // Step a whole TraceStep. Adding one pixel and re-snapping to the
+          // two-pixel grid rounded straight back, so the cursor froze.
+          const step = w.TraceStep || 2 * dx;
+          this.cx = this.snapX(this.snapX(this.cx) + d * step);
           // Tracing off the edge moves the window with it, as on the calculator.
           if (this.cx > w.Xmax || this.cx < w.Xmin) { const half = (w.Xmax - w.Xmin) / 2; w.Xmin = this.cx - half; w.Xmax = this.cx + half; }
         }
@@ -945,7 +949,7 @@
         const steps = CALC_STEPS[this.calc.which];
         p = (st.mode.graph === 'seq' && this.calc.which === 'value' ? 'n=' : steps[this.calc.step]) + (this.typed != null ? ' ' + this.typed : '');
         this.calc.marks.forEach((m, i) => {
-          if (this.calc.which === 'isect') return;
+          if (this.calc.which === 'isect' || i > 1) return;   // only the two bounds get ▶ ◀ markers
           const X = F.sx(m);
           g.fillStyle = '#111317';
           g.beginPath();
