@@ -139,6 +139,21 @@ test.describe('Flux Flashcards', () => {
   });
 
   test('a share link names its creator, and a friend\'s edits merge back', async ({ page, browser }) => {
+    // Short links store the deck on the share server. Stand in for it, so the
+    // test neither writes to the live database nor depends on it.
+    const shared = new Map<string, unknown>();
+    const fakeShareServer = async (ctx: import('@playwright/test').BrowserContext) => {
+      await ctx.route('**/rest/v1/rpc/flash_share_put', async (route) => {
+        const id = (shared.size + 1).toString(16).padStart(12, '0');
+        shared.set(id, route.request().postDataJSON().p_payload);
+        await route.fulfill({ json: id });
+      });
+      await ctx.route('**/rest/v1/rpc/flash_share_get', async (route) => {
+        await route.fulfill({ json: shared.get(route.request().postDataJSON().p_id) ?? null });
+      });
+    };
+    await fakeShareServer(page.context());
+
     // The teacher makes a deck and shares it.
     await page.goto('/flashcards.html#/new');
     await page.locator('[name="title"]').fill('Verbs');
@@ -149,12 +164,13 @@ test.describe('Flux Flashcards', () => {
     await page.locator('[data-done]').click();
     await page.locator('[data-act="share"]').click();
     await page.locator('[data-name]').fill('Ms Rivera');
-    await expect(page.locator('[data-url]')).toHaveValue(/#share=[zj][A-Za-z0-9_-]+$/);
+    await expect(page.locator('[data-url]')).toHaveValue(/#share=s[0-9a-f]{12}$/);
     await page.waitForTimeout(400);
     const url = await page.locator('[data-url]').inputValue();
 
     // A student opens it on their own device, sees who made it, and saves it.
     const other = await browser.newContext();
+    await fakeShareServer(other);
     const p2 = await other.newPage();
     await p2.goto(url);
     await expect(p2.locator('.ff-deck-head h1')).toHaveText('Verbs');
