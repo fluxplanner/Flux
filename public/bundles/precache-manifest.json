@@ -1,8 +1,8 @@
 {
-  "build": "9d2c080b",
+  "build": "886b47c8",
   "assets": [
     "public/bundles/flux-vendor.c9e011ba.js",
-    "public/bundles/flux-core.78ffb255.js",
+    "public/bundles/flux-core.6d6e89a8.js",
     "public/bundles/flux-features.adff1f84.js",
     "public/bundles/flux.312eeed7.css"
   ]

@@ -163,9 +163,9 @@ async function buildSynara() {
 
 /* The Aorta tracker (aorta.html) saves to a Flux account through
  * public/js/flux-aorta-vault.mjs, built the same way as Synara's vault. */
-async function buildAortaVault() {
+async function buildAortaVault(src = 'flux-aorta-vault.mjs', name = 'flux-aorta_vault.js') {
   const res = await esbuild.build({
-    entryPoints: [path.join(ROOT, 'public', 'js', 'flux-aorta-vault.mjs')],
+    entryPoints: [path.join(ROOT, 'public', 'js', src)],
     bundle: true,
     format: 'iife',
     minify: true,
@@ -175,9 +175,9 @@ async function buildAortaVault() {
     write: false,
   });
   const code = res.outputFiles[0].text;
-  const out = hashedName('flux-aorta_vault.js', code);
+  const out = hashedName(name, code);
   fs.writeFileSync(path.join(OUT, out), code);
-  return [{ name: 'flux-aorta_vault.js', out, files: Object.keys(res.metafile.inputs).length, bytes: code.length }];
+  return [{ name, out, files: Object.keys(res.metafile.inputs).length, bytes: code.length }];
 }
 
 const results = [];
@@ -187,6 +187,8 @@ results.push(await buildClassic('flux-features.js', manifest.features));
 results.push(await buildCss('flux.css', manifest.css));
 const synara = fs.existsSync(path.join(SYNARA, 'js', 'main.js')) ? await buildSynara() : [];
 const aorta = await buildAortaVault();
+// Lumen Companion (lumen-companion.html) is built the same way.
+const lumen = await buildAortaVault('flux-lumen-vault.mjs', 'flux-lumen_vault.js');
 // Owner Controls (owner.html) is its own app. Not precached: nobody else loads it.
 const owner = [
   await buildVendor('flux-owner_vendor.js', manifest.ownerVendor),
@@ -197,7 +199,7 @@ const owner = [
 /* ── Post-build wiring (B5.4) ── */
 
 // 1. Prune stale bundle outputs (older hashes) so git status stays exact.
-const keep = new Set([...results.map((r) => r.out), ...synara.map((r) => r.out), ...owner.map((r) => r.out), ...aorta.map((r) => r.out), 'precache-manifest.json']);
+const keep = new Set([...results.map((r) => r.out), ...synara.map((r) => r.out), ...owner.map((r) => r.out), ...aorta.map((r) => r.out), ...lumen.map((r) => r.out), 'precache-manifest.json']);
 for (const f of fs.readdirSync(OUT)) {
   if (!keep.has(f) && /^flux(-\w+)?\.[0-9a-f]{8}\.(js|css)$/.test(f)) fs.unlinkSync(path.join(OUT, f));
   if (!keep.has(f) && /^flux(-\w+)?\.(js|css)$/.test(f)) fs.unlinkSync(path.join(OUT, f)); // pre-hash era outputs
@@ -236,6 +238,19 @@ for (const AORTA_PAGE of ['aorta.html', 'aorta-project.html']) {
       page = page.replace(new RegExp(`public/bundles/${base}(\\.[0-9a-f]{8})?\\.${ext}`, 'g'), `public/bundles/${r.out}`);
     }
     fs.writeFileSync(AORTA_HTML, page);
+  }
+}
+
+// 2a-lumen. lumen-companion.html loads its vault the same way.
+{
+  const LUMEN_HTML = path.join(ROOT, 'lumen-companion.html');
+  if (fs.existsSync(LUMEN_HTML)) {
+    let page = fs.readFileSync(LUMEN_HTML, 'utf8');
+    for (const r of lumen) {
+      const [base, ext] = r.name.split('.');
+      page = page.replace(new RegExp(`public/bundles/${base}(\\.[0-9a-f]{8})?\\.${ext}`, 'g'), `public/bundles/${r.out}`);
+    }
+    fs.writeFileSync(LUMEN_HTML, page);
   }
 }
 
