@@ -405,3 +405,44 @@ test('every TI-84 Plus CE key and its fraction shortcut are on the keypad', () =
   // On the Evo the fraction template has its own key.
   assert.equal(K.EVO_MID[1][1].main, 'a b/c');
 });
+
+test('arrow keys walk the CALC cursor both ways, so Left/Right Bound can be set', () => {
+  for (const model of ['ce', 'evo']) {
+    for (const zoom of ['ZStandard', 'ZDecimal']) {
+      const st = T.freshState();
+      st.mode.model = model;
+      st.y['Y₁'] = 'X²-4';
+      st.ui = { zoomPrev: null, fmt: {}, yOn: { 'Y₁': true }, yCol: { 'Y₁': '#00f' }, yStyle: {}, plots: [] };
+      const G = W.FluxTIGraph;
+      G.applyZoom({ st }, zoom);
+      const errors = [];
+      const graph = new G.GraphApp({ st }, { calc: 'zero' });
+      graph.c.error = (e) => errors.push(e);
+      const start = graph.cx;
+      for (let i = 0; i < 40; i++) graph.key('right');
+      assert.ok(graph.cx > start + 1, `${model}/${zoom}: right moved ${start} → ${graph.cx}`);
+      graph.key('enter');                               // Left Bound
+      for (let i = 0; i < 20; i++) graph.key('left');
+      const afterLeft = graph.cx;
+      for (let i = 0; i < 80; i++) graph.key('left');
+      assert.ok(graph.cx < afterLeft - 1, `${model}/${zoom}: left moved ${afterLeft} → ${graph.cx}`);
+      // Bounds were entered right-then-left; the zero between is still found.
+      graph.key('enter');                               // Right Bound
+      graph.key('enter');                               // Guess
+      assert.deepEqual(errors, []);
+      assert.ok(graph.result && Math.abs(Math.abs(graph.result.x) - 2) < 1e-9, `${model}/${zoom}: zero ${graph.result && graph.result.x}`);
+    }
+  }
+});
+
+test('Intersect accepts a typed guess once both curves are chosen', () => {
+  const st = T.freshState();
+  st.y['Y₁'] = 'X²-4'; st.y['Y₂'] = 'X+1';
+  st.ui = { zoomPrev: null, fmt: {}, yOn: { 'Y₁': true, 'Y₂': true }, yCol: { 'Y₁': '#00f', 'Y₂': '#f00' }, yStyle: {}, plots: [] };
+  const G = W.FluxTIGraph;
+  G.applyZoom({ st }, 'ZStandard');
+  const graph = new G.GraphApp({ st, error(e) { throw new Error(e); } }, { calc: 'isect' });
+  graph.key('enter'); graph.key('enter');
+  graph.key('neg'); graph.key('2'); graph.key('enter');
+  assert.ok(Math.abs(graph.result.x - (1 - Math.sqrt(21)) / 2) < 1e-9, String(graph.result.x));
+});
