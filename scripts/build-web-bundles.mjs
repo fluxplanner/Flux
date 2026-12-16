@@ -246,14 +246,13 @@ for (const AORTA_PAGE of ['aorta.html', 'aorta-project.html']) {
 // 2a-lumen. lumen-companion.html and jrep-portal.html load their vaults the same way.
 for (const [PAGE, built] of [['lumen-companion.html', lumen], ['jrep-portal.html', jrep]]) {
   const PAGE_HTML = path.join(ROOT, PAGE);
-  if (fs.existsSync(PAGE_HTML)) {
-    let page = fs.readFileSync(PAGE_HTML, 'utf8');
-    for (const r of built) {
-      const [base, ext] = r.name.split('.');
-      page = page.replace(new RegExp(`public/bundles/${base}(\\.[0-9a-f]{8})?\\.${ext}`, 'g'), `public/bundles/${r.out}`);
-    }
-    fs.writeFileSync(PAGE_HTML, page);
+  let page;
+  try { page = fs.readFileSync(PAGE_HTML, 'utf8'); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
+  for (const r of built) {
+    const [base, ext] = r.name.split('.');
+    page = page.replace(new RegExp(`public/bundles/${base}(\\.[0-9a-f]{8})?\\.${ext}`, 'g'), `public/bundles/${r.out}`);
   }
+  fs.writeFileSync(PAGE_HTML, page);
 }
 
 // 2a-owner. owner.html too, and operator.html, which loads its vendor bundle.
