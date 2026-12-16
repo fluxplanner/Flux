@@ -39,6 +39,21 @@
                  questions: [{id, text, done}]}]
     days       {'YYYY-MM-DD': {mood: 1-5, note}}
     milestones [{id, date, title, note}]
+    gone       {'<id>': <ms deleted>}   so a deletion reaches other devices
+  Medicines, appointments, milestones and days carry `at` (ms last changed).
+  A dose is ticked when taken[day][key] > 0; unticking stores -<ms>, so the
+  newer of the two wins when devices merge (see merge()).
+
+  SYNC
+  Signed in with Flux, the record is also kept in the account
+  (window.FluxLumenVault, table lumen_companion_records) and merged item by
+  item, newest change wins. Not end-to-end encrypted; the page says so.
+
+  REMINDERS
+  While the page is open or in the background: notifications when a dose
+  is due and an hour before an appointment (setTimeout, shown through the
+  service worker where there is one). Dependable alarms come from "Add to my
+  phone's calendar", an .ics file with alarms.
   Dates are local calendar days, never UTC, so a 9 pm dose stays on its day.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,6 +84,16 @@
   header.top img { width: 30px; height: 30px; }
   header.top .name { font-weight: 800; letter-spacing: -.01em; }
   header.top .back { margin-left: auto; color: var(--muted); font-size: .9rem; text-decoration: none; }
+  header.top .gear { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--hair); background: none; cursor: pointer; color: var(--muted); display: grid; place-items: center; }
+  header.top .gear svg { width: 20px; height: 20px; }
+  .nudge { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; margin-bottom: 14px; border: 1px solid rgba(255,201,60,.35); background: rgba(255,201,60,.06); }
+  .nudge p { margin: 0; flex: 1; font-size: .92rem; }
+  .set { padding: 16px; border-radius: 18px; background: var(--ink2); border: 1px solid var(--hair); margin-bottom: 14px; }
+  .set h2 { margin: 0 0 6px; }
+  .set p { margin: 0 0 12px; color: var(--muted); font-size: .92rem; }
+  .set p b { color: var(--text); }
+  .status { display: block; margin-top: 4px; color: var(--muted); font-size: .88rem; }
+  .status.bad { color: var(--danger); }
 
   h1 { margin: 14px 0 2px; font-size: 2.1rem; letter-spacing: -.03em; line-height: 1.1; }
   h1 em, h2 em { font: italic 400 1.05em var(--serif); color: var(--gold); }
@@ -157,8 +182,6 @@
   .dlg-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .dlg-actions .del { margin-right: auto; }
 
-  .privacy { margin-top: 26px; padding: 16px; border-radius: 18px; background: var(--ink2); border: 1px solid var(--hair); color: var(--muted); font-size: .9rem; }
-  .privacy b { color: var(--text); }
   .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; padding: 12px 18px; border-radius: 999px; background: var(--text); color: var(--ink); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .25s; }
   .toast.show { opacity: 1; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -171,6 +194,7 @@
     <img src="public/partners/lumen/logo.svg" alt="" width="30" height="30">
     <span class="name">Lumen Companion</span>
     <a class="back" href="lumen.html">Project Lumen ↗</a>
+    <button class="gear" type="button" id="openSettings" aria-label="Settings: reminders, account and backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </header>
 
   <!-- TODAY -->
@@ -178,6 +202,7 @@
   <section class="view on" id="view-today" aria-labelledby="today-h">
     <h1 id="today-h">Good <em id="greet">day</em></h1>
     <p class="sub" id="todayDate"></p>
+    <div class="nudge" id="remindNudge" hidden><p>Get a reminder when each dose is due.</p><button class="btn" type="button" id="nudgeGo">Set up</button></div>
     <div class="ring" id="ring" hidden>
       <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="24" stroke="rgba(255,255,255,.1)"/><circle id="ringArc" cx="30" cy="30" r="24" stroke="#ffc93c" stroke-linecap="round" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg>
       <div><b id="ringTitle"></b><small id="ringSub"></small></div>
@@ -218,15 +243,36 @@
     <h2>Your days</h2>
     <div class="note-list" id="dayList"></div>
 
-    <div class="privacy">
-      <b>Everything stays on this device.</b> Nothing is sent to Flux or anyone else, so nobody can see it but you. That also means clearing this browser’s data, or losing the phone, loses it: back it up now and then.
-      <div class="row" style="margin-top:12px">
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings" aria-labelledby="settings-h">
+    <h1 id="settings-h">Settings</h1>
+    <p class="sub">Reminders, your devices, and your data.</p>
+
+    <div class="set" aria-labelledby="rem-h">
+      <h2 id="rem-h">Reminders</h2>
+      <p id="remText">A notification when each dose is due, and an hour before each appointment.</p>
+      <div class="row"><button class="btn" type="button" id="remToggle">Turn on reminders</button><button class="btn ghost" type="button" id="calExport">Add to my phone’s calendar</button></div>
+      <span class="status" id="remStatus"></span>
+      <p style="margin:12px 0 0">A website can only remind you while it is open or in the background. For alarms that ring even when the phone is locked or restarted, add your medicines and appointments to your phone’s calendar. Do it again after you change them.</p>
+    </div>
+
+    <div class="set" aria-labelledby="acct-h">
+      <h2 id="acct-h">On all your devices</h2>
+      <div id="account"><p>Checking…</p></div>
+    </div>
+
+    <div class="set" aria-labelledby="data-h">
+      <h2 id="data-h">Your data</h2>
+      <p id="privacyText"><b>Everything stays on this device</b> unless you sign in above. Clearing this browser’s data, or losing the phone, loses it: sign in, or back it up now and then.</p>
+      <div class="row">
         <button class="btn ghost" type="button" id="backup">Back up</button>
         <label class="btn ghost" style="display:inline-flex">Restore<input type="file" id="restore" accept="application/json,.json" class="sr"></label>
         <button class="btn danger" type="button" id="wipe">Erase everything</button>
       </div>
-      <p style="margin:12px 0 0">Lumen Companion is a notebook, not medical advice. Always follow your care team’s instructions.</p>
     </div>
+    <p class="sub">Lumen Companion is a notebook, not medical advice. Always follow your care team’s instructions.</p>
   </section>
   </main>
 </div>
@@ -309,6 +355,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<!-- Flux account sync (public/js/flux-lumen-vault.mjs). Deferred; the page
+     works without it and starts syncing on its 'flux-lumen-vault' event. -->
+<script defer src="public/bundles/flux-lumen_vault.6c46ec02.js"></script>
+
 <script>
 (function () {
   'use strict';
@@ -319,7 +369,7 @@
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   /* ---------- store ---------- */
-  function blank() { return { v: 1, meds: [], taken: {}, appts: [], days: {}, milestones: [] }; }
+  function blank() { return { v: 1, meds: [], taken: {}, appts: [], days: {}, milestones: [], gone: {} }; }
   function clean(d) {
     var b = blank();
     if (!d || typeof d !== 'object') return b;
@@ -330,15 +380,41 @@
     b.appts.forEach(function (a) { if (!Array.isArray(a.questions)) a.questions = []; });
     b.days = d.days && typeof d.days === 'object' ? d.days : {};
     b.milestones = Array.isArray(d.milestones) ? d.milestones.filter(function (m) { return m && m.id && m.title; }) : [];
+    b.gone = d.gone && typeof d.gone === 'object' ? d.gone : {};
     return b;
   }
   function load() {
     try { return clean(JSON.parse(localStorage.getItem(STORE_KEY) || 'null')); } catch (e) { return blank(); }
   }
   var data = load();
-  function save() {
+  function saveLocal() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
     catch (e) { toast('Could not save: this browser’s storage is full or blocked.'); }
+  }
+  function save() { saveLocal(); schedulePush(); scheduleReminders(); }
+
+  /* Two copies of the record → one. Lists and days: the newer `at` wins;
+     a deletion (gone) wins over anything older. Doses: the newer tick or
+     untick wins. */
+  function merge(a, b) {
+    var out = blank(), gone = {};
+    [a.gone, b.gone].forEach(function (g) { Object.keys(g || {}).forEach(function (id) { gone[id] = Math.max(gone[id] || 0, +g[id] || 0); }); });
+    out.gone = gone;
+    ['meds', 'appts', 'milestones'].forEach(function (list) {
+      var by = {};
+      a[list].concat(b[list]).forEach(function (x) { var have = by[x.id]; if (!have || (+x.at || 0) > (+have.at || 0)) by[x.id] = x; });
+      out[list] = Object.keys(by).map(function (id) { return by[id]; }).filter(function (x) { return !(gone[x.id] >= (+x.at || 0)); });
+    });
+    [a.taken, b.taken].forEach(function (t) {
+      Object.keys(t || {}).forEach(function (day) {
+        var o = out.taken[day] = out.taken[day] || {};
+        Object.keys(t[day] || {}).forEach(function (k) { var v = +t[day][k] || 0; if (!o[k] || Math.abs(v) > Math.abs(o[k])) o[k] = v; });
+      });
+    });
+    [a.days, b.days].forEach(function (dd) {
+      Object.keys(dd || {}).forEach(function (day) { var x = dd[day], have = out.days[day]; if (x && (!have || (+x.at || 0) > (+have.at || 0))) out.days[day] = x; });
+    });
+    return out;
   }
   // Another tab changed it: take theirs.
   window.addEventListener('storage', function (e) { if (e.key === STORE_KEY) { data = load(); render(); } });
@@ -412,7 +488,7 @@
       e.appendChild(a); box.appendChild(e);
     }
     list.forEach(function (x) {
-      var isDone = !!tk[x.key]; if (isDone) done++;
+      var isDone = tk[x.key] > 0; if (isDone) done++;
       var c = el('div', 'card' + (isDone ? ' done' : ''));
       c.appendChild(el('span', 'dot', x.time ? niceTime(x.time).replace(/:00/, '').replace(' ', '') : '•'));
       var body = el('div', 'body');
@@ -426,7 +502,7 @@
       t.setAttribute('aria-label', (isDone ? 'Taken: ' : 'Mark as taken: ') + x.med.name + (x.time ? ' at ' + niceTime(x.time) : ''));
       t.addEventListener('click', function () {
         var k = today(); data.taken[k] = data.taken[k] || {};
-        if (data.taken[k][x.key]) delete data.taken[k][x.key]; else data.taken[k][x.key] = Date.now();
+        data.taken[k][x.key] = data.taken[k][x.key] > 0 ? -Date.now() : Date.now();
         save(); renderToday();
       });
       c.appendChild(t);
@@ -458,7 +534,7 @@
     }
     renderMoods(document.getElementById('todayMoods'), (data.days[today()] || {}).mood, function (v) {
       var k = today(); data.days[k] = data.days[k] || {};
-      data.days[k].mood = data.days[k].mood === v ? 0 : v;
+      data.days[k].mood = data.days[k].mood === v ? 0 : v; data.days[k].at = Date.now();
       save(); render(); toast(data.days[k].mood ? 'Saved: ' + MOOD_WORDS[v - 1].toLowerCase() + ' today' : 'Cleared');
     });
   }
@@ -517,14 +593,14 @@
     if (medDlg.returnValue !== 'save') return;
     var times = Array.prototype.map.call(document.querySelectorAll('#medTimes input'), function (i) { return i.value; })
       .filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
-    var rec = { id: editingMed ? editingMed.id : uid(), name: medForm.name.value.trim(), dose: medForm.dose.value.trim(), times: times, note: medForm.note.value.trim() };
+    var rec = { id: editingMed ? editingMed.id : uid(), name: medForm.name.value.trim(), dose: medForm.dose.value.trim(), times: times, note: medForm.note.value.trim(), at: Date.now() };
     if (!rec.name) return;
     if (editingMed) data.meds[data.meds.indexOf(editingMed)] = rec; else data.meds.push(rec);
     save(); render(); toast('Saved');
   });
   document.getElementById('medDel').addEventListener('click', function () {
     if (!editingMed || !confirm('Delete ' + editingMed.name + '? Its ticks stay in your history.')) return;
-    data.meds.splice(data.meds.indexOf(editingMed), 1);
+    data.gone[editingMed.id] = Date.now(); data.meds.splice(data.meds.indexOf(editingMed), 1);
     medDlg.close('cancel'); save(); render(); toast('Deleted');
   });
 
@@ -592,14 +668,14 @@
     var pending = document.getElementById('qInput').value.trim();
     if (pending) draftQs.push({ id: uid(), text: pending, done: false });
     var rec = { id: editingAppt ? editingAppt.id : uid(), title: apptForm.title.value.trim(), date: apptForm.date.value, time: apptForm.time.value,
-      place: apptForm.place.value.trim(), bring: apptForm.bring.value.trim(), questions: draftQs };
+      place: apptForm.place.value.trim(), bring: apptForm.bring.value.trim(), questions: draftQs, at: Date.now() };
     if (!rec.title || !rec.date) return;
     if (editingAppt) data.appts[data.appts.indexOf(editingAppt)] = rec; else data.appts.push(rec);
     save(); render(); toast('Saved');
   });
   document.getElementById('apptDel').addEventListener('click', function () {
     if (!editingAppt || !confirm('Delete ' + editingAppt.title + '?')) return;
-    data.appts.splice(data.appts.indexOf(editingAppt), 1);
+    data.gone[editingAppt.id] = Date.now(); data.appts.splice(data.appts.indexOf(editingAppt), 1);
     apptDlg.close('cancel'); save(); render(); toast('Deleted');
   });
 
@@ -645,14 +721,14 @@
   document.getElementById('addMilestone').addEventListener('click', function () { openMs(null); });
   msDlg.addEventListener('close', function () {
     if (msDlg.returnValue !== 'save') return;
-    var rec = { id: editingMs ? editingMs.id : uid(), title: msForm.title.value.trim(), date: msForm.date.value, note: msForm.note.value.trim() };
+    var rec = { id: editingMs ? editingMs.id : uid(), title: msForm.title.value.trim(), date: msForm.date.value, note: msForm.note.value.trim(), at: Date.now() };
     if (!rec.title || !rec.date) return;
     if (editingMs) data.milestones[data.milestones.indexOf(editingMs)] = rec; else data.milestones.push(rec);
     save(); render(); toast('Milestone lit');
   });
   document.getElementById('msDel').addEventListener('click', function () {
     if (!editingMs || !confirm('Delete this milestone?')) return;
-    data.milestones.splice(data.milestones.indexOf(editingMs), 1);
+    data.gone[editingMs.id] = Date.now(); data.milestones.splice(data.milestones.indexOf(editingMs), 1);
     msDlg.close('cancel'); save(); render(); toast('Deleted');
   });
 
@@ -666,7 +742,7 @@
   noteDlg.addEventListener('close', function () {
     if (noteDlg.returnValue !== 'save') return;
     var k = today();
-    data.days[k] = { mood: noteMood, note: noteForm.note.value.trim() };
+    data.days[k] = { mood: noteMood, note: noteForm.note.value.trim(), at: Date.now() };
     save(); render(); toast('Saved');
   });
 
@@ -684,23 +760,247 @@
       var d = JSON.parse(txt);
       if (!d || d.v !== 1) throw new Error('not a backup');
       if (!confirm('Replace everything here with this backup?')) return;
-      data = clean(d); save(); render(); toast('Restored');
+      // Restored items count as changed now, so they win over older copies.
+      var now = Date.now();
+      data = clean(d);
+      ['meds', 'appts', 'milestones'].forEach(function (l) { data[l].forEach(function (x) { x.at = now; }); });
+      Object.keys(data.days).forEach(function (k) { data.days[k].at = now; });
+      save(); render(); toast('Restored');
     }).catch(function () { toast('That file isn’t a Lumen Companion backup.'); });
   });
   document.getElementById('wipe').addEventListener('click', function () {
-    if (!confirm('Erase every medicine, appointment, note and milestone on this device? This cannot be undone unless you have a backup.')) return;
-    data = blank(); save(); render(); toast('Erased');
+    if (!confirm('Erase every medicine, appointment, note and milestone' + (acct.who ? ' on this device and in your Flux account' : ' on this device') + '? This cannot be undone unless you have a backup.')) return;
+    // Recorded as deletions, so the erase also reaches your other devices.
+    var now = Date.now(), wiped = blank();
+    ['meds', 'appts', 'milestones'].forEach(function (l) { data[l].forEach(function (x) { wiped.gone[x.id] = now; }); });
+    Object.keys(data.gone).forEach(function (id) { wiped.gone[id] = Math.max(wiped.gone[id] || 0, data.gone[id]); });
+    Object.keys(data.taken).forEach(function (day) { wiped.taken[day] = {}; Object.keys(data.taken[day]).forEach(function (k) { wiped.taken[day][k] = -now; }); });
+    Object.keys(data.days).forEach(function (day) { wiped.days[day] = { mood: 0, note: '', at: now }; });
+    data = wiped; save(); render(); toast('Erased');
   });
 
+  /* ---------- settings ---------- */
+  document.getElementById('openSettings').addEventListener('click', function () { go('settings'); });
+  document.getElementById('nudgeGo').addEventListener('click', function () { go('settings'); });
+
+  /* ---------- reminders ---------- */
+  var REMIND_KEY = 'lumen.companion.remind';   // this device only, never synced
+  var remindTimers = [];
+  function remindOn() { try { return localStorage.getItem(REMIND_KEY) === '1'; } catch (e) { return false; } }
+  function permission() { return 'Notification' in window ? Notification.permission : 'unsupported'; }
+  function remindSupport() {
+    if (!('Notification' in window)) return 'This browser can’t show notifications. Use “Add to my phone’s calendar” instead.';
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (ios && !standalone) return 'On iPhone, add Lumen Companion to your Home Screen first (Share, then Add to Home Screen) and open it from there. Or use “Add to my phone’s calendar”.';
+    return '';
+  }
+  function notify(title, body, tag) {
+    if (permission() !== 'granted') return;
+    var opts = { body: body, tag: tag, icon: 'public/partners/lumen/logo.svg', data: { url: location.origin + '/lumen-companion.html#today' } };
+    var page = function () { try { new Notification(title, opts); } catch (e) { /* Android without a service worker */ } };
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification(title, opts); }).catch(page);
+    } else page();
+  }
+  function at(dayK, hm) { var p = (hm || '00:00').split(':'); var d = parseDay(dayK); d.setHours(+p[0], +p[1], 0, 0); return d.getTime(); }
+  function scheduleReminders() {
+    remindTimers.forEach(clearTimeout); remindTimers = [];
+    if (!remindOn() || permission() !== 'granted') return;
+    var now = Date.now(), horizon = now + 26 * 3600e3, k = today();
+    var tomorrow = dayKey(new Date(parseDay(k).getTime() + 36 * 3600e3));
+    function later(when, fn) { if (when > now && when < horizon) remindTimers.push(setTimeout(fn, when - now)); }
+    [k, tomorrow].forEach(function (day) {
+      doses().forEach(function (x) {
+        if (!x.time) return;
+        later(at(day, x.time), function () {
+          if ((data.taken[day] || {})[x.key] > 0) return;   // already ticked
+          notify('Time for ' + x.med.name, [x.med.dose, x.med.note].filter(Boolean).join(' · ') || 'Tap to tick it off.', 'dose-' + day + '-' + x.key);
+        });
+      });
+    });
+    data.appts.forEach(function (a) {
+      var when = a.time ? at(a.date, a.time) - 3600e3 : at(a.date, '08:00');
+      later(when, function () {
+        notify((a.time ? 'In an hour: ' : 'Today: ') + a.title, [a.time ? niceTime(a.time) : '', a.place, a.bring ? 'Bring: ' + a.bring : ''].filter(Boolean).join(' · '), 'appt-' + a.id);
+      });
+    });
+  }
+  function renderReminders() {
+    var on = remindOn() && permission() === 'granted';
+    var why = remindSupport();
+    var st = document.getElementById('remStatus'), btn = document.getElementById('remToggle');
+    btn.textContent = on ? 'Turn off reminders' : 'Turn on reminders';
+    btn.disabled = !!why && !on;
+    st.classList.toggle('bad', !!why || permission() === 'denied');
+    st.textContent = why || (permission() === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser’s site settings, then try again.' : on ? 'On for this device.' : 'Off.');
+    document.getElementById('remindNudge').hidden = on || !!why || !data.meds.length;
+  }
+  document.getElementById('remToggle').addEventListener('click', function () {
+    if (remindOn() && permission() === 'granted') {
+      try { localStorage.removeItem(REMIND_KEY); } catch (e) { /* blocked */ }
+      scheduleReminders(); renderReminders(); toast('Reminders off'); return;
+    }
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') { renderReminders(); return; }
+      try { localStorage.setItem(REMIND_KEY, '1'); } catch (e) { /* blocked */ }
+      scheduleReminders(); renderReminders();
+      notify('Reminders are on', 'Lumen Companion will remind you when each dose is due.', 'lumen-on');
+    });
+  });
+
+  // An .ics file with alarms: daily for each dose time, an hour before each appointment.
+  function icsText(t) { return String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function icsFold(line) {
+    var cp = Array.from(line), out = [], cur = '';
+    cp.forEach(function (c) { if ((cur + c).length > 70) { out.push(cur); cur = ' ' + c; } else cur += c; });
+    out.push(cur); return out.join('\r\n');
+  }
+  function icsDate(dayK) { return dayK.replace(/-/g, ''); }
+  document.getElementById('calExport').addEventListener('click', function () {
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Flux//Lumen Companion//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Lumen Companion'];
+    var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    var n = 0;
+    data.meds.forEach(function (m) {
+      m.times.forEach(function (t) {
+        n++;
+        L.push('BEGIN:VEVENT', 'UID:' + m.id + '-' + t.replace(':', '') + '@lumen.fluxplanner.app', 'DTSTAMP:' + stamp,
+          'DTSTART:' + icsDate(today()) + 'T' + t.replace(':', '') + '00', 'DURATION:PT10M', 'RRULE:FREQ=DAILY',
+          'SUMMARY:' + icsText('Take ' + m.name + (m.dose ? ' (' + m.dose + ')' : '')));
+        if (m.note) L.push('DESCRIPTION:' + icsText(m.note));
+        L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText('Take ' + m.name), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+      });
+    });
+    data.appts.filter(function (a) { return a.date >= today(); }).forEach(function (a) {
+      n++;
+      var desc = [a.bring ? 'Bring: ' + a.bring : ''].concat(a.questions.filter(function (q) { return !q.done; }).map(function (q) { return '? ' + q.text; })).filter(Boolean).join('\n');
+      L.push('BEGIN:VEVENT', 'UID:' + a.id + '@lumen.fluxplanner.app', 'DTSTAMP:' + stamp);
+      if (a.time) L.push('DTSTART:' + icsDate(a.date) + 'T' + a.time.replace(':', '') + '00', 'DURATION:PT1H');
+      else L.push('DTSTART;VALUE=DATE:' + icsDate(a.date));
+      L.push('SUMMARY:' + icsText(a.title));
+      if (a.place) L.push('LOCATION:' + icsText(a.place));
+      if (desc) L.push('DESCRIPTION:' + icsText(desc));
+      L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsText(a.title), 'TRIGGER:' + (a.time ? '-PT1H' : 'PT8H'), 'END:VALARM', 'END:VEVENT');
+    });
+    if (!n) { toast('Add a medicine with a time, or an appointment, first.'); return; }
+    L.push('END:VCALENDAR');
+    var blob = new Blob([L.map(icsFold).join('\r\n') + '\r\n'], { type: 'text/calendar' });
+    var link = el('a'); link.href = URL.createObjectURL(blob); link.download = 'lumen-companion.ics';
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    toast('Open the file to add it to your calendar');
+  });
+
+  /* ---------- Flux account sync ---------- */
+  var SYNC_KEY = 'lumen.companion.sync';   // { owner: user id } — this device only
+  var acct = { who: null, ready: false, busy: false, again: false, text: '', bad: false };
+  var pushTimer = 0;
+  function vault() { return window.FluxLumenVault || null; }
+  function syncMeta() { try { return JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function setSyncMeta(m) { try { localStorage.setItem(SYNC_KEY, JSON.stringify(m)); } catch (e) { /* blocked */ } }
+  function setStatus(text, bad) { acct.text = text; acct.bad = !!bad; renderAccount(); }
+  function schedulePush() {
+    if (!acct.who) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(syncNow, 1500);
+  }
+  function syncNow() {
+    var v = vault();
+    if (!v) return Promise.resolve();
+    if (acct.busy) { acct.again = true; return Promise.resolve(); }
+    acct.busy = true;
+    return v.account().then(function (who) {
+      acct.who = who; acct.ready = true;
+      if (!who) { setStatus(''); return; }
+      setStatus('Saving…');
+      return v.get().then(function (row) {
+        var remote = row && row.data ? clean(row.data) : null;
+        var owner = syncMeta().owner;
+        var before = JSON.stringify(data);
+        if (owner && owner !== who.id) data = remote || blank();   // another account's record was here
+        else if (remote) data = merge(data, remote);
+        if (JSON.stringify(data) !== before) { saveLocal(); render(); scheduleReminders(); }
+        return v.put(data).then(function () {
+          setSyncMeta({ owner: who.id });
+          setStatus('Up to date · ' + niceTime(pad(new Date().getHours()) + ':' + pad(new Date().getMinutes())));
+        });
+      });
+    }).catch(function (e) {
+      acct.ready = true;
+      var code = e && e.code;
+      if (code === 'signed-out') { acct.who = null; setStatus(''); }
+      else if (code === 'offline' || navigator.onLine === false) setStatus('No internet. Saved on this device; your account updates when you’re back online.');
+      else if (code === 'not-ready') setStatus('Account saving isn’t switched on yet. Everything is safe on this device.', true);
+      else setStatus('Couldn’t reach your account. Everything is safe on this device.', true);
+    }).then(function () {
+      acct.busy = false;
+      if (acct.again) { acct.again = false; syncNow(); }
+    });
+  }
+  function renderAccount() {
+    var box = document.getElementById('account'); box.textContent = '';
+    var priv = document.getElementById('privacyText');
+    if (!vault() || !acct.ready) { box.appendChild(el('p', null, vault() ? 'Checking…' : 'Account sync is loading…')); return; }
+    if (acct.who) {
+      var p = el('p'); p.appendChild(document.createTextNode('Signed in with Flux as ')); p.appendChild(el('b', null, acct.who.name));
+      p.appendChild(document.createTextNode('. Every phone or computer signed in to this account sees the same medicines, appointments and journey.'));
+      p.appendChild(el('span', 'status' + (acct.bad ? ' bad' : ''), acct.text));
+      box.appendChild(p);
+      var out = el('button', 'btn ghost', 'Sign out'); out.type = 'button'; out.addEventListener('click', signOut);
+      box.appendChild(out);
+      priv.innerHTML = '';
+      priv.appendChild(el('b', null, 'Kept on this device and in your Flux account. '));
+      priv.appendChild(document.createTextNode('Only you can open it from Flux, but it is not end-to-end encrypted: Flux’s database administrators could read it.'));
+    } else {
+      box.appendChild(el('p', null, 'Sign in with a Flux account to see everything on your other phones and computers, and never lose it. A copy is kept in your account: only you can open it, but it is not end-to-end encrypted, so Flux’s database administrators could read it.'));
+      if (acct.text) box.appendChild(el('span', 'status' + (acct.bad ? ' bad' : ''), acct.text));
+      var a = el('a', 'btn', 'Sign in or create a Flux account'); a.href = 'index.html';
+      a.addEventListener('click', function () { try { sessionStorage.setItem('flux_return_to', 'lumen-companion.html'); } catch (e) { /* blocked */ } });
+      box.appendChild(a);
+      priv.innerHTML = '';
+      priv.appendChild(el('b', null, 'Everything stays on this device'));
+      priv.appendChild(document.createTextNode(' unless you sign in above. Clearing this browser’s data, or losing the phone, loses it: sign in, or back it up now and then.'));
+    }
+  }
+  function signOut() {
+    var v = vault(); if (!v) return;
+    if (!confirm('Sign out of Flux on this device? Everything stays saved in your account.')) return;
+    clearTimeout(pushTimer);
+    syncNow().then(function () { return v.signOut(); }).then(function () {
+      acct.who = null;
+      if (confirm('Also remove it from this device? It stays in your Flux account.')) {
+        data = blank(); saveLocal(); setSyncMeta({}); render(); scheduleReminders();
+      }
+      renderAccount(); toast('Signed out');
+    }).catch(function () { toast('Couldn’t sign out. Try again.'); });
+  }
+  if (vault()) syncNow(); else window.addEventListener('flux-lumen-vault', function () { syncNow(); }, { once: true });
+  window.addEventListener('online', function () { if (acct.who) syncNow(); });
+  // Another device may have changed something.
+  setInterval(function () { if (acct.who && document.visibilityState === 'visible') syncNow(); }, 60e3);
+
+  // Offline after the first visit, and notifications on Android.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register(new URL('service-worker.js', location.href), { updateViaCache: 'none' }).catch(function () {});
+    });
+  }
+
   /* ---------- go ---------- */
-  function render() { renderToday(); renderMeds(); renderAppts(); renderJourney(); }
+  function render() { renderToday(); renderMeds(); renderAppts(); renderJourney(); renderReminders(); }
   render();
   var start = (location.hash || '').slice(1);
-  go(['today', 'meds', 'appts', 'journey'].indexOf(start) >= 0 ? start : 'today');
+  go(['today', 'meds', 'appts', 'journey', 'settings'].indexOf(start) >= 0 ? start : 'today');
   // Roll over at midnight and keep "coming up" honest without a reload.
   var lastDay = today();
-  setInterval(function () { if (today() !== lastDay) { lastDay = today(); render(); } else renderToday(); }, 60000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) render(); });
+  setInterval(function () { if (today() !== lastDay) { lastDay = today(); render(); scheduleReminders(); } else renderToday(); }, 60000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    render(); scheduleReminders();
+    if (acct.who) syncNow();
+  });
+  scheduleReminders();
+  renderAccount();
 })();
 </script>
 </body>
