@@ -60,6 +60,7 @@
     synara: { pages: ['synara-welcome.html', 'partners.html'], hashes: [] },
     aorta: { pages: ['aorta-project.html', 'aorta-tracker.html'], hashes: [] },
     lumen: { pages: ['lumen-companion.html'], hashes: [] },
+    jrep: { pages: ['jrep-portal.html'], hashes: [] },
   };
 
   var root = document.documentElement;
@@ -99,6 +100,8 @@
     'posting:lockdown': 'Post while posting is paused',
     'posting:slow': 'Skip slow-downs',
     'perk:tester': 'Tester mode',
+    'jrep:mentor': 'JREP mentor',
+    'jrep:director': 'JREP director',
   };
 
   /** A permission in plain words, e.g. 'tab:mood' → 'See the Mood tab'. */
@@ -124,7 +127,9 @@
 
   /** Given a role that shows this app? */
   function hasGrant(id) {
-    return can('apps:all') || can('app:' + id);
+    return can('apps:all') || can('app:' + id)
+      // JREP's mentors and director set up their classes before it launches.
+      || (id === 'jrep' && (can('jrep:mentor') || can('jrep:director')));
   }
 
   /* Synara has the emergency card; Aorta has a family's logged readings and

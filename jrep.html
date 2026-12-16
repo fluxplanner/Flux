@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<!--
+  GitHub Pages can't send headers, so the CSP rides in a meta tag. A meta CSP
+  ignores frame-ancestors; flux-frame-guard.js stays the clickjacking control.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; frame-src 'none'; form-action 'self'">
+<script src="public/js/flux-frame-guard.js?v=9afa87b3"></script>
+<!-- While the owner has it hidden (Owner Controls → Hide apps), anyone else
+     who opens this URL is sent to Flux Suite instead. -->
+<script src="public/js/flux-sb-config.js?v=0e98cf61"></script>
+<script src="public/js/flux-clean-url.js?v=3bad4bc6"></script>
+<script src="public/js/flux-app-visibility.js?v=9651b40e" data-app="jrep"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JREP · Junior Research Exposure Program</title>
+<meta name="description" content="JREP is a beginner-friendly, student-led program that takes middle schoolers from their first question to presenting real research at a conference in six weeks, guided by high school mentors.">
+<!-- Kept out of search engines while the owner has it hidden. Remove this
+     line when JREP launches. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f6f1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JREP">
+<meta property="og:title" content="JREP · Junior Research Exposure Program">
+<meta property="og:url" content="https://fluxplanner.app/jrep">
+<link rel="icon" type="image/png" href="public/partners/jrep/mark.png">
+<!--
+  JREP (Junior Research Exposure Program), a Flux Partner: a student-led
+  research program for middle schoolers, run by high schoolers in Michigan.
+  Its own name, navy and teal from its logo, and its own fonts; Flux shows
+  only as "Powered by Flux". This is the program's website; the classroom
+  is jrep-portal.html.
+
+  Every fact here comes from JREP's old site (jrep.lovable.app): tracks,
+  steps, the six-week cycle, conference, FAQ, contact. The example projects
+  under each track are Flux's suggestions for JREP to review.
+
+  Reveals run on scroll, not IntersectionObserver (see flux-polish.js: the
+  observer never fires in a page the browser isn't painting).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0b1f3a; --ink2: #13294b; --teal: #1b7f99; --teal2: #2bb3c0; --gold: #d9a521;
+    --paper: #f7f6f1; --paper2: #eeece4; --muted: #5c6b80; --line: rgba(11,31,58,.1);
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font-family: var(--sans); line-height: 1.6; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--teal); color: #fff; }
+  a { color: inherit; }
+  img { max-width: 100%; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 22px; }
+  h1, h2, h3 { margin: 0; line-height: 1.08; letter-spacing: -.02em; }
+  h2 { font-family: var(--serif); font-weight: 600; font-size: clamp(2.1rem, 4.6vw, 3.3rem); }
+  em { font-style: italic; }
+  p { margin: 0; }
+  .grad { background: linear-gradient(100deg, var(--teal), var(--teal2) 45%, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; background: rgba(27,127,153,.1); color: var(--teal); font-size: .72rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+  .kicker::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .lede { margin-top: 16px; font-size: 1.15rem; color: var(--muted); max-width: 640px; }
+  .sec { padding: clamp(80px, 11vw, 130px) 0; scroll-margin-top: 80px; }
+  .center { text-align: center; }
+  .center .lede { margin-left: auto; margin-right: auto; }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 15px 26px; border-radius: 999px; border: 1px solid transparent; font: 600 1rem var(--sans); text-decoration: none; cursor: pointer; transition: transform .2s, background .2s, box-shadow .2s, border-color .2s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn-pri { background: var(--ink); color: #fff; box-shadow: 0 14px 30px -12px rgba(11,31,58,.55); }
+  .btn-pri:hover { background: var(--teal); }
+  .btn-ghost { background: rgba(255,255,255,.7); border-color: rgba(11,31,58,.15); backdrop-filter: blur(8px); }
+  .btn-ghost:hover { border-color: rgba(11,31,58,.35); }
+  .btn svg { width: 18px; height: 18px; transition: transform .2s; }
+  .btn:hover svg { transform: translateX(3px); }
+
+  /* Reveal on scroll */
+  .rise { opacity: 0; transform: translateY(26px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+  .rise.on { opacity: 1; transform: none; }
+
+  /* Nav */
+  .nav { position: fixed; inset: 0 0 auto; z-index: 50; padding: 14px 12px; transition: padding .3s; }
+  .nav-in { max-width: 1160px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 14px; border-radius: 18px; transition: background .3s, box-shadow .3s; }
+  .nav.solid { padding-top: 8px; }
+  .nav.solid .nav-in { background: rgba(255,255,255,.86); backdrop-filter: blur(16px); box-shadow: 0 10px 30px -18px rgba(11,31,58,.4), 0 0 0 1px var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand img { width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+  .brand b { display: block; font-family: var(--serif); font-size: 1.3rem; letter-spacing: .06em; line-height: 1; }
+  .brand small { display: block; font-size: .6rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .links { display: flex; gap: 2px; }
+  .links a { padding: 8px 13px; border-radius: 999px; font-size: .9rem; font-weight: 500; color: rgba(11,31,58,.72); text-decoration: none; }
+  .links a:hover { background: rgba(11,31,58,.05); color: var(--ink); }
+  .nav-cta { display: flex; gap: 8px; align-items: center; }
+  .nav-cta .btn { padding: 10px 18px; font-size: .9rem; }
+  .signin { padding: 10px 14px; font-weight: 600; font-size: .9rem; text-decoration: none; border-radius: 999px; }
+  .signin:hover { background: rgba(11,31,58,.05); }
+  @media (max-width: 980px) { .links { display: none; } }
+  @media (max-width: 560px) { .signin { display: none; } .brand small { display: none; } }
+
+  /* Hero */
+  .hero { position: relative; padding: 150px 0 100px; overflow: hidden; }
+  .gridbg { position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(11,31,58,.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(11,31,58,.06) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(ellipse at top, #000 30%, transparent 75%); mask-image: radial-gradient(ellipse at top, #000 30%, transparent 75%); }
+  .blob { position: absolute; border-radius: 50%; filter: blur(110px); pointer-events: none; }
+  .hero-grid { position: relative; display: grid; grid-template-columns: 1.1fr 1fr; gap: 60px; align-items: center; }
+  @media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; } .hero { padding-top: 120px; } }
+  .badge { display: inline-flex; align-items: center; gap: 10px; padding: 5px 16px 5px 5px; border-radius: 999px; background: rgba(255,255,255,.75); border: 1px solid rgba(27,127,153,.25); font-size: .9rem; font-weight: 500; }
+  .badge i { position: relative; width: 24px; height: 24px; border-radius: 50%; background: var(--teal); display: grid; place-items: center; }
+  .badge i::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--teal); animation: ping 2s cubic-bezier(0,0,.2,1) infinite; }
+  .badge i::after { content: ''; position: relative; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  @keyframes ping { 75%, 100% { transform: scale(2); opacity: 0; } }
+  .hero h1 { margin-top: 26px; font-family: var(--serif); font-weight: 600; font-size: clamp(3.2rem, 8vw, 5.6rem); line-height: .98; letter-spacing: -.035em; }
+  .hero .lede { font-size: 1.2rem; }
+  .hero .lede strong { color: var(--ink); }
+  .hero .row { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .stats { margin-top: 46px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; max-width: 520px; }
+  .stats b { display: block; font-family: var(--serif); font-size: 2rem; font-weight: 600; }
+  .stats span { display: block; font-size: .78rem; color: var(--muted); line-height: 1.3; }
+
+  .orbit { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1; margin: 0 auto; }
+  .ring { position: absolute; border-radius: 50%; border: 1px dashed rgba(11,31,58,.18); }
+  .spin { position: absolute; inset: 6%; animation: spin 60s linear infinite; }
+  .spin .sat { position: absolute; transform: translate(-50%, -50%); }
+  .spin .sat span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; color: #fff; box-shadow: 0 14px 30px -10px rgba(11,31,58,.5); border: 4px solid var(--paper); animation: spin 60s linear infinite reverse; }
+  .spin .sat svg { width: 26px; height: 26px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .core { position: absolute; inset: 23%; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; box-shadow: 0 30px 60px -24px rgba(11,31,58,.45), 0 0 0 1px var(--line); }
+  .core img { width: 94%; height: auto; }
+  .chip { position: absolute; display: flex; align-items: center; gap: 12px; padding: 11px 18px 11px 11px; border-radius: 18px; background: rgba(255,255,255,.92); box-shadow: 0 18px 40px -18px rgba(11,31,58,.45), 0 0 0 1px var(--line); backdrop-filter: blur(8px); animation: float 7s ease-in-out infinite; }
+  .chip i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; font-style: normal; font-size: 1.1rem; }
+  .chip b { display: block; font-size: .9rem; }
+  .chip small { display: block; font-size: .75rem; color: var(--muted); }
+  @keyframes float { 50% { transform: translateY(-14px); } }
+
+  /* Marquee */
+  .marquee { overflow: hidden; background: var(--ink); color: rgba(255,255,255,.82); padding: 20px 0; }
+  .marquee-in { display: flex; width: max-content; gap: 40px; white-space: nowrap; animation: marq 45s linear infinite; }
+  .marquee-in span { display: flex; align-items: center; gap: 40px; font-family: var(--serif); font-style: italic; font-size: 1.6rem; }
+  .marquee-in span::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+  @keyframes marq { to { transform: translateX(-50%); } }
+
+  /* About */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; gap: 24px; } }
+  .about p + p { margin-top: 18px; }
+  .about .body { font-size: 1.15rem; color: var(--muted); }
+  .motto { font-family: var(--serif); font-style: italic; font-size: 1.6rem; color: var(--ink); }
+  .cards { margin-top: 64px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 860px) { .cards { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+  .card { padding: 28px; border-radius: 26px; background: #fff; border: 1px solid var(--line); transition: transform .3s, box-shadow .3s; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 30px 50px -30px rgba(11,31,58,.4); }
+  .card .ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: var(--ink); color: #fff; transition: background .3s; }
+  .card:hover .ic { background: var(--teal); }
+  .card .ic svg { width: 24px; height: 24px; }
+  .card h3 { margin-top: 20px; font-size: 1.1rem; }
+  .card p { margin-top: 8px; color: var(--muted); }
+
+  /* Tracks */
+  .tracks { background: var(--paper2); }
+  .tx { margin-top: 48px; display: grid; grid-template-columns: 5fr 7fr; gap: 24px; }
+  @media (max-width: 900px) { .tx { grid-template-columns: 1fr; } }
+  .tabs { display: grid; gap: 8px; }
+  .tab { display: flex; align-items: center; gap: 16px; padding: 14px; border: 0; border-radius: 20px; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: background .25s, box-shadow .25s; }
+  .tab:hover { background: rgba(255,255,255,.6); }
+  .tab[aria-selected="true"] { background: #fff; box-shadow: 0 20px 40px -24px rgba(11,31,58,.45), 0 0 0 1px var(--line); }
+  .tab .sw { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; color: #fff; transition: transform .3s; }
+  .tab:hover .sw { transform: scale(1.08); }
+  .tab .sw svg { width: 24px; height: 24px; }
+  .tab small { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: rgba(11,31,58,.4); }
+  .tab b { display: block; font-weight: 600; }
+  .panel { position: relative; overflow: hidden; padding: clamp(28px, 4vw, 42px); border-radius: 30px; color: #fff; box-shadow: 0 30px 60px -30px rgba(11,31,58,.6); animation: pop .6s cubic-bezier(.2,.7,.2,1); }
+  @keyframes pop { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+  .panel .big { position: absolute; right: -40px; top: -40px; width: 280px; height: 280px; opacity: .1; }
+  .panel small { font-size: .78rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+  .panel h3 { margin-top: 12px; font-family: var(--serif); font-weight: 600; font-size: clamp(1.8rem, 3.4vw, 2.4rem); }
+  .panel .blurb { margin-top: 14px; font-size: 1.1rem; color: rgba(255,255,255,.82); max-width: 480px; }
+  .pills { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .pills span { padding: 5px 13px; border-radius: 999px; background: rgba(255,255,255,.16); font-size: .88rem; font-weight: 500; }
+  .ex { margin-top: 30px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.16); }
+  .ex ul { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .ex li { display: flex; gap: 12px; color: rgba(255,255,255,.9); }
+  .ex li::before { content: ''; flex: none; width: 6px; height: 6px; margin-top: 10px; border-radius: 50%; background: var(--gold); }
+
+  /* Steps + timeline */
+  .steps { position: relative; margin-top: 60px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; text-align: center; }
+  .steps::before { content: ''; position: absolute; top: 32px; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(11,31,58,.2), transparent); }
+  @media (max-width: 860px) { .steps { grid-template-columns: 1fr 1fr; } .steps::before { display: none; } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+  .step .n { position: relative; display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto; border-radius: 20px; background: #fff; color: var(--teal); box-shadow: 0 18px 36px -18px rgba(11,31,58,.4), 0 0 0 1px var(--line); }
+  .step .n svg { width: 28px; height: 28px; }
+  .step .n em { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font: 700 .75rem var(--sans); }
+  .step h3 { margin-top: 22px; font-size: 1.1rem; }
+  .step p { margin-top: 8px; color: var(--muted); }
+  .cycle { margin-top: 90px; padding: clamp(24px, 4vw, 42px); border-radius: 32px; background: #fff; border: 1px solid var(--line); }
+  .cycle-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; }
+  .cycle-head small { font-size: .78rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--teal); }
+  .cycle-head h3 { margin-top: 8px; font-family: var(--serif); font-size: 1.9rem; font-weight: 600; }
+  .legend { display: flex; gap: 16px; font-size: .9rem; font-weight: 500; }
+  .legend span { display: flex; align-items: center; gap: 8px; }
+  .legend span::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+  .weeks { margin: 34px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .weeks { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .weeks { grid-template-columns: 1fr 1fr; } }
+  .weeks li { padding: 20px; border-radius: 20px; background: var(--bg); }
+  .weeks li::before { content: ''; display: block; width: 40px; height: 6px; border-radius: 6px; background: var(--c); }
+  .weeks small { display: block; margin-top: 16px; font-size: .72rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: rgba(11,31,58,.4); }
+  .weeks b { display: block; margin-top: 2px; }
+  .weeks p { margin-top: 8px; font-size: .88rem; color: var(--muted); }
+
+  /* Conference */
+  .conf { position: relative; overflow: hidden; background: var(--ink); color: #fff; }
+  .conf .gridbg { background-image: linear-gradient(to right, rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.06) 1px, transparent 1px); -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%); mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%); }
+  .conf .kicker { background: rgba(255,255,255,.1); color: var(--teal2); }
+  .conf .two { position: relative; align-items: center; }
+  .conf h2 { font-size: clamp(2.4rem, 5.6vw, 4.2rem); }
+  .conf .lede { color: rgba(255,255,255,.72); }
+  .conf .note { margin-top: 14px; color: rgba(255,255,255,.5); }
+  .ccards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 520px) { .ccards { grid-template-columns: 1fr; } }
+  .ccard { padding: 28px; border-radius: 26px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); transition: border-color .3s, background .3s; }
+  .ccard:hover { border-color: rgba(217,165,33,.45); background: rgba(255,255,255,.07); }
+  .ccard b { font-family: var(--serif); font-size: 2.8rem; font-weight: 600; color: rgba(217,165,33,.85); }
+  .ccard h3 { margin-top: 12px; font-size: 1.1rem; }
+  .ccard p { margin-top: 8px; color: rgba(255,255,255,.6); }
+
+  /* Portal preview */
+  .shot { position: relative; margin-top: 56px; }
+  .shot::before { content: ''; position: absolute; inset: -24px -40px; border-radius: 48px; background: linear-gradient(135deg, rgba(27,127,153,.22), transparent 50%, rgba(217,165,33,.2)); filter: blur(30px); }
+  .window { position: relative; overflow: hidden; border-radius: 28px; background: #fff; border: 1px solid var(--line); box-shadow: 0 40px 80px -40px rgba(11,31,58,.55); }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  .bar i { width: 12px; height: 12px; border-radius: 50%; }
+  .bar span { margin-left: 14px; padding: 3px 12px; border-radius: 8px; background: #fff; font-size: .75rem; color: var(--muted); box-shadow: 0 0 0 1px var(--line); }
+  .win { display: grid; grid-template-columns: 200px 1fr; }
+  @media (max-width: 720px) { .win { grid-template-columns: 1fr; } .side { display: none; } }
+  .side { padding: 16px; border-right: 1px solid var(--line); }
+  .side p { padding: 8px 12px; border-radius: 10px; font-size: .88rem; font-weight: 500; color: var(--muted); }
+  .side p:first-child { background: rgba(27,127,153,.1); color: var(--teal); }
+  .main { padding: 26px; }
+  .main > b { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; }
+  .mini { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 560px) { .mini { grid-template-columns: 1fr; } }
+  .mini div { overflow: hidden; border-radius: 18px; border: 1px solid var(--line); }
+  .mini header { height: 80px; padding: 14px; color: #fff; font-weight: 600; }
+  .mini p { margin: 14px; height: 8px; border-radius: 4px; background: rgba(11,31,58,.08); }
+  .mini p + p { width: 50%; }
+  .mini2 { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 560px) { .mini2 { grid-template-columns: 1fr; } }
+  .mini2 > div { padding: 16px; border-radius: 18px; border: 1px solid var(--line); font-size: .88rem; }
+  .mini2 small { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: rgba(11,31,58,.4); }
+  .mini2 .dot { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 500; }
+  .mini2 .dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .mini2 .flux { display: flex; align-items: center; gap: 14px; background: var(--ink); color: #fff; border: 0; }
+  .mini2 .flux svg { width: 32px; height: 32px; color: var(--teal2); }
+  .feats { margin-top: 56px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+  @media (max-width: 860px) { .feats { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .feats { grid-template-columns: 1fr; } }
+  .feats svg { width: 28px; height: 28px; color: var(--teal); }
+  .feats h3 { margin-top: 14px; font-size: 1rem; }
+  .feats p { margin-top: 6px; font-size: .92rem; color: var(--muted); }
+
+  /* Team */
+  .team { background: var(--paper2); }
+  .team .two { grid-template-columns: 1fr 1.4fr; }
+  @media (max-width: 860px) { .team .two { grid-template-columns: 1fr; } }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 520px) { .roles { grid-template-columns: 1fr; } }
+  .role { display: flex; gap: 14px; padding: 20px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+  .role em { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(11,31,58,.05); color: var(--teal); font: 600 1rem var(--serif); }
+  .role b { display: block; }
+  .role span { display: block; margin-top: 2px; font-size: .9rem; color: var(--muted); }
+  .quotes { margin-top: 80px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  @media (max-width: 860px) { .quotes { grid-template-columns: 1fr; } }
+  .quotes figure { margin: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; padding: 32px; border-radius: 26px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+  .quotes blockquote { margin: 0; font-family: var(--serif); font-size: 1.3rem; line-height: 1.35; }
+  .quotes figcaption { font-size: .8rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--teal); }
+
+  /* FAQ */
+  .faq { max-width: 780px; }
+  .faq details { margin-top: 12px; padding: 0 24px; border-radius: 20px; background: #fff; border: 1px solid var(--line); transition: box-shadow .3s; }
+  .faq details[open] { box-shadow: 0 24px 40px -28px rgba(11,31,58,.4); }
+  .faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; font-weight: 600; cursor: pointer; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary i { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: rgba(11,31,58,.05); font-style: normal; font-size: 1.3rem; transition: transform .3s, background .3s, color .3s; }
+  .faq details[open] summary i { transform: rotate(45deg); background: var(--teal); color: #fff; }
+  .faq details p { padding-bottom: 22px; color: var(--muted); }
+  .faq .more { margin-top: 30px; text-align: center; color: var(--muted); }
+  .faq .more a { color: var(--teal); font-weight: 600; }
+
+  /* CTA + footer */
+  .cta { position: relative; overflow: hidden; max-width: 1160px; margin: 0 auto 90px; padding: clamp(46px, 8vw, 90px) 24px; border-radius: 40px; text-align: center; color: #fff; background: linear-gradient(135deg, var(--teal), var(--ink2) 55%, var(--ink)); }
+  .cta .gridbg { opacity: .7; background-image: linear-gradient(to right, rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.07) 1px, transparent 1px); -webkit-mask-image: none; mask-image: none; }
+  .cta > * { position: relative; }
+  .cta h2 { max-width: 760px; margin: 22px auto 0; font-size: clamp(2.2rem, 5.4vw, 4rem); }
+  .cta p { max-width: 560px; margin: 18px auto 0; font-size: 1.1rem; color: rgba(255,255,255,.72); }
+  .cta .row { margin-top: 34px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .cta .btn-pri { background: #fff; color: var(--ink); }
+  .cta .btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+  .cta .btn-ghost:hover { background: rgba(255,255,255,.1); }
+  footer { background: #fff; border-top: 1px solid var(--line); }
+  .foot { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 40px; padding: 56px 22px; }
+  @media (max-width: 760px) { .foot { grid-template-columns: 1fr; } }
+  .foot p { margin-top: 14px; max-width: 360px; color: var(--muted); }
+  .foot h4 { margin: 0; font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; color: rgba(11,31,58,.4); }
+  .foot ul { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .foot ul a { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: rgba(11,31,58,.75); }
+  .foot ul a:hover { color: var(--teal); }
+  .foot ul svg { width: 16px; height: 16px; }
+  .legal { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 22px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+  .powered { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; color: var(--ink); }
+  .powered img { width: 22px; height: 22px; border-radius: 6px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .rise { opacity: 1; transform: none; }
+  }
+</style>
+<link rel="stylesheet" href="public/css/flux-polish.css?v=5a39242d">
+<style>body{--fx-accent:var(--teal)}</style>
+</head>
+<body>
+
+<nav class="nav" id="nav" aria-label="JREP">
+  <div class="nav-in">
+    <a class="brand" href="#top"><img src="public/partners/jrep/mark.png" alt="" width="40" height="40"><span><b>JREP</b><small>Junior Research</small></span></a>
+    <div class="links">
+      <a href="#about">About</a><a href="#tracks">Tracks</a><a href="#program">Program</a><a href="#conference">Conference</a><a href="#portal">Portal</a><a href="#faq">FAQ</a>
+    </div>
+    <div class="nav-cta">
+      <a class="signin" href="jrep-portal.html">Portal</a>
+      <a class="btn btn-pri" data-apply href="#">Apply now</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+  <section class="hero">
+    <div class="gridbg"></div>
+    <div class="blob" style="width:720px;height:720px;left:50%;top:-320px;transform:translateX(-50%);background:rgba(27,127,153,.22)"></div>
+    <div class="blob" style="width:420px;height:420px;right:-160px;top:160px;background:rgba(217,165,33,.2)"></div>
+    <div class="wrap hero-grid">
+      <div>
+        <span class="badge rise"><i></i>Now accepting applications · Cycle 01</span>
+        <h1 class="rise" style="--d:.08s">Research<br>starts <em class="grad">here.</em></h1>
+        <p class="lede rise" style="--d:.16s">The <strong>Junior Research Exposure Program</strong> takes middle schoolers from “I wonder…” to presenting real research on a conference stage in six weeks, guided by high school mentors.</p>
+        <div class="row rise" style="--d:.24s">
+          <a class="btn btn-pri" data-apply href="#">Apply for Cycle 01 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <a class="btn btn-ghost" data-interest href="#">Join the interest list</a>
+        </div>
+        <div class="stats rise" style="--d:.32s">
+          <div><b data-fx-count="6">6</b><span>Research tracks</span></div>
+          <div><b data-fx-count="5">5</b><span>Max team size</span></div>
+          <div><b>1:1</b><span>Mentor support</span></div>
+          <div><b>100%</b><span>Student led</span></div>
+        </div>
+      </div>
+      <div class="orbit rise" style="--d:.2s" aria-hidden="true">
+        <div class="ring" style="inset:6%"></div>
+        <div class="ring" style="inset:17%;border-style:solid;border-color:rgba(11,31,58,.08)"></div>
+        <div class="spin" id="orbit"></div>
+        <div class="core"><img src="public/partners/jrep/logo.png" alt="" width="400" height="400"></div>
+        <div class="chip" style="left:-14px;top:9%"><i style="background:rgba(16,185,129,.14);color:#059669">✓</i><div><b>Abstract turned in</b><small>Week 4 · Life Sciences</small></div></div>
+        <div class="chip" style="right:-14px;bottom:9%;animation-delay:-3.5s"><i style="background:rgba(217,165,33,.16)">🏆</i><div><b>Track award</b><small>Conference day</small></div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div class="marquee-in" id="marquee"></div></div>
+
+  <section class="sec about" id="about">
+    <div class="wrap">
+      <div class="two">
+        <div class="rise">
+          <span class="kicker">About JREP</span>
+          <h2 style="margin-top:20px">Built by students who remember being curious <em style="color:var(--teal)">and stuck.</em></h2>
+        </div>
+        <div class="body rise" style="--d:.12s">
+          <p>JREP is a student-led initiative from high schoolers who love research and want to make it reachable for middle schoolers everywhere. No lab coat, no prior experience, no pressure.</p>
+          <p>Over one cycle you learn to ask sharp questions, explore a topic you care about, and complete your first guided research project. Then you present it, live, at the JREP conference.</p>
+          <p class="motto">Explore. Research. Excel.</p>
+        </div>
+      </div>
+      <div class="cards" id="benefits"></div>
+    </div>
+  </section>
+
+  <section class="sec tracks" id="tracks">
+    <div class="wrap">
+      <div class="rise" style="max-width:660px">
+        <span class="kicker">Six research tracks</span>
+        <h2 style="margin-top:20px">Pick the question you can’t stop thinking about.</h2>
+        <p class="lede">Every track comes with curated guidance, a dedicated mentor and example projects to spark ideas.</p>
+      </div>
+      <div class="tx rise" style="--d:.12s">
+        <div class="tabs" role="tablist" aria-label="Research tracks" id="tabs"></div>
+        <div id="panel" role="tabpanel"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="program">
+    <div class="wrap">
+      <div class="center rise">
+        <span class="kicker">How it works</span>
+        <h2 style="margin-top:20px">From curious to conference<br>in four steps.</h2>
+      </div>
+      <div class="steps" id="steps"></div>
+      <div class="cycle rise">
+        <div class="cycle-head">
+          <div><small>One cycle · six weeks</small><h3>Four weeks to research. Two to shine.</h3></div>
+          <div class="legend"><span style="--c:var(--teal)">Research</span><span style="--c:var(--gold)">Present</span></div>
+        </div>
+        <ol class="weeks" id="weeks"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec conf" id="conference">
+    <div class="gridbg"></div>
+    <div class="blob" style="width:520px;height:520px;left:20%;bottom:-260px;background:rgba(27,127,153,.32)"></div>
+    <div class="blob" style="width:400px;height:400px;right:0;top:-120px;background:rgba(217,165,33,.2)"></div>
+    <div class="wrap two">
+      <div class="rise">
+        <span class="kicker">The final conference</span>
+        <h2 style="margin-top:20px">Your research.<br><em class="grad">Your stage.</em></h2>
+        <p class="lede">Every cycle ends with a conference-style event. Teams present to a panel and an audience, get judged by mentors and guest judges, and walk away with feedback, certificates and awards.</p>
+        <p class="note">In person in Michigan. Virtual for students joining from out of state.</p>
+      </div>
+      <div class="ccards" id="conf"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="portal">
+    <div class="wrap">
+      <div class="center rise">
+        <span class="kicker">The JREP portal</span>
+        <h2 style="margin-top:20px">Everything for your project,<br>one sign-in away.</h2>
+        <p class="lede">Students and mentors sign in with a free Flux account and get a classroom built for research, not busywork.</p>
+      </div>
+      <div class="shot rise" style="--d:.1s" aria-hidden="true">
+        <div class="window">
+          <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>fluxplanner.app/jrep-portal</span></div>
+          <div class="win">
+            <div class="side"><p>Home</p><p>To-do</p><p>My schedule</p><p>Flux Sync</p></div>
+            <div class="main">
+              <b>Good afternoon, Maya</b>
+              <div class="mini" id="miniCards"></div>
+              <div class="mini2">
+                <div><small>Due this week</small><span class="dot" style="--c:var(--teal)">Hypothesis + 5 sources · Fri</span><span class="dot" style="--c:var(--gold)">Mentor check-in · Tue 4:30</span></div>
+                <div class="flux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg><div><b>In your Flux Planner</b><br><span style="color:rgba(255,255,255,.6)">Every deadline, on your calendar</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="feats" id="feats"></div>
+      <div class="center rise" style="margin-top:48px"><a class="btn btn-pri" href="jrep-portal.html">Open the portal <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    </div>
+  </section>
+
+  <section class="sec team">
+    <div class="wrap">
+      <div class="two">
+        <div class="rise">
+          <span class="kicker">The founding team</span>
+          <h2 style="margin-top:20px">Run by high schoolers. Built for you.</h2>
+          <p class="lede">100% student led, from the curriculum to conference day.</p>
+        </div>
+        <div class="roles" id="roles"></div>
+      </div>
+      <div class="quotes" id="quotes"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <div class="wrap faq">
+      <div class="center rise"><span class="kicker">FAQ</span><h2 style="margin-top:20px">Questions, answered.</h2></div>
+      <div id="faqList"></div>
+      <p class="more">Still wondering? Email <a href="mailto:jreprogram@gmail.com">jreprogram@gmail.com</a></p>
+    </div>
+  </section>
+
+  <section style="padding:0 16px">
+    <div class="cta rise">
+      <div class="gridbg"></div>
+      <div class="blob" style="width:320px;height:320px;right:-80px;top:-80px;background:rgba(217,165,33,.35)"></div>
+      <span class="kicker" style="background:rgba(255,255,255,.12);color:#fff">Cycle 01</span>
+      <h2>Ready to start your first research project?</h2>
+      <p>Spots are limited. Apply now, or join the interest list to stay in the loop.</p>
+      <div class="row">
+        <a class="btn btn-pri" data-apply href="#">Apply now <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-ghost" data-interest href="#">Interest form</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="#top"><img src="public/partners/jrep/mark.png" alt="" width="40" height="40"><span><b>JREP</b><small>Junior Research Exposure Program</small></span></a>
+      <p>A student-led initiative making research accessible to middle schoolers everywhere.</p>
+    </div>
+    <div>
+      <h4>Program</h4>
+      <ul><li><a href="#tracks">Research tracks</a></li><li><a href="#program">How it works</a></li><li><a href="#conference">Conference</a></li><li><a href="jrep-portal.html">Student portal</a></li></ul>
+    </div>
+    <div>
+      <h4>Connect</h4>
+      <ul>
+        <li><a href="mailto:jreprogram@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>jreprogram@gmail.com</a></li>
+        <li><a href="https://www.instagram.com/jreprogram/" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>@jreprogram</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap legal">
+    <span>© 2026 JREP · Built with curiosity by students.</span>
+    <a class="powered" href="https://fluxplanner.app/"><img src="icons/icon-192.png" alt="" width="22" height="22">Powered by Flux</a>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    'use strict';
+    var APPLY = 'https://docs.google.com/forms/d/e/1FAIpQLSdLc04D1x3HWE_ab3WieA-yAhehlcQTmJtmAe_yg5d_CS8Gjw/viewform';
+    var INTEREST = 'https://docs.google.com/forms/d/139Vfcd0kc4Ve8zuMr85QGtQOQ4KbnAKWe1pOddB8FwE/viewform';
+    function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+    function $(id) { return document.getElementById(id); }
+    var ICON = {
+      dna: '<path d="M2 15c6.667-6 13.333 0 20-6M9 22c1.798-1.998 2.518-3.995 2.807-5.993M15 2c-1.798 1.998-2.518 3.995-2.807 5.993M17 6l-2.5-2.5M14 8l-1-1M7 18l2.5 2.5M3.5 14.5l.5.5M20 9l.5.5M6.5 12.5l1 1M16.5 10.5l1 1M10 16l1.5 1.5"/>',
+      rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/><path d="M9 12H4s.55-3.030 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+      atom: '<circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.030.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/>',
+      brain: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>',
+      landmark: '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4Z"/>',
+      trending: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+    };
+    function svg(name, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[name] || name) + '</svg>'; }
+
+    var TRACKS = [
+      { name: 'Life Sciences & Health', short: 'Life Sciences', color: '#0f9d7a', icon: 'dna', blurb: 'Biology, medicine, the psychology of well-being and human health.', topics: ['Biology', 'Medicine', 'Well-being', 'Human health'], ex: ['How does sleep length affect reaction time?', 'A literature review of how exercise changes mood'] },
+      { name: 'Engineering, Outer Space & Applied Tech', short: 'Engineering & Space', color: '#3b5bdb', icon: 'rocket', blurb: 'Robotics, design, software, outer space and applied technology.', topics: ['Robotics', 'Design', 'Software', 'Outer space'], ex: ['Which paper-airplane wing shape flies farthest?', 'How many satellites pass over Michigan each night?'] },
+      { name: 'Physical & Environmental', short: 'Physical & Env.', color: '#e8590c', icon: 'atom', blurb: 'Physics, chemistry and the climate around us.', topics: ['Physics', 'Chemistry', 'Climate'], ex: ['Does water temperature change how fast sugar dissolves?', 'Tracking local air quality across a school week'] },
+      { name: 'Behavioral & Social', short: 'Behavioral & Social', color: '#c2255c', icon: 'brain', blurb: 'Psychology, sociology and how people think and interact.', topics: ['Psychology', 'Sociology', 'Decision making'], ex: ['Do background colors change how well we remember words?', 'A survey on how students pick their lunch table'] },
+      { name: 'Humanities & Global Studies', short: 'Humanities', color: '#9c36b5', icon: 'landmark', blurb: 'History, law, art, culture, ethics and global perspectives.', topics: ['History', 'Law', 'Art', 'Ethics'], ex: ['How did one local landmark shape its neighbourhood?', 'Comparing school rules across three countries'] },
+      { name: 'Economics & Innovation', short: 'Economics', color: '#c08a00', icon: 'trending', blurb: 'Business, economics, entrepreneurship and innovation.', topics: ['Business', 'Economics', 'Entrepreneurship'], ex: ['What makes students choose one snack brand over another?', 'A pricing experiment for a class bake sale'] },
+    ];
+    var BENEFITS = [
+      ['<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>', 'No experience needed', 'Built for total beginners. We start from the basics.'],
+      ['<circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/>', 'Awards & certificates', 'Every participant earns a certificate; standout teams win awards.'],
+      ['<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>', 'Guided support', '1:1 mentorship and structured weekly check-ins.'],
+      ['<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>', 'Real presentation', 'Present live at a conference-style event.'],
+      ['<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>', 'Team collaboration', 'Go solo or build a team of up to 5.'],
+      ['<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>', 'Build confidence', 'Learn to ask good questions and stand behind your answers.'],
+    ];
+    var STEPS = [
+      ['<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>', 'Explore Topics', 'Pick one of six research tracks and find the question you actually care about.'],
+      ['<path d="M10 2v7.31M14 9.3V2M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>', 'Build Your Project', 'Form a hypothesis, gather sources and design a beginner-sized project.'],
+      ['<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>', 'Receive Guidance', 'Weekly check-ins and 1:1 feedback from high school research mentors.'],
+      ['<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>', 'Present Your Research', 'Take the stage at the JREP conference in front of judges and an audience.'],
+    ];
+    var WEEKS = [
+      ['Research', 'Kickoff & topic', 'Meet your mentor, pick a track and a question.'],
+      ['Research', 'Hypothesis & sources', 'Write a hypothesis and collect your first sources.'],
+      ['Research', 'Investigate', 'Run your experiment, survey or literature review.'],
+      ['Research', 'Abstract', 'Turn your findings into a one-page abstract.'],
+      ['Present', 'Build the talk', 'Draft slides from your abstract and rehearse.'],
+      ['Present', 'Conference day', 'Present, get judged and celebrate.'],
+    ];
+    var CONF = [
+      ['Live presentations', 'Each team presents to a panel and an audience.'],
+      ['Judged with feedback', 'Mentors and guest judges score and give feedback.'],
+      ['Track awards', 'Top projects in every track receive special recognition.'],
+      ['Certificates for all', 'Every participant earns a certificate of completion.'],
+    ];
+    var FEATS = [
+      ['<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>', 'Classroom dashboard', 'Your track as a class: announcements, classwork, your team and your mentor in one place.'],
+      ['<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>', 'Turn in & get feedback', 'Submit each milestone with a link and get grades and written feedback from your mentor.'],
+      ['<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 'My schedule', 'A week view of every workshop, check-in and deadline, plus your own study blocks.'],
+      ['<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>', 'Flux Sync', 'Your JREP deadlines and sessions show up in Flux Planner, next to the rest of your week.'],
+    ];
+    var ROLES = [
+      ['Program Director', 'Runs each cycle end to end.'], ['Curriculum Lead', 'Writes the weekly lessons and track guides.'],
+      ['Research Mentor', 'Coaches teams through every step.'], ['Outreach Lead', 'Brings JREP to new schools and families.'],
+      ['Student Coordinator', 'Keeps teams on schedule and supported.'], ['Conference Lead', 'Plans judging, awards and conference day.'],
+    ];
+    var QUOTES = [
+      ['This made research feel way less intimidating.', 'Future participant'],
+      ['I never thought I could make my own project before JREP.', 'Future participant'],
+      ['Finally a program that sees the potential in young passionate researchers.', 'Future parent'],
+    ];
+    var FAQ = [
+      ['Do I need any prior research experience?', 'Not at all. JREP is built for total beginners. We start from the basics and walk you through every step.'],
+      ['Is the program virtual or in person?', 'JREP is a Michigan-based program. Local students present in person at the conference; students outside Michigan present at a virtual conference, so anyone is welcome to join.'],
+      ['Can I work with a partner?', 'Yes. You can apply solo or as a team of up to 5.'],
+      ['What grades can join?', 'JREP is designed for middle school students (grades 6 to 8). Strong 5th and 9th graders may apply as well.'],
+      ['How long is the program?', 'Each cycle runs 6 weeks: 4 weeks of deep research ending in an abstract, then 2 weeks to build a presentation for conference day.'],
+      ['What kind of projects can I make?', 'Anything within one of our six research tracks, from a literature review to a small experiment or analysis.'],
+      ['How do I use the portal?', 'Once you’re accepted, sign in with a free Flux account and enter the class code your mentor gives you. Your track’s classroom, schedule and deadlines are all there.'],
+    ];
+
+    document.querySelectorAll('[data-apply]').forEach(function (a) { a.href = APPLY; a.rel = 'noopener'; });
+    document.querySelectorAll('[data-interest]').forEach(function (a) { a.href = INTEREST; a.rel = 'noopener'; });
+
+    $('orbit').innerHTML = TRACKS.map(function (t, i) {
+      var a = i / TRACKS.length * Math.PI * 2 - Math.PI / 2;
+      return '<div class="sat" style="left:' + (50 + Math.cos(a) * 50) + '%;top:' + (50 + Math.sin(a) * 50) + '%"><span style="background:' + t.color + '">' + svg(t.icon) + '</span></div>';
+    }).join('');
+    var words = [];
+    TRACKS.forEach(function (t) { words = words.concat(t.topics); });
+    $('marquee').innerHTML = words.concat(words).map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('');
+    $('benefits').innerHTML = BENEFITS.map(function (b, i) {
+      return '<div class="card rise" style="--d:' + (i * .07) + 's"><span class="ic">' + svg(b[0]) + '</span><h3>' + esc(b[1]) + '</h3><p>' + esc(b[2]) + '</p></div>';
+    }).join('');
+    $('steps').innerHTML = STEPS.map(function (s, i) {
+      return '<div class="step rise" style="--d:' + (i * .1) + 's"><span class="n">' + svg(s[0]) + '<em>' + (i + 1) + '</em></span><h3>' + esc(s[1]) + '</h3><p>' + esc(s[2]) + '</p></div>';
+    }).join('');
+    $('weeks').innerHTML = WEEKS.map(function (w, i) {
+      var r = w[0] === 'Research';
+      return '<li style="--c:' + (r ? 'var(--teal)' : 'var(--gold)') + ';--bg:' + (r ? 'rgba(27,127,153,.09)' : 'rgba(217,165,33,.13)') + '"><small>Week ' + (i + 1) + '</small><b>' + esc(w[1]) + '</b><p>' + esc(w[2]) + '</p></li>';
+    }).join('');
+    $('conf').innerHTML = CONF.map(function (c, i) {
+      return '<div class="ccard rise" style="--d:' + (i * .1) + 's"><b>0' + (i + 1) + '</b><h3>' + esc(c[0]) + '</h3><p>' + esc(c[1]) + '</p></div>';
+    }).join('');
+    $('miniCards').innerHTML = TRACKS.slice(0, 3).map(function (t) {
+      return '<div><header style="background:linear-gradient(135deg,' + t.color + ',#0b1f3a)">' + esc(t.short) + '</header><p></p><p></p></div>';
+    }).join('');
+    $('feats').innerHTML = FEATS.map(function (f, i) {
+      return '<div class="rise" style="--d:' + (i * .08) + 's">' + svg(f[0]) + '<h3>' + esc(f[1]) + '</h3><p>' + esc(f[2]) + '</p></div>';
+    }).join('');
+    $('roles').innerHTML = ROLES.map(function (r, i) {
+      return '<div class="role rise" style="--d:' + (i * .06) + 's"><em>' + (i + 1) + '</em><div><b>' + esc(r[0]) + '</b><span>' + esc(r[1]) + '</span></div></div>';
+    }).join('');
+    $('quotes').innerHTML = QUOTES.map(function (q, i) {
+      return '<figure class="rise" style="--d:' + (i * .1) + 's"><blockquote>“' + esc(q[0]) + '”</blockquote><figcaption>' + esc(q[1]) + '</figcaption></figure>';
+    }).join('');
+    $('faqList').innerHTML = FAQ.map(function (f) {
+      return '<details class="rise"><summary>' + esc(f[0]) + '<i aria-hidden="true">+</i></summary><p>' + esc(f[1]) + '</p></details>';
+    }).join('');
+
+    /* Tracks: a tab list beside the chosen track's panel. */
+    var active = 0;
+    function drawTracks() {
+      $('tabs').innerHTML = TRACKS.map(function (t, i) {
+        return '<button type="button" class="tab" role="tab" id="tab-' + i + '" aria-controls="panel" aria-selected="' + (i === active) + '" tabindex="' + (i === active ? 0 : -1) + '" data-i="' + i + '"><span class="sw" style="background:' + t.color + '">' + svg(t.icon) + '</span><span><small>Track 0' + (i + 1) + '</small><b>' + esc(t.name) + '</b></span></button>';
+      }).join('');
+      var t = TRACKS[active];
+      var p = $('panel');
+      p.setAttribute('aria-labelledby', 'tab-' + active);
+      p.innerHTML = '<div class="panel" style="background:linear-gradient(145deg,' + t.color + ',#0b1f3a 85%)">' + svg(t.icon, 'big') +
+        '<small>Track 0' + (active + 1) + '</small><h3>' + esc(t.name) + '</h3><p class="blurb">' + esc(t.blurb) + '</p>' +
+        '<div class="pills">' + t.topics.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' +
+        '<div class="ex"><small>Example projects</small><ul>' + t.ex.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></div>';
+    }
+    function pick(i, focus) {
+      var next = (i + TRACKS.length) % TRACKS.length;
+      if (next === active) return;
+      active = next;
+      drawTracks();
+      if (focus) $('tab-' + active).focus();
+    }
+    $('tabs').addEventListener('click', function (e) { var b = e.target.closest('.tab'); if (b) pick(+b.dataset.i); });
+    $('tabs').addEventListener('mouseover', function (e) { var b = e.target.closest('.tab'); if (b && matchMedia('(hover: hover)').matches) pick(+b.dataset.i); });
+    $('tabs').addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); pick(active + 1, true); }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pick(active - 1, true); }
+    });
+    drawTracks();
+
+    /* Nav goes solid once the page scrolls; blocks rise as they come on screen. */
+    var nav = $('nav');
+    var pending = [].slice.call(document.querySelectorAll('.rise'));
+    function onScroll() {
+      nav.classList.toggle('solid', window.scrollY > 24);
+      var h = window.innerHeight;
+      pending = pending.filter(function (el) {
+        if (el.getBoundingClientRect().top < h - 40) { el.classList.add('on'); return false; }
+        return true;
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    onScroll();
+  })();
+</script>
+<script defer src="public/js/flux-polish.js?v=a08d636a"></script>
+</body>
+</html>
