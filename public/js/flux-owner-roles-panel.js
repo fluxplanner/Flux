@@ -92,6 +92,10 @@
         { key: 'site:maintenance', label: 'Use Flux during maintenance', note: 'No maintenance screen, and saving still works.' },
         { key: 'site:read_only', label: 'Keep saving while Flux is read-only', note: 'Their changes still reach the cloud.' },
       ] },
+      { title: 'JREP', items: [
+        { key: 'jrep:mentor', label: 'JREP mentor', note: 'Joins JREP classes as a mentor: posts work, sees turned-in work and grades it. Also sees JREP while it is hidden.' },
+        { key: 'jrep:director', label: 'JREP director', note: 'Sees and runs every JREP track, with each class code. Also sees JREP while it is hidden.' },
+      ] },
       { title: 'Posting', items: [
         { key: 'posting:lockdown', label: 'Post while posting is paused', note: 'Ignores the lockdown in Moderation. A mute still applies.' },
         { key: 'posting:slow', label: 'Skip slow-downs', note: 'Posts without waiting, even if you slowed this account.' },

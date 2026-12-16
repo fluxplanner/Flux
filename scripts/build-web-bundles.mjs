@@ -189,6 +189,8 @@ const synara = fs.existsSync(path.join(SYNARA, 'js', 'main.js')) ? await buildSy
 const aorta = await buildAortaVault();
 // Lumen Companion (lumen-companion.html) is built the same way.
 const lumen = await buildAortaVault('flux-lumen-vault.mjs', 'flux-lumen_vault.js');
+// And the JREP portal (jrep-portal.html).
+const jrep = await buildAortaVault('flux-jrep-vault.mjs', 'flux-jrep_vault.js');
 // Owner Controls (owner.html) is its own app. Not precached: nobody else loads it.
 const owner = [
   await buildVendor('flux-owner_vendor.js', manifest.ownerVendor),
@@ -199,7 +201,7 @@ const owner = [
 /* ── Post-build wiring (B5.4) ── */
 
 // 1. Prune stale bundle outputs (older hashes) so git status stays exact.
-const keep = new Set([...results.map((r) => r.out), ...synara.map((r) => r.out), ...owner.map((r) => r.out), ...aorta.map((r) => r.out), ...lumen.map((r) => r.out), 'precache-manifest.json']);
+const keep = new Set([...results.map((r) => r.out), ...synara.map((r) => r.out), ...owner.map((r) => r.out), ...aorta.map((r) => r.out), ...lumen.map((r) => r.out), ...jrep.map((r) => r.out), 'precache-manifest.json']);
 for (const f of fs.readdirSync(OUT)) {
   if (!keep.has(f) && /^flux(-\w+)?\.[0-9a-f]{8}\.(js|css)$/.test(f)) fs.unlinkSync(path.join(OUT, f));
   if (!keep.has(f) && /^flux(-\w+)?\.(js|css)$/.test(f)) fs.unlinkSync(path.join(OUT, f)); // pre-hash era outputs
@@ -241,16 +243,16 @@ for (const AORTA_PAGE of ['aorta.html', 'aorta-project.html']) {
   }
 }
 
-// 2a-lumen. lumen-companion.html loads its vault the same way.
-{
-  const LUMEN_HTML = path.join(ROOT, 'lumen-companion.html');
-  if (fs.existsSync(LUMEN_HTML)) {
-    let page = fs.readFileSync(LUMEN_HTML, 'utf8');
-    for (const r of lumen) {
+// 2a-lumen. lumen-companion.html and jrep-portal.html load their vaults the same way.
+for (const [PAGE, built] of [['lumen-companion.html', lumen], ['jrep-portal.html', jrep]]) {
+  const PAGE_HTML = path.join(ROOT, PAGE);
+  if (fs.existsSync(PAGE_HTML)) {
+    let page = fs.readFileSync(PAGE_HTML, 'utf8');
+    for (const r of built) {
       const [base, ext] = r.name.split('.');
       page = page.replace(new RegExp(`public/bundles/${base}(\\.[0-9a-f]{8})?\\.${ext}`, 'g'), `public/bundles/${r.out}`);
     }
-    fs.writeFileSync(LUMEN_HTML, page);
+    fs.writeFileSync(PAGE_HTML, page);
   }
 }
 
@@ -279,7 +281,7 @@ const PRODUCT_PAGES = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/pr
 // The tool pages are not Suite apps (they open inside other apps) but load
 // plain scripts all the same.
 const TOOL_PAGES = ['paper', 'units', 'cite', 'balance', 'formulae', 'score', 'timer', 'plan', 'data', 'lab', 'spell', 'timetable'].map((p) => p + '.html');
-for (const page of [...new Set([...PRODUCT_PAGES, ...TOOL_PAGES, 'owner.html', 'operator.html', 'grapher.html', 'calculator.html', 'periodic.html', 'composer.html', 'flashcards.html', 'translate.html', 'pixel.html', 'synara.html', 'partners.html', 'landing.html', 'suite.html', 'split.html', 'teacher.html', 'synara-welcome.html', 'aorta-project.html', 'aorta.html', 'index.html'])]) {
+for (const page of [...new Set([...PRODUCT_PAGES, ...TOOL_PAGES, 'owner.html', 'operator.html', 'grapher.html', 'calculator.html', 'periodic.html', 'composer.html', 'flashcards.html', 'translate.html', 'pixel.html', 'synara.html', 'partners.html', 'landing.html', 'suite.html', 'split.html', 'teacher.html', 'synara-welcome.html', 'aorta-project.html', 'aorta.html', 'jrep-portal.html', 'index.html'])]) {
   const file = path.join(ROOT, page);
   if (!fs.existsSync(file)) continue;
   const before = fs.readFileSync(file, 'utf8');

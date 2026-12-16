@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<!-- Meta CSP, as on the other partner pages; flux-frame-guard.js stops framing. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; frame-src 'none'; form-action 'self'">
+<script src="public/js/flux-frame-guard.js?v=9afa87b3"></script>
+<script src="public/js/flux-sb-config.js?v=0e98cf61"></script>
+<script src="public/js/flux-clean-url.js?v=3bad4bc6"></script>
+<script src="public/js/flux-app-visibility.js?v=9651b40e" data-app="jrep"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JREP Portal</title>
+<meta name="description" content="The JREP classroom: your track, your mentor, every deadline and your schedule, synced to Flux Planner.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f7f6f1">
+<link rel="icon" type="image/png" href="public/partners/jrep/mark.png">
+<!--
+  JREP PORTAL  ·  a Flux Partner (see jrep.html for the program's website).
+
+  A classroom in the style of Google Classroom, one class per research track:
+    Home       class cards, what's due, join with a class code
+    Class      Stream (posts + comments) · Classwork (by week, turn in, review
+               and grade) · People · Grades (mentors) / My work (students)
+    To-do      what's left to turn in; for mentors, what's left to grade
+    Schedule   a week view of workshops, track check-ins, deadlines, the
+               conference, and the student's own study blocks
+    Flux Sync  writes "flux_jrep_agenda" in this browser so Flux Planner's
+               calendar shows JREP (public/js/flux-jrep-link.js), and gives
+               a .ics file for Google or Apple Calendar
+
+  Accounts are Flux accounts: signing in happens on the planner (index.html),
+  which sends people back here (app.js, flux_return_to). Data lives in
+  Supabase (supabase/migrations/20261216230000_jrep_classroom.sql) and is
+  reached only through window.FluxJrepVault (public/js/flux-jrep-vault.mjs);
+  row-level security decides who sees what, this page only hides buttons.
+
+  Mentors and the director are chosen by the owner in Owner Controls
+  (roles with jrep:mentor / jrep:director). Students join with a class code.
+
+  Cycle dates below (CYCLE.start) are a placeholder until JREP confirms them.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0b1f3a; --teal: #1b7f99; --teal2: #2bb3c0; --gold: #d9a521; --red: #d6455d; --green: #0f9d7a;
+    --paper: #f7f6f1; --paper2: #eeece4; --card: #fff; --muted: #5c6b80; --line: rgba(11,31,58,.1);
+    --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --r: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid rgba(27,127,153,.45); outline-offset: 2px; }
+  h1, h2, h3 { margin: 0; line-height: 1.15; letter-spacing: -.015em; }
+  p { margin: 0; }
+  .serif { font-family: var(--serif); font-weight: 600; }
+  .muted { color: var(--muted); }
+  .small { font-size: .85rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Buttons + fields */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 999px; border: 1px solid transparent; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; transition: background .2s, transform .15s, box-shadow .2s; white-space: nowrap; }
+  .btn:hover { background: var(--teal); }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--ink); border-color: rgba(11,31,58,.18); }
+  .btn.ghost:hover { background: rgba(11,31,58,.05); }
+  .btn.soft { background: rgba(27,127,153,.1); color: var(--teal); }
+  .btn.soft:hover { background: rgba(27,127,153,.18); }
+  .btn.danger { background: transparent; color: var(--red); border-color: rgba(214,69,93,.3); }
+  .btn.danger:hover { background: rgba(214,69,93,.08); }
+  .btn.sm { padding: 7px 13px; font-size: .85rem; }
+  .btn svg { width: 17px; height: 17px; flex: none; }
+  .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
+  .icon-btn:hover { background: rgba(11,31,58,.06); color: var(--ink); }
+  .icon-btn svg { width: 18px; height: 18px; }
+  label.f { display: grid; gap: 6px; font-size: .85rem; font-weight: 600; }
+  .in { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(11,31,58,.18); background: #fff; font-weight: 400; font-size: .95rem; transition: border-color .2s, box-shadow .2s; }
+  .in:focus { outline: 0; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(27,127,153,.15); }
+  textarea.in { resize: vertical; min-height: 84px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* Chips */
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; background: rgba(11,31,58,.06); color: var(--muted); white-space: nowrap; }
+  .chip.ok { background: rgba(15,157,122,.12); color: #0b7a5f; }
+  .chip.due { background: rgba(217,165,33,.16); color: #8a6400; }
+  .chip.late { background: rgba(214,69,93,.12); color: #b3263f; }
+  .chip.info { background: rgba(27,127,153,.12); color: var(--teal); }
+
+  /* Top bar */
+  .top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 16px; background: rgba(247,246,241,.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand img { width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+  .brand b { font-family: var(--serif); font-size: 1.15rem; letter-spacing: .04em; }
+  .brand span { color: var(--muted); font-weight: 500; }
+  .crumb { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-weight: 500; }
+  .crumb b { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top .spacer { flex: 1; }
+  .me { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; }
+  .me .name { font-size: .88rem; font-weight: 600; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avatar { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 700; font-size: .85rem; background: var(--c, var(--teal)); }
+  .avatar.lg { width: 40px; height: 40px; font-size: 1rem; }
+  .avatar svg, .crumb svg { width: 16px; height: 16px; flex: none; }
+  @media (max-width: 640px) { .me .name, .brand span, .crumb { display: none; } }
+
+  /* Shell */
+  .shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: calc(100vh - 64px); }
+  .side { position: sticky; top: 64px; align-self: start; height: calc(100vh - 64px); overflow-y: auto; padding: 14px 12px 20px; border-right: 1px solid var(--line); }
+  .nav-a { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px; border: 0; border-radius: 0 999px 999px 0; margin-left: -12px; padding-left: 26px; background: transparent; font-weight: 500; text-align: left; text-decoration: none; color: rgba(11,31,58,.8); }
+  .nav-a:hover { background: rgba(11,31,58,.05); }
+  .nav-a[aria-current="page"] { background: rgba(27,127,153,.13); color: var(--teal); font-weight: 600; }
+  .nav-a svg { width: 20px; height: 20px; flex: none; }
+  .nav-a .dot { display: grid; place-items: center; width: 28px; height: 28px; margin: -4px 0; border-radius: 50%; color: #fff; font-size: .78rem; font-weight: 700; background: var(--c); }
+  .nav-a .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side h4 { margin: 18px 0 6px 14px; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(11,31,58,.45); }
+  .side hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+  .side .powered { margin: 18px 14px 0; }
+  main { padding: 26px clamp(16px, 3vw, 36px) 110px; min-width: 0; }
+  .page { max-width: 1120px; margin: 0 auto; animation: in .35s ease; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
+  .tabbar { display: none; }
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; }
+    .side { display: none; }
+    .tabbar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.94); backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+    .tabbar a { display: grid; justify-items: center; gap: 2px; padding: 6px; border-radius: 12px; font-size: .7rem; font-weight: 600; text-decoration: none; color: var(--muted); }
+    .tabbar a[aria-current="page"] { color: var(--teal); background: rgba(27,127,153,.1); }
+    .tabbar svg { width: 22px; height: 22px; }
+  }
+
+  /* Cards + headings */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+  .pad { padding: 20px; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .head h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(1.7rem, 3.4vw, 2.3rem); }
+  .head p { margin-top: 6px; color: var(--muted); }
+  .sec-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 28px 0 12px; }
+  .sec-t h2 { font-size: 1.05rem; }
+  .empty { display: grid; justify-items: center; gap: 10px; padding: 40px 20px; text-align: center; color: var(--muted); }
+  .empty svg { width: 40px; height: 40px; color: rgba(11,31,58,.25); }
+  .empty b { color: var(--ink); font-size: 1.05rem; }
+
+  /* Home */
+  .hero-strip { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; padding: 22px 26px; border-radius: 24px; color: #fff; background: linear-gradient(120deg, var(--ink), #13294b 55%, var(--teal)); }
+  .hero-strip::after { content: ''; position: absolute; right: -60px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: rgba(217,165,33,.25); filter: blur(50px); }
+  .hero-strip > * { position: relative; }
+  .hero-strip small { font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+  .hero-strip b { display: block; margin-top: 4px; font-family: var(--serif); font-size: 1.35rem; font-weight: 600; }
+  .weeks6 { display: flex; gap: 6px; }
+  .weeks6 i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-style: normal; font-size: .8rem; font-weight: 700; background: rgba(255,255,255,.1); color: rgba(255,255,255,.7); }
+  .weeks6 i.done { background: rgba(255,255,255,.25); color: #fff; }
+  .weeks6 i.now { background: var(--gold); color: var(--ink); }
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+  @media (max-width: 1060px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
+  .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .ccard { position: relative; display: flex; flex-direction: column; overflow: hidden; min-height: 250px; border-radius: var(--r); background: #fff; border: 1px solid var(--line); text-decoration: none; transition: box-shadow .25s, transform .25s; }
+  .ccard:hover { box-shadow: 0 22px 40px -26px rgba(11,31,58,.55); transform: translateY(-2px); }
+  .ccard header { position: relative; height: 104px; padding: 16px 18px; color: #fff; background: linear-gradient(135deg, var(--c), #0b1f3a 140%); }
+  .ccard header::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 100% 0, rgba(255,255,255,.22), transparent 55%); }
+  .ccard header h3 { position: relative; font-size: 1.1rem; line-height: 1.25; text-decoration: underline transparent; }
+  .ccard:hover header h3 { text-decoration-color: rgba(255,255,255,.7); }
+  .ccard header span { position: relative; display: block; margin-top: 4px; font-size: .85rem; color: rgba(255,255,255,.8); }
+  .ccard .avatar { position: absolute; right: 16px; top: 78px; width: 52px; height: 52px; border: 3px solid #fff; font-size: 1.1rem; }
+  .ccard .body { flex: 1; padding: 22px 18px 12px; font-size: .88rem; }
+  .ccard .body small { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(11,31,58,.4); }
+  .ccard .body p + small { margin-top: 10px; }
+  .ccard footer { display: flex; justify-content: flex-end; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--line); }
+  .ccard.join { align-items: center; justify-content: center; gap: 10px; padding: 24px; border: 2px dashed rgba(11,31,58,.18); background: transparent; color: var(--muted); font-weight: 600; text-align: center; cursor: pointer; }
+  .ccard.join:hover { border-color: var(--teal); color: var(--teal); }
+  .ccard.join svg { width: 34px; height: 34px; }
+  .list { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); text-decoration: none; }
+  .li:first-child { border-top: 0; }
+  a.li:hover, button.li:hover { background: rgba(11,31,58,.03); }
+  button.li { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; background: transparent; text-align: left; }
+  .li .ic { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; color: #fff; background: var(--c, var(--teal)); }
+  .li .ic svg { width: 18px; height: 18px; }
+  .li .t { flex: 1; min-width: 0; }
+  .li .t b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .li .t span { display: block; font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Class page */
+  .banner { position: relative; overflow: hidden; min-height: 200px; display: flex; flex-direction: column; justify-content: flex-end; padding: 24px 28px; border-radius: 24px; color: #fff; background: linear-gradient(130deg, var(--c), #0b1f3a 120%); }
+  .banner svg.big { position: absolute; right: -20px; top: -30px; width: 240px; height: 240px; opacity: .14; }
+  .banner small { font-size: .75rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .banner h1 { margin-top: 6px; font-family: var(--serif); font-weight: 600; font-size: clamp(1.7rem, 4vw, 2.5rem); max-width: 720px; }
+  .banner .code { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; padding: 6px 6px 6px 14px; border-radius: 999px; background: rgba(255,255,255,.16); font-size: .88rem; align-self: flex-start; }
+  .banner .code b { font-family: ui-monospace, Menlo, monospace; font-size: 1rem; letter-spacing: .12em; }
+  .banner .code button { border: 0; padding: 5px 12px; border-radius: 999px; background: #fff; color: var(--ink); font-weight: 600; font-size: .8rem; }
+  .ctabs { position: sticky; top: 64px; z-index: 10; display: flex; gap: 4px; margin: 18px 0 24px; padding: 6px 0; background: var(--paper); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .ctabs a { padding: 10px 16px; border-radius: 10px 10px 0 0; font-weight: 600; text-decoration: none; color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; }
+  .ctabs a:hover { background: rgba(11,31,58,.04); color: var(--ink); }
+  .ctabs a[aria-current="page"] { color: var(--c); border-bottom-color: var(--c); }
+  .stream { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 22px; align-items: start; }
+  @media (max-width: 900px) { .stream { grid-template-columns: minmax(0, 1fr); } .stream > aside { display: none; } }
+  .compose { display: flex; gap: 12px; align-items: flex-start; padding: 16px; }
+  .compose form { flex: 1; display: grid; gap: 10px; }
+  .compose .closed { width: 100%; padding: 12px 4px; border: 0; background: transparent; text-align: left; color: var(--muted); }
+  .post { margin-top: 14px; }
+  .post .ph { display: flex; gap: 12px; align-items: center; padding: 16px 18px 0; }
+  .post .ph b { display: block; font-size: .92rem; }
+  .post .ph .grow span { font-size: .78rem; color: var(--muted); }
+  .post .pb { padding: 12px 18px 16px; white-space: pre-wrap; word-break: break-word; }
+  .post .pb a { color: var(--teal); }
+  .post.notice .ph .avatar { background: var(--c); }
+  .post.notice .pb b { display: block; margin-bottom: 2px; }
+  .comments { border-top: 1px solid var(--line); padding: 10px 18px 14px; }
+  .cm { display: flex; gap: 10px; padding: 6px 0; font-size: .88rem; }
+  .cm .avatar { width: 28px; height: 28px; font-size: .72rem; }
+  .cm b { margin-right: 6px; }
+  .cm span.when { font-size: .74rem; color: var(--muted); }
+  .cm p { white-space: pre-wrap; word-break: break-word; }
+  .cm .x { margin-left: auto; }
+  .cform { display: flex; gap: 8px; margin-top: 6px; }
+  .cform .in { padding: 8px 14px; border-radius: 999px; }
+
+  .wk { margin-top: 26px; }
+  .wk h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 2px solid var(--c); color: var(--c); font-family: var(--serif); font-size: 1.35rem; font-weight: 600; }
+  .wk h3 span { font-family: var(--sans); font-size: .82rem; font-weight: 500; color: var(--muted); }
+  .asg { border-radius: 14px; scroll-margin-top: 130px; transition: background .2s, box-shadow .2s; }
+  .asg.open { background: #fff; box-shadow: 0 0 0 1px var(--line), 0 18px 36px -28px rgba(11,31,58,.5); margin: 8px 0; }
+  .asg > button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border: 0; border-radius: 14px; background: transparent; text-align: left; }
+  .asg > button:hover { background: rgba(11,31,58,.04); }
+  .asg .ic { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: #fff; background: var(--c); }
+  .asg .ic svg { width: 19px; height: 19px; }
+  .asg .t { flex: 1; min-width: 0; }
+  .asg .t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .asg .t span { font-size: .82rem; color: var(--muted); }
+  .asg .more { padding: 4px 18px 20px 68px; display: grid; gap: 16px; }
+  @media (max-width: 560px) { .asg .more { padding-left: 16px; } }
+  .asg .details { white-space: pre-wrap; word-break: break-word; }
+  .asg .details a { color: var(--teal); }
+  .work { padding: 16px; border-radius: 14px; background: var(--paper); display: grid; gap: 10px; }
+  .work .link { word-break: break-all; color: var(--teal); font-weight: 600; }
+  .fb { padding: 12px 14px; border-radius: 12px; background: rgba(15,157,122,.08); border-left: 3px solid var(--green); }
+  .review { display: grid; gap: 8px; }
+  .rv { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 14px; border-radius: 12px; background: var(--paper); }
+  @media (max-width: 640px) { .rv { grid-template-columns: 1fr; } }
+  .rv form { display: grid; gap: 8px; }
+  .rv .row .in { width: 92px; }
+  .stat { display: flex; gap: 20px; flex-wrap: wrap; }
+  .stat div b { display: block; font-family: var(--serif); font-size: 1.6rem; font-weight: 600; }
+  .stat div span { font-size: .78rem; color: var(--muted); }
+
+  .people h2 { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; margin: 26px 0 6px; border-bottom: 2px solid var(--c); color: var(--c); font-family: var(--serif); font-size: 1.5rem; }
+  .people h2 span { font-family: var(--sans); font-size: .85rem; font-weight: 500; color: var(--muted); }
+  .person { display: flex; align-items: center; gap: 14px; padding: 12px 6px; border-bottom: 1px solid var(--line); }
+  .person b { flex: 1; font-weight: 500; }
+
+  .gtable { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: #fff; font-size: .75rem; color: var(--muted); font-weight: 600; vertical-align: bottom; }
+  th small { display: block; font-weight: 400; }
+  td.num { font-variant-numeric: tabular-nums; }
+  tbody tr:hover { background: rgba(11,31,58,.02); }
+  td .chip { font-size: .7rem; }
+
+  /* Schedule */
+  .wnav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wnav b { min-width: 170px; font-size: 1.05rem; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend span::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .cal { --hour: 46px; overflow: hidden; }
+  .cal-h, .cal-all, .cal-b { display: grid; grid-template-columns: 58px repeat(7, minmax(0, 1fr)); }
+  .cal-h div { padding: 10px 6px; text-align: center; font-size: .75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--line); }
+  .cal-h div b { display: grid; place-items: center; width: 36px; height: 36px; margin: 4px auto 0; border-radius: 50%; font-size: 1.15rem; color: var(--ink); letter-spacing: 0; }
+  .cal-h div.today b { background: var(--teal); color: #fff; }
+  .cal-all > div { min-height: 34px; padding: 4px; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); display: grid; gap: 3px; align-content: start; }
+  .cal-all > div:first-child { border-left: 0; font-size: .68rem; color: var(--muted); display: grid; place-items: center; }
+  .cal-b { position: relative; max-height: 620px; overflow-y: auto; }
+  .cal-b .hours div { height: var(--hour); padding-right: 8px; text-align: right; font-size: .68rem; color: var(--muted); transform: translateY(-7px); }
+  .cal-b .day { position: relative; border-left: 1px solid var(--line); background-image: linear-gradient(to bottom, var(--line) 1px, transparent 1px); background-size: 100% var(--hour); }
+  .cal-b .day.today { background-color: rgba(27,127,153,.04); }
+  .ev { position: absolute; left: 3px; right: 3px; overflow: hidden; padding: 4px 7px; border: 0; border-radius: 8px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, #fff); text-align: left; font-size: .74rem; line-height: 1.25; color: var(--ink); text-decoration: none; }
+  .ev:hover { box-shadow: 0 6px 16px -8px rgba(11,31,58,.5); z-index: 2; }
+  .ev b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev span { color: var(--muted); }
+  .allday { display: block; overflow: hidden; padding: 3px 7px; border-radius: 6px; background: var(--c); color: #fff; font-size: .72rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+  .now { position: absolute; left: 0; right: 0; height: 2px; background: var(--red); z-index: 3; }
+  .now::before { content: ''; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+  .agenda { display: none; }
+  @media (max-width: 760px) { .cal { display: none; } .agenda { display: grid; gap: 10px; } }
+  .aday h3 { margin: 6px 0 6px; font-size: .85rem; color: var(--muted); }
+  .aday h3.today { color: var(--teal); }
+
+  /* Sync */
+  .sync-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .sync-grid { grid-template-columns: minmax(0, 1fr); } }
+  .switch { position: relative; flex: none; width: 52px; height: 30px; border: 0; border-radius: 999px; background: rgba(11,31,58,.2); transition: background .2s; }
+  .switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: transform .2s; }
+  .switch[aria-checked="true"] { background: var(--teal); }
+  .switch[aria-checked="true"]::after { transform: translateX(22px); }
+  .flux-card { display: flex; gap: 16px; align-items: center; padding: 22px; border-radius: var(--r); color: #fff; background: linear-gradient(135deg, var(--ink), #13294b 60%, var(--teal)); }
+  .flux-card img { width: 52px; height: 52px; border-radius: 14px; }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 12px; }
+  .steps li { position: relative; padding-left: 38px; counter-increment: s; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(27,127,153,.12); color: var(--teal); font-weight: 700; font-size: .8rem; }
+
+  /* Gate screens (signed out, loading, errors) */
+  .gate { min-height: calc(100vh - 64px); display: grid; place-items: center; padding: 30px 18px; }
+  .gate-card { width: min(980px, 100%); display: grid; grid-template-columns: 1.1fr 1fr; overflow: hidden; border-radius: 30px; background: #fff; box-shadow: 0 40px 80px -40px rgba(11,31,58,.5), 0 0 0 1px var(--line); }
+  @media (max-width: 820px) { .gate-card { grid-template-columns: 1fr; } .gate-art { display: none; } }
+  .gate-main { padding: clamp(28px, 5vw, 52px); display: grid; gap: 18px; align-content: center; }
+  .gate-main h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(2rem, 4vw, 2.8rem); }
+  .gate-main ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .gate-main li { display: flex; gap: 10px; align-items: center; color: var(--muted); }
+  .gate-main li svg { width: 20px; height: 20px; color: var(--teal); flex: none; }
+  .gate-art { position: relative; display: grid; place-items: center; background: linear-gradient(150deg, var(--teal), var(--ink)); overflow: hidden; }
+  .gate-art::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(255,255,255,.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.08) 1px, transparent 1px); background-size: 40px 40px; }
+  .gate-art img { position: relative; width: 62%; height: auto; border-radius: 50%; background: #fff; box-shadow: 0 30px 60px -20px rgba(0,0,0,.5); }
+  .msg { width: min(520px, 100%); padding: 36px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+  .msg svg { width: 44px; height: 44px; color: var(--teal); }
+  .spinner { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgba(27,127,153,.2); border-top-color: var(--teal); animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Dialog + toast */
+  dialog { width: min(520px, calc(100vw - 28px)); padding: 0; border: 0; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 40px 90px -30px rgba(11,31,58,.6); }
+  dialog::backdrop { background: rgba(11,31,58,.45); backdrop-filter: blur(3px); }
+  dialog form { display: grid; gap: 14px; padding: 26px; }
+  dialog h2 { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; }
+  dialog .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  .toast { position: fixed; z-index: 60; left: 50%; bottom: 26px; transform: translate(-50%, 20px); max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 500; box-shadow: 0 20px 40px -20px rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .toast.bad { background: #8f1d33; }
+  @media (max-width: 860px) { .toast { bottom: 90px; } }
+
+  .powered { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; font-weight: 600; text-decoration: none; color: var(--muted); }
+  .powered:hover { color: var(--ink); }
+  .powered img { width: 20px; height: 20px; border-radius: 6px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+<link rel="stylesheet" href="public/css/flux-polish.css?v=5a39242d">
+<style>body{--fx-accent:var(--teal)}</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#/"><img src="public/partners/jrep/mark.png" alt="" width="36" height="36"><b>JREP</b><span>Portal</span></a>
+  <div class="crumb" id="crumb"></div>
+  <div class="spacer"></div>
+  <div id="topRight"></div>
+</header>
+<div id="app"></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Classroom data (public/js/flux-jrep-vault.mjs). Deferred; the page waits
+     for its 'flux-jrep-vault' event. -->
+<script defer src="public/bundles/flux-jrep_vault.698e7b2b.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ data */
+  var TRACK = {
+    life:        { n: 1, short: 'Life Sciences',       color: '#0f9d7a', checkin: 1, icon: 'dna' },
+    engineering: { n: 2, short: 'Engineering & Space', color: '#3b5bdb', checkin: 1, icon: 'rocket' },
+    physical:    { n: 3, short: 'Physical & Env.',     color: '#e8590c', checkin: 2, icon: 'atom' },
+    behavioral:  { n: 4, short: 'Behavioral & Social', color: '#c2255c', checkin: 2, icon: 'brain' },
+    humanities:  { n: 5, short: 'Humanities',          color: '#9c36b5', checkin: 3, icon: 'landmark' },
+    economics:   { n: 6, short: 'Economics',           color: '#c08a00', checkin: 3, icon: 'trending' },
+  };
+  // Placeholder until JREP sets Cycle 01's dates. Must be a Monday.
+  var CYCLE = { name: 'Cycle 01', start: '2027-02-01' };
+  var WORKSHOPS = ['Kickoff & choosing a question', 'Hypotheses & finding sources', 'Investigating & logging findings', 'Writing your abstract', 'Building your talk', 'Dress rehearsal'];
+  // The standard deadlines a mentor can add to a class in one click (due on each week's Friday).
+  var MILESTONES = [
+    { week: 1, title: 'Research question', points: 10, details: 'Write the one question your project will answer, and one sentence on why it matters to you.' },
+    { week: 2, title: 'Hypothesis + 5 sources', points: 20, details: 'Your hypothesis (what you expect to find and why) and at least five sources, each with a link and one line on what it adds.' },
+    { week: 3, title: 'Findings log', points: 20, details: 'A log of what you did and what you found: experiment results, survey answers, or notes from your reading. Share a link to your doc or sheet.' },
+    { week: 4, title: 'Abstract', points: 30, details: 'A one-page abstract: question, method, findings, and what they mean. About 250 words.' },
+    { week: 5, title: 'Presentation draft', points: 20, details: 'A first draft of your conference slides (5 to 8 slides). Your mentor will give feedback before dress rehearsal.' },
+  ];
+  var KEY_SYNC = 'flux_jrep_sync';
+  var KEY_AGENDA = 'flux_jrep_agenda';
+  var KEY_BLOCKS = 'flux_jrep_blocks';
+  var LOGIN = 'index.html';
+
+  /* ----------------------------------------------------------------- icons */
+  var P = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    todo: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+    cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    work: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+    trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+    copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    left: '<path d="m15 18-6-6 6-6"/>',
+    right: '<path d="m9 18 6-6-6-6"/>',
+    refresh: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+    down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+    ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/>',
+    star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+    mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+    dna: '<path d="M2 15c6.667-6 13.333 0 20-6M9 22c1.798-1.998 2.518-3.995 2.807-5.993M15 2c-1.798 1.998-2.518 3.995-2.807 5.993M17 6l-2.5-2.5M14 8l-1-1M7 18l2.5 2.5M3.5 14.5l.5.5M20 9l.5.5M6.5 12.5l1 1M16.5 10.5l1 1M10 16l1.5 1.5"/>',
+    rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+    atom: '<circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/>',
+    brain: '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>',
+    landmark: '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4Z"/>',
+    trending: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  };
+  function ic(name, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[name] || '') + '</svg>'; }
+
+  /* --------------------------------------------------------------- helpers */
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // Plain text with https links made clickable; everything else escaped.
+  function rich(s) {
+    return String(s || '').split(/(https?:\/\/[^\s<>"']+)/g).map(function (part, i) {
+      return i % 2 ? '<a href="' + esc(part) + '" target="_blank" rel="noopener noreferrer">' + esc(part) + '</a>' : esc(part);
+    }).join('');
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parse(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
+  function today() { return ymd(new Date()); }
+  function mondayOf(s) { var d = parse(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); }
+  function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / 864e5); }
+  function fmtDay(s, o) { return parse(s).toLocaleDateString(undefined, o || { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function fmtTime(t) { var h = +t.slice(0, 2), m = t.slice(3, 5); return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + (h < 12 ? ' am' : ' pm'); }
+  function minutes(t) { return +t.slice(0, 2) * 60 + +t.slice(3, 5); }
+  function cycleDay(week, offset) { return addDays(CYCLE.start, (week - 1) * 7 + offset); }
+  // 0 = before the cycle, 1..6 = that week, 7 = after it.
+  function cycleWeek(s) { var d = daysBetween(CYCLE.start, s); return d < 0 ? 0 : d >= 42 ? 7 : Math.floor(d / 7) + 1; }
+  function ago(iso) {
+    var s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    if (s < 604800) return Math.floor(s / 86400) + ' d ago';
+    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+  function dueText(due) {
+    var n = daysBetween(today(), due);
+    if (n === 0) return 'Due today';
+    if (n === 1) return 'Due tomorrow';
+    if (n === -1) return 'Was due yesterday';
+    if (n < 0) return 'Was due ' + fmtDay(due, { month: 'short', day: 'numeric' });
+    if (n < 7) return 'Due ' + fmtDay(due, { weekday: 'long' });
+    return 'Due ' + fmtDay(due);
+  }
+  function initials(name) { var p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
+  var PALETTE = ['#1b7f99', '#0f9d7a', '#3b5bdb', '#c2255c', '#9c36b5', '#e8590c', '#c08a00', '#0b1f3a'];
+  function colorFor(id) { var h = 0; String(id || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return PALETTE[h % PALETTE.length]; }
+  function avatar(name, id, cls) { return '<span class="avatar' + (cls ? ' ' + cls : '') + '" style="--c:' + colorFor(id) + '" aria-hidden="true">' + esc(initials(name)) + '</span>'; }
+  function store(k, v) { try { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
+  function stored(k, dflt) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? dflt : v; } catch (e) { return dflt; } }
+
+  var toastTimer = 0;
+  function toast(text, bad) {
+    var t = $('toast');
+    t.textContent = text;
+    t.className = 'toast on' + (bad ? ' bad' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = 'toast'; }, 3200);
+  }
+
+  /* ----------------------------------------------------------------- state */
+  var S = { status: 'loading', who: null, d: null, open: null, editing: false, weekOf: null, error: '' };
+  var busy = false;
+
+  function vault() { return window.FluxJrepVault; }
+  function data() { return S.d || { me: {}, classes: [], members: [], posts: [], comments: [], assignments: [], submissions: [] }; }
+  function isDirector() { return !!data().me.director; }
+  function membership(classId) { var me = S.who && S.who.id; return data().members.find(function (m) { return m.class_id === classId && m.user_id === me; }); }
+  function teaches(classId) { var m = membership(classId); return isDirector() || !!(m && m.role === 'mentor'); }
+  function studies(classId) { var m = membership(classId); return !!(m && m.role === 'student'); }
+  function myClasses() { return data().classes.filter(function (c) { return isDirector() || membership(c.id); }); }
+  function cls(id) { return data().classes.find(function (c) { return c.id === id; }); }
+  function track(id) { return TRACK[id] || { n: 0, short: id, color: '#1b7f99', checkin: 1, icon: 'star' }; }
+  function nameOf(userId) {
+    if (S.who && userId === S.who.id) { var m = data().members.find(function (x) { return x.user_id === userId; }); return m ? m.name : S.who.name; }
+    var hit = data().members.find(function (x) { return x.user_id === userId; });
+    return hit ? hit.name : 'JREP team';
+  }
+  function people(classId, role) { return data().members.filter(function (m) { return m.class_id === classId && m.role === role; }).sort(function (a, b) { return a.name.localeCompare(b.name); }); }
+  function assignmentsOf(classId) { return data().assignments.filter(function (a) { return a.class_id === classId; }); }
+  function mySub(assignmentId) { var me = S.who && S.who.id; return data().submissions.find(function (s) { return s.assignment_id === assignmentId && s.student_id === me; }); }
+  function subsOf(assignmentId) { return data().submissions.filter(function (s) { return s.assignment_id === assignmentId; }); }
+
+  /* ------------------------------------------------------------- schedule */
+  function href(path) { return 'jrep-portal.html#/' + path; }
+  // Workshops, track check-ins and conference day for these classes.
+  function cycleEvents(classIds) {
+    var out = [];
+    for (var w = 1; w <= 6; w++) {
+      out.push({ date: cycleDay(w, 0), time: '18:00', end: '19:00', title: 'JREP workshop: ' + WORKSHOPS[w - 1], kind: 'event', color: '#0b1f3a', href: href('schedule') });
+      if (w > 5) continue;
+      classIds.forEach(function (id) {
+        var t = track(id);
+        out.push({ date: cycleDay(w, t.checkin), time: '16:30', end: '17:15', title: t.short + ' check-in', kind: 'event', color: t.color, href: href('class/' + id) });
+      });
+    }
+    out.push({ date: cycleDay(6, 5), time: '10:00', end: '14:00', title: 'JREP Conference', kind: 'event', color: '#d9a521', href: href('schedule') });
+    return out;
+  }
+  // Deadlines: a student sees what they still owe; a mentor sees every deadline.
+  function deadlines(classIds, openOnly) {
+    return data().assignments.filter(function (a) {
+      if (classIds.indexOf(a.class_id) < 0) return false;
+      return !(openOnly && studies(a.class_id) && mySub(a.id));
+    }).map(function (a) {
+      return { date: a.due, time: '', title: a.title + ' due', kind: 'due', color: track(a.class_id).color, href: href('class/' + a.class_id + '/work/' + a.id), id: a.id };
+    });
+  }
+  function blocksKey() { return KEY_BLOCKS + ':' + (S.who ? S.who.id : 'guest'); }
+  function blocks() { return stored(blocksKey(), []); }
+  function agendaItems() {
+    var ids = myClasses().map(function (c) { return c.id; });
+    return cycleEvents(ids).concat(deadlines(ids, true)).sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
+  }
+
+  /* Flux Sync: the planner reads this key (public/js/flux-jrep-link.js). */
+  function syncOn() { return stored(KEY_SYNC, true) === true; }
+  function writeAgenda() {
+    if (!syncOn() || !S.d) return;
+    var from = addDays(today(), -14);
+    var items = agendaItems().filter(function (x) { return x.date >= from; }).slice(0, 120).map(function (x) {
+      return { date: x.date, time: x.time, end: x.end || '', title: x.title, kind: x.kind, href: x.href };
+    });
+    store(KEY_AGENDA, { v: 1, updated: new Date().toISOString(), items: items });
+  }
+
+  function icsText(items) {
+    function e(s) { return String(s).replace(/[\\;,]/g, function (c) { return '\\' + c; }).replace(/\n/g, '\\n'); }
+    var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JREP//Portal//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:JREP'];
+    items.forEach(function (it, i) {
+      var d = it.date.replace(/-/g, '');
+      L.push('BEGIN:VEVENT', 'UID:jrep-' + d + '-' + i + '-' + (it.id || it.kind) + '@fluxplanner.app', 'DTSTAMP:' + stamp);
+      if (it.time) L.push('DTSTART:' + d + 'T' + it.time.replace(':', '') + '00', 'DTEND:' + d + 'T' + (it.end || it.time).replace(':', '') + '00');
+      else L.push('DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + addDays(it.date, 1).replace(/-/g, ''));
+      L.push('SUMMARY:' + e(it.title), 'URL:https://fluxplanner.app/' + it.href, 'END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return L.join('\r\n') + '\r\n';
+  }
+
+  /* ---------------------------------------------------------------- routes */
+  function route() {
+    var p = location.hash.replace(/^#\/?/, '').split('/');
+    return { name: p[0] || 'home', classId: p[1] || '', tab: p[2] || 'stream', item: p[3] || '' };
+  }
+
+  /* ---------------------------------------------------------------- render */
+  function render() {
+    var r = route();
+    renderTop(r);
+    if (S.status !== 'ready') { $('app').innerHTML = gate(); return; }
+    var body;
+    if (r.name === 'class' && cls(r.classId)) body = classPage(r);
+    else if (r.name === 'todo') body = todoPage();
+    else if (r.name === 'schedule') body = schedulePage();
+    else if (r.name === 'sync') body = syncPage();
+    else body = homePage();
+    $('app').innerHTML = '<div class="shell">' + sidebar(r) + '<main id="main"><div class="page">' + body + '</div></main></div>' + tabbar(r);
+    if (r.name === 'schedule') scrollCalendar();
+  }
+
+  function renderTop(r) {
+    var crumb = '';
+    if (S.status === 'ready' && r.name === 'class' && cls(r.classId)) crumb = ic('right') + '<b>' + esc(track(r.classId).short) + '</b>';
+    $('crumb').innerHTML = crumb;
+    $('topRight').innerHTML = S.who
+      ? '<div class="row" style="gap:6px"><button class="icon-btn" data-act="refresh" title="Refresh" aria-label="Refresh">' + ic('refresh') + '</button>' +
+        '<div class="me"><span class="name">' + esc(S.who.name) + '</span>' + avatar(S.who.name, S.who.id) +
+        '<button class="icon-btn" data-act="signout" title="Sign out" aria-label="Sign out">' + ic('out') + '</button></div></div>'
+      : '<a class="btn ghost sm" href="jrep.html">About JREP</a>';
+  }
+
+  function navLink(hash, icon, label, on) { return '<a class="nav-a" href="#/' + hash + '"' + (on ? ' aria-current="page"' : '') + '>' + ic(icon) + '<span class="lbl">' + label + '</span></a>'; }
+  function sidebar(r) {
+    var mine = myClasses();
+    return '<nav class="side" aria-label="Portal">' +
+      navLink('', 'home', 'Home', r.name === 'home') +
+      navLink('todo', 'todo', 'To-do', r.name === 'todo') +
+      navLink('schedule', 'cal', 'My schedule', r.name === 'schedule') +
+      navLink('sync', 'sync', 'Flux Sync', r.name === 'sync') +
+      '<hr>' +
+      (mine.length ? '<h4>' + (isDirector() ? 'All tracks' : 'Enrolled') + '</h4>' + mine.map(function (c) {
+        var t = track(c.id);
+        return '<a class="nav-a" href="#/class/' + esc(c.id) + '"' + (r.name === 'class' && r.classId === c.id ? ' aria-current="page"' : '') + '><span class="dot" style="--c:' + t.color + '">' + t.n + '</span><span class="lbl">' + esc(c.name) + '</span></a>';
+      }).join('') : '') +
+      '<button class="nav-a" data-act="join">' + ic('plus') + '<span class="lbl">Join a class</span></button>' +
+      '<hr><a class="nav-a" href="jrep.html">' + ic('ext') + '<span class="lbl">JREP website</span></a>' +
+      '<a class="powered" href="https://fluxplanner.app/"><img src="icons/icon-192.png" alt="" width="20" height="20">Powered by Flux</a>' +
+    '</nav>';
+  }
+  function tabbar(r) {
+    function t(hash, icon, label, on) { return '<a href="#/' + hash + '"' + (on ? ' aria-current="page"' : '') + '>' + ic(icon) + label + '</a>'; }
+    return '<nav class="tabbar" aria-label="Portal">' + t('', 'home', 'Classes', r.name === 'home' || r.name === 'class') + t('todo', 'todo', 'To-do', r.name === 'todo') + t('schedule', 'cal', 'Schedule', r.name === 'schedule') + t('sync', 'sync', 'Sync', r.name === 'sync') + '</nav>';
+  }
+
+  /* Signed out, loading, not switched on yet, or failed. */
+  function gate() {
+    if (S.status === 'loading') return '<div class="gate"><div class="msg"><div class="spinner" aria-hidden="true"></div><p class="muted">Opening your classroom…</p></div></div>';
+    if (S.status === 'signed-out') {
+      var tick = ic('check');
+      return '<div class="gate"><div class="gate-card"><div class="gate-main">' +
+        '<span class="chip info" style="justify-self:start">' + CYCLE.name + '</span>' +
+        '<h1>Your research classroom.</h1>' +
+        '<p class="muted">Students and mentors use a free Flux account to get into the JREP portal. Same account, same password, everywhere in Flux.</p>' +
+        '<ul><li>' + tick + 'Your track’s stream, classwork and mentor</li><li>' + tick + 'Turn in milestones and get feedback</li><li>' + tick + 'A schedule of every workshop and deadline</li><li>' + tick + 'Synced into Flux Planner automatically</li></ul>' +
+        '<div class="row"><a class="btn" data-signin href="' + LOGIN + '">Sign in with Flux</a><a class="btn ghost" data-signin href="' + LOGIN + '">Create a free account</a></div>' +
+        '<p class="small muted">Not in JREP yet? <a href="jrep.html">See the program and apply</a>.</p>' +
+        '</div><div class="gate-art"><img src="public/partners/jrep/logo.png" alt="JREP logo" width="400" height="400"></div></div></div>';
+    }
+    if (S.status === 'not-ready') return '<div class="gate"><div class="card msg">' + ic('clock') + '<h2 class="serif">The portal opens soon</h2><p class="muted">The JREP classroom isn’t switched on yet. Check back when ' + CYCLE.name + ' starts, or follow <a href="https://www.instagram.com/jreprogram/" rel="noopener">@jreprogram</a> for news.</p><a class="btn ghost" href="jrep.html">Back to the JREP website</a></div></div>';
+    return '<div class="gate"><div class="card msg">' + ic('refresh') + '<h2 class="serif">We couldn’t load your classroom</h2><p class="muted">' + esc(S.error || 'Something went wrong.') + '</p><button class="btn" data-act="refresh">Try again</button></div></div>';
+  }
+
+  /* ------------------------------------------------------------------ home */
+  function greeting() { var h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+  function cycleStrip() {
+    var w = cycleWeek(today());
+    var line = w === 0 ? 'Starts ' + fmtDay(CYCLE.start, { weekday: 'long', month: 'long', day: 'numeric' }) : w === 7 ? 'Complete. See you next cycle!' : 'Week ' + w + ' of 6 · ' + (w <= 4 ? 'Research' : 'Present');
+    var boxes = '';
+    for (var i = 1; i <= 6; i++) boxes += '<i class="' + (i < w ? 'done' : i === w ? 'now' : '') + '" title="Week ' + i + '">' + i + '</i>';
+    return '<div class="hero-strip"><div><small>' + CYCLE.name + '</small><b>' + esc(line) + '</b></div><div class="weeks6" aria-label="Cycle weeks">' + boxes + '</div></div>';
+  }
+  function classCard(c) {
+    var t = track(c.id);
+    var mentors = people(c.id, 'mentor');
+    var next = assignmentsOf(c.id).filter(function (a) { return a.due >= today() && !(studies(c.id) && mySub(a.id)); })[0];
+    var lead = mentors[0];
+    var sub = teaches(c.id) ? people(c.id, 'student').length + ' students' : (mentors.length ? mentors.map(function (m) { return m.name; }).join(', ') : 'Mentor coming soon');
+    var toReview = teaches(c.id) ? data().submissions.filter(function (s) { return s.class_id === c.id && s.grade == null; }).length : 0;
+    return '<a class="ccard" href="#/class/' + esc(c.id) + '" style="--c:' + t.color + '">' +
+      '<header><h3>' + esc(c.name) + '</h3><span>' + esc(sub) + '</span></header>' +
+      (lead ? avatar(lead.name, lead.user_id) : '<span class="avatar" style="--c:' + t.color + '">' + t.n + '</span>') +
+      '<div class="body">' +
+        (next ? '<small>Next up</small><p><b>' + esc(next.title) + '</b><br><span class="muted">' + esc(dueText(next.due)) + '</span></p>' : '<small>Next up</small><p class="muted">Nothing due. Nice!</p>') +
+        (toReview ? '<small>To review</small><p><b>' + toReview + '</b> turned in, not graded</p>' : '') +
+      '</div><footer><span class="icon-btn" title="Classwork">' + ic('work') + '</span><span class="icon-btn" title="People">' + ic('users') + '</span></footer></a>';
+  }
+  function dueSoonList() {
+    var ids = myClasses().map(function (c) { return c.id; });
+    var t = today();
+    var items = deadlines(ids, true).filter(function (x) { return x.date >= addDays(t, -7) && x.date <= addDays(t, 14); }).slice(0, 6);
+    if (!items.length) return '<div class="empty" style="padding:26px 16px">' + ic('check') + '<span>No work due soon</span></div>';
+    return '<div class="list">' + items.map(function (x) {
+      var a = data().assignments.find(function (y) { return y.id === x.id; });
+      var late = x.date < t;
+      return '<a class="li" href="#/class/' + esc(a.class_id) + '/work/' + esc(a.id) + '" style="--c:' + x.color + '"><span class="ic">' + ic('work') + '</span><span class="t"><b>' + esc(a.title) + '</b><span>' + esc(track(a.class_id).short) + '</span></span><span class="chip ' + (late ? 'late' : 'due') + '">' + esc(fmtDay(x.date, { month: 'short', day: 'numeric' })) + '</span></a>';
+    }).join('') + '</div>';
+  }
+  function upcomingEvents() {
+    var ids = myClasses().map(function (c) { return c.id; });
+    var t = today();
+    var items = cycleEvents(ids).filter(function (x) { return x.date >= t; }).slice(0, 4);
+    if (!items.length) return '';
+    return '<div class="sec-t"><h2>Coming up</h2><a class="small" href="#/schedule">Schedule</a></div><div class="card list">' + items.map(function (x) {
+      return '<a class="li" href="#/schedule" style="--c:' + x.color + '"><span class="ic">' + ic(x.title === 'JREP Conference' ? 'mic' : 'cal') + '</span><span class="t"><b>' + esc(x.title) + '</b><span>' + esc(fmtDay(x.date)) + ' · ' + fmtTime(x.time) + '</span></span></a>';
+    }).join('') + '</div>';
+  }
+  function homePage() {
+    var mine = myClasses();
+    var first = (S.who.name || '').split(/\s+/)[0];
+    var role = isDirector() ? 'Director' : mine.some(function (c) { return teaches(c.id); }) ? 'Mentor' : 'Student';
+    var main = mine.length
+      ? '<div class="classes">' + mine.map(classCard).join('') + (isDirector() ? '' : '<button class="ccard join" data-act="join">' + ic('plus') + 'Join another class</button>') + '</div>'
+      : '<div class="card"><div class="empty">' + ic('key') + '<b>Join your track’s class</b><span>Your mentor gives every student a 6-character class code. Enter it to see your classwork, schedule and team.</span><button class="btn" data-act="join">' + ic('plus') + 'Join with a code</button></div></div>';
+    return '<div class="head"><div><h1>' + greeting() + (first ? ', ' + esc(first) : '') + '</h1><p>' + role + ' · ' + CYCLE.name + (isDirector() ? ' · you can see every track' : '') + '</p></div></div>' +
+      cycleStrip() +
+      '<div class="home-grid" style="margin-top:24px"><div>' + main + '</div><aside>' +
+        '<div class="sec-t" style="margin-top:0"><h2>Due soon</h2><a class="small" href="#/todo">View all</a></div><div class="card">' + dueSoonList() + '</div>' +
+        upcomingEvents() +
+      '</aside></div>';
+  }
+
+  /* ---------------------------------------------------------------- class */
+  function classPage(r) {
+    var c = cls(r.classId), t = track(c.id), mentor = teaches(c.id);
+    var tabs = [['stream', 'Stream'], ['work', 'Classwork'], ['people', 'People'], [mentor ? 'grades' : 'mine', mentor ? 'Grades' : 'My work']];
+    var tab = tabs.some(function (x) { return x[0] === r.tab; }) ? r.tab : 'stream';
+    var body = tab === 'work' ? classwork(c, r.item) : tab === 'people' ? peopleTab(c) : tab === 'grades' ? gradesTab(c) : tab === 'mine' ? myWork(c) : streamTab(c);
+    return '<div style="--c:' + t.color + '">' +
+      '<div class="banner">' + ic(t.icon, 'big') + '<small>Track 0' + t.n + ' · ' + CYCLE.name + '</small><h1>' + esc(c.name) + '</h1>' +
+        (mentor ? '<span class="code">Class code <b>' + esc(c.code) + '</b><button data-act="copy" data-text="' + esc(c.code) + '">Copy</button></span>' : '') + '</div>' +
+      '<nav class="ctabs" aria-label="Class">' + tabs.map(function (x) { return '<a href="#/class/' + esc(c.id) + '/' + x[0] + '"' + (x[0] === tab ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('') + '</nav>' +
+      body + '</div>';
+  }
+
+  function streamTab(c) {
+    var posts = data().posts.filter(function (p) { return p.class_id === c.id; });
+    var notices = assignmentsOf(c.id).map(function (a) { return { kind: 'asg', at: a.created_at, a: a }; });
+    var feed = posts.map(function (p) { return { kind: 'post', at: p.created_at, p: p }; }).concat(notices).sort(function (x, y) { return y.at.localeCompare(x.at); });
+    var upcoming = assignmentsOf(c.id).filter(function (a) { return a.due >= today(); }).slice(0, 3);
+    var aside = '<aside class="card pad"><b>Upcoming</b>' + (upcoming.length ? upcoming.map(function (a) {
+      return '<p class="small" style="margin-top:10px"><span class="muted">' + esc(dueText(a.due)) + '</span><br><a href="#/class/' + esc(c.id) + '/work/' + esc(a.id) + '">' + esc(a.title) + '</a></p>';
+    }).join('') : '<p class="small muted" style="margin-top:10px">Woohoo, no work due soon!</p>') +
+      '<p style="margin-top:14px"><a class="small" href="#/class/' + esc(c.id) + '/work">View all</a></p></aside>';
+    var compose = '<div class="card compose">' + avatar(S.who.name, S.who.id) + (S.editing
+      ? '<form data-form="post"><textarea class="in" name="body" maxlength="4000" required placeholder="' + (teaches(c.id) ? 'Announce something to your class' : 'Share something with your class') + '" autofocus></textarea><div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost sm" data-act="compose-off">Cancel</button><button class="btn sm">Post</button></div></form>'
+      : '<button class="closed" data-act="compose-on">' + (teaches(c.id) ? 'Announce something to your class' : 'Share something with your class') + '…</button>') + '</div>';
+    var items = feed.length ? feed.map(function (f) { return f.kind === 'post' ? postCard(f.p, c) : noticeCard(f.a, c); }).join('')
+      : '<div class="card" style="margin-top:14px"><div class="empty">' + ic('users') + '<b>This is where you’ll talk with your class</b><span>Post questions, share links and get announcements from your mentor.</span></div></div>';
+    return '<div class="stream">' + aside + '<div>' + compose + items + '</div></div>';
+  }
+  function postCard(p, c) {
+    var mine = S.who && p.author_id === S.who.id;
+    var comments = data().comments.filter(function (x) { return x.post_id === p.id; });
+    return '<article class="card post"><div class="ph">' + avatar(nameOf(p.author_id), p.author_id) + '<div class="grow"><b>' + esc(nameOf(p.author_id)) + '</b><span>' + esc(ago(p.created_at)) + '</span></div>' +
+      (mine || teaches(c.id) ? '<button class="icon-btn" data-act="del-post" data-id="' + esc(p.id) + '" title="Delete post" aria-label="Delete post">' + ic('trash') + '</button>' : '') + '</div>' +
+      '<div class="pb">' + rich(p.body) + '</div>' +
+      '<div class="comments">' + (comments.length ? '<p class="small muted" style="margin-bottom:4px">' + comments.length + ' class comment' + (comments.length > 1 ? 's' : '') + '</p>' : '') +
+      comments.map(function (x) {
+        var own = S.who && x.author_id === S.who.id;
+        return '<div class="cm">' + avatar(nameOf(x.author_id), x.author_id) + '<div class="grow"><b>' + esc(nameOf(x.author_id)) + '</b><span class="when">' + esc(ago(x.created_at)) + '</span><p>' + rich(x.body) + '</p></div>' +
+          (own || teaches(c.id) ? '<button class="icon-btn x" data-act="del-comment" data-id="' + esc(x.id) + '" title="Delete comment" aria-label="Delete comment">' + ic('trash') + '</button>' : '') + '</div>';
+      }).join('') +
+      '<form class="cform" data-form="comment" data-post="' + esc(p.id) + '"><label class="sr" for="c-' + esc(p.id) + '">Add a class comment</label><input class="in" id="c-' + esc(p.id) + '" name="body" maxlength="1000" required placeholder="Add a class comment…"><button class="btn sm soft">Post</button></form></div></article>';
+  }
+  function noticeCard(a, c) {
+    return '<a class="card post notice" style="display:block;text-decoration:none" href="#/class/' + esc(c.id) + '/work/' + esc(a.id) + '"><div class="ph"><span class="avatar">' + ic('work') + '</span><div class="grow"><b>New assignment: ' + esc(a.title) + '</b><span>' + esc(ago(a.created_at)) + ' · ' + esc(dueText(a.due)) + '</span></div></div><div style="height:16px"></div></a>';
+  }
+
+  function statusOf(a, sub) {
+    if (sub && sub.grade != null) return '<span class="chip ok">' + sub.grade + '/' + a.points + '</span>';
+    if (sub) return '<span class="chip ok">Turned in</span>';
+    if (a.due < today()) return '<span class="chip late">Missing</span>';
+    return '<span class="chip due">Assigned</span>';
+  }
+  function classwork(c, openId) {
+    var mentor = teaches(c.id);
+    if (openId) S.open = openId;
+    var list = assignmentsOf(c.id);
+    var head = mentor ? '<div class="row"><button class="btn" data-act="new-asg" data-class="' + esc(c.id) + '">' + ic('plus') + 'Create</button>' +
+      (MILESTONES.some(function (m) { return !list.some(function (a) { return a.title === m.title; }); }) ? '<button class="btn soft" data-act="milestones" data-class="' + esc(c.id) + '">' + ic('star') + 'Add the JREP milestones</button>' : '') + '</div>' : '';
+    if (!list.length) return head + '<div class="card" style="margin-top:16px"><div class="empty">' + ic('work') + '<b>No classwork yet</b><span>' + (mentor ? 'Create an assignment, or add the five standard JREP milestones in one click.' : 'Your mentor hasn’t posted any work yet. Check back soon.') + '</span></div></div>';
+    var html = head;
+    for (var w = 1; w <= 6; w++) {
+      var inWeek = list.filter(function (a) { return a.week === w; });
+      if (!inWeek.length) continue;
+      html += '<section class="wk"><h3>Week ' + w + '<span>' + esc(fmtDay(cycleDay(w, 0), { month: 'short', day: 'numeric' })) + ' · ' + (w <= 4 ? 'Research' : 'Present') + '</span></h3>' + inWeek.map(function (a) { return asgRow(a, c, mentor); }).join('') + '</section>';
+    }
+    return html;
+  }
+  function asgRow(a, c, mentor) {
+    var open = S.open === a.id;
+    var sub = mentor ? null : mySub(a.id);
+    var subs = mentor ? subsOf(a.id) : [];
+    var right = mentor ? '<span class="chip">' + subs.length + ' turned in</span>' : statusOf(a, sub);
+    var more = '';
+    if (open) {
+      more = '<div class="more"><div class="row small muted"><span>' + a.points + ' points</span><span>·</span><span>' + esc(dueText(a.due)) + '</span></div>' +
+        (a.details ? '<div class="details">' + rich(a.details) + '</div>' : '') +
+        (mentor ? reviewBlock(a, c) : studentWork(a, sub)) + '</div>';
+    }
+    return '<div class="asg' + (open ? ' open' : '') + '" id="a-' + esc(a.id) + '"><button data-act="toggle" data-id="' + esc(a.id) + '" aria-expanded="' + open + '"><span class="ic">' + ic('work') + '</span><span class="t"><b>' + esc(a.title) + '</b><span>' + esc(dueText(a.due)) + '</span></span>' + right + '</button>' + more + '</div>';
+  }
+  function studentWork(a, sub) {
+    if (!studies(a.class_id)) return '<p class="small muted">Only students in this class turn in work.</p>';
+    if (sub) {
+      return '<div class="work"><div class="row"><b class="grow">Your work</b>' + statusOf(a, sub) + '</div>' +
+        (sub.link ? '<a class="link" href="' + esc(sub.link) + '" target="_blank" rel="noopener noreferrer">' + esc(sub.link) + '</a>' : '') +
+        (sub.note ? '<p style="white-space:pre-wrap">' + esc(sub.note) + '</p>' : '') +
+        '<p class="small muted">Turned in ' + esc(ago(sub.submitted_at)) + (sub.submitted_at.slice(0, 10) > a.due ? ' · late' : '') + '</p>' +
+        (sub.grade != null ? (sub.feedback ? '<div class="fb"><b>Mentor feedback</b><p style="white-space:pre-wrap">' + esc(sub.feedback) + '</p></div>' : '') : '<div><button class="btn ghost sm" data-act="unsubmit" data-id="' + esc(sub.id) + '">Unsubmit</button></div>') +
+      '</div>';
+    }
+    return '<form class="work" data-form="submit" data-id="' + esc(a.id) + '" data-class="' + esc(a.class_id) + '"><b>Your work</b>' +
+      '<label class="f">Link to your work <span class="muted" style="font-weight:400">(Google Doc, Slides, Sheet…)</span><input class="in" name="link" type="url" inputmode="url" maxlength="500" placeholder="https://docs.google.com/…"></label>' +
+      '<label class="f">Note for your mentor <span class="muted" style="font-weight:400">(optional if you added a link)</span><textarea class="in" name="note" maxlength="2000" rows="3"></textarea></label>' +
+      '<p class="small muted">Make sure your mentor can open the link: in Google, use Share › Anyone with the link.</p>' +
+      '<div><button class="btn">' + ic('check') + 'Turn in</button></div></form>';
+  }
+  function reviewBlock(a, c) {
+    var students = people(c.id, 'student');
+    var subs = subsOf(a.id);
+    var graded = subs.filter(function (s) { return s.grade != null; }).length;
+    var rows = students.map(function (m) {
+      var s = subs.find(function (x) { return x.student_id === m.user_id; });
+      var who = '<div class="row" style="flex-wrap:nowrap">' + avatar(m.name, m.user_id) + '<div><b>' + esc(m.name) + '</b><br>' + statusOf(a, s) + '</div></div>';
+      if (!s) return '<div class="rv">' + who + '<p class="small muted">Not turned in yet.</p></div>';
+      return '<div class="rv">' + who + '<form data-form="grade" data-id="' + esc(s.id) + '">' +
+        (s.link ? '<a class="link small" href="' + esc(s.link) + '" target="_blank" rel="noopener noreferrer">' + esc(s.link) + '</a>' : '') +
+        (s.note ? '<p class="small" style="white-space:pre-wrap">' + esc(s.note) + '</p>' : '') +
+        '<p class="small muted">Turned in ' + esc(ago(s.submitted_at)) + (s.submitted_at.slice(0, 10) > a.due ? ' · late' : '') + '</p>' +
+        '<div class="row"><label class="sr" for="g-' + esc(s.id) + '">Grade</label><input class="in" id="g-' + esc(s.id) + '" name="grade" type="number" min="0" max="' + a.points + '" required value="' + (s.grade == null ? '' : s.grade) + '"><span class="muted">/ ' + a.points + '</span></div>' +
+        '<label class="sr" for="fb-' + esc(s.id) + '">Feedback</label><textarea class="in" id="fb-' + esc(s.id) + '" name="feedback" maxlength="2000" rows="2" placeholder="Feedback for ' + esc(m.name.split(' ')[0]) + '">' + esc(s.feedback || '') + '</textarea>' +
+        '<div><button class="btn sm">' + (s.grade == null ? 'Return grade' : 'Update grade') + '</button></div></form></div>';
+    }).join('');
+    return '<div class="stat"><div><b>' + subs.length + '</b><span>Turned in</span></div><div><b>' + (students.length - subs.length) + '</b><span>Not yet</span></div><div><b>' + graded + '</b><span>Graded</span></div></div>' +
+      '<div class="review">' + (rows || '<p class="small muted">No students have joined this class yet. Share the class code above.</p>') + '</div>' +
+      '<div><button class="btn danger sm" data-act="del-asg" data-id="' + esc(a.id) + '">' + ic('trash') + 'Delete assignment</button></div>';
+  }
+
+  function peopleTab(c) {
+    var mentor = teaches(c.id), mentors = people(c.id, 'mentor'), students = people(c.id, 'student');
+    var me = membership(c.id);
+    function row(m, canRemove) {
+      return '<div class="person">' + avatar(m.name, m.user_id) + '<b>' + esc(m.name) + (S.who && m.user_id === S.who.id ? ' <span class="muted">(you)</span>' : '') + '</b>' +
+        (m.grade ? '<span class="chip">Grade ' + esc(m.grade) + '</span>' : '') +
+        (canRemove ? '<button class="icon-btn" data-act="remove" data-class="' + esc(c.id) + '" data-user="' + esc(m.user_id) + '" data-name="' + esc(m.name) + '" title="Remove from class" aria-label="Remove ' + esc(m.name) + '">' + ic('trash') + '</button>' : '') + '</div>';
+    }
+    return '<div class="people" style="max-width:780px"><h2>Mentors</h2>' + (mentors.length ? mentors.map(function (m) { return row(m, false); }).join('') : '<p class="muted" style="padding:12px 6px">A mentor will join soon.</p>') +
+      '<h2>Students <span>' + students.length + ' student' + (students.length === 1 ? '' : 's') + '</span></h2>' +
+      (students.length ? students.map(function (m) { return row(m, mentor && !(S.who && m.user_id === S.who.id)); }).join('') : '<p class="muted" style="padding:12px 6px">No students yet.' + (mentor ? ' Share the class code <b>' + esc(c.code) + '</b>.' : '') + '</p>') +
+      (me ? '<div style="margin-top:30px"><button class="btn danger sm" data-act="leave" data-class="' + esc(c.id) + '">Leave this class</button></div>' : '') + '</div>';
+  }
+
+  function gradesTab(c) {
+    var list = assignmentsOf(c.id), students = people(c.id, 'student');
+    if (!students.length || !list.length) return '<div class="card"><div class="empty">' + ic('todo') + '<b>Grades show up here</b><span>Once students join and turn in work, every grade is in one table.</span></div></div>';
+    var total = list.reduce(function (n, a) { return n + a.points; }, 0);
+    var head = '<tr><th>Student</th><th>Total<small>/ ' + total + '</small></th>' + list.map(function (a) { return '<th><a href="#/class/' + esc(c.id) + '/work/' + esc(a.id) + '">' + esc(a.title) + '</a><small>' + esc(fmtDay(a.due, { month: 'short', day: 'numeric' })) + ' · ' + a.points + ' pts</small></th>'; }).join('') + '</tr>';
+    var body = students.map(function (m) {
+      var sum = 0;
+      var cells = list.map(function (a) {
+        var s = data().submissions.find(function (x) { return x.assignment_id === a.id && x.student_id === m.user_id; });
+        if (s && s.grade != null) { sum += s.grade; return '<td class="num">' + s.grade + '</td>'; }
+        if (s) return '<td><span class="chip ok">Turned in</span></td>';
+        return '<td>' + (a.due < today() ? '<span class="chip late">Missing</span>' : '<span class="muted">·</span>') + '</td>';
+      }).join('');
+      return '<tr><td><div class="row" style="flex-wrap:nowrap">' + avatar(m.name, m.user_id) + esc(m.name) + '</div></td><td class="num"><b>' + sum + '</b></td>' + cells + '</tr>';
+    }).join('');
+    return '<div class="card gtable"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
+
+  function myWork(c) {
+    var list = assignmentsOf(c.id);
+    if (!list.length) return '<div class="card"><div class="empty">' + ic('work') + '<b>No work yet</b><span>Your assignments and grades will show up here.</span></div></div>';
+    var got = 0, out = 0;
+    var rows = list.map(function (a) {
+      var s = mySub(a.id);
+      if (s && s.grade != null) { got += s.grade; out += a.points; }
+      return '<a class="li" href="#/class/' + esc(c.id) + '/work/' + esc(a.id) + '" style="--c:' + track(c.id).color + '"><span class="ic">' + ic('work') + '</span><span class="t"><b>' + esc(a.title) + '</b><span>Week ' + a.week + ' · ' + esc(dueText(a.due)) + '</span></span>' + statusOf(a, s) + '</a>';
+    }).join('');
+    return '<div class="card pad" style="margin-bottom:16px"><div class="stat"><div><b>' + (out ? Math.round(got / out * 100) + '%' : '·') + '</b><span>Average so far</span></div><div><b>' + list.filter(function (a) { return mySub(a.id); }).length + '/' + list.length + '</b><span>Turned in</span></div></div></div><div class="card list">' + rows + '</div>';
+  }
+
+  /* ----------------------------------------------------------------- to-do */
+  function todoPage() {
+    var mine = myClasses();
+    var t = today(), mon = mondayOf(t);
+    var studentIds = mine.filter(function (c) { return studies(c.id); }).map(function (c) { return c.id; });
+    var teachIds = mine.filter(function (c) { return teaches(c.id); }).map(function (c) { return c.id; });
+    var html = '<div class="head"><div><h1>To-do</h1><p>' + (teachIds.length ? 'Work waiting for your feedback' : 'Everything you still need to turn in') + '</p></div></div>';
+    if (teachIds.length) {
+      var pending = data().submissions.filter(function (s) { return teachIds.indexOf(s.class_id) >= 0 && s.grade == null; });
+      html += '<div class="sec-t"><h2>To review · ' + pending.length + '</h2></div>' + (pending.length ? '<div class="card list">' + pending.map(function (s) {
+        var a = data().assignments.find(function (x) { return x.id === s.assignment_id; }) || { title: 'Assignment', id: '' };
+        return '<a class="li" href="#/class/' + esc(s.class_id) + '/work/' + esc(a.id) + '" style="--c:' + track(s.class_id).color + '">' + avatar(nameOf(s.student_id), s.student_id) + '<span class="t"><b>' + esc(nameOf(s.student_id)) + ' · ' + esc(a.title) + '</b><span>' + esc(track(s.class_id).short) + ' · turned in ' + esc(ago(s.submitted_at)) + '</span></span><span class="chip info">Review</span></a>';
+      }).join('') + '</div>' : '<div class="card"><div class="empty">' + ic('check') + '<span>All caught up. Nothing to grade.</span></div></div>');
+    }
+    if (studentIds.length || !teachIds.length) {
+      var open = data().assignments.filter(function (a) { return studentIds.indexOf(a.class_id) >= 0 && !mySub(a.id); });
+      var groups = [
+        ['Overdue', open.filter(function (a) { return a.due < t; })],
+        ['This week', open.filter(function (a) { return a.due >= t && a.due < addDays(mon, 7); })],
+        ['Next week', open.filter(function (a) { return a.due >= addDays(mon, 7) && a.due < addDays(mon, 14); })],
+        ['Later', open.filter(function (a) { return a.due >= addDays(mon, 14); })],
+      ];
+      var done = data().assignments.filter(function (a) { return studentIds.indexOf(a.class_id) >= 0 && mySub(a.id); });
+      if (!open.length) html += '<div class="card"><div class="empty">' + ic('check') + '<b>You’re all caught up</b><span>' + (studentIds.length ? 'Nothing left to turn in right now.' : 'Join your track’s class to see your work here.') + '</span>' + (studentIds.length ? '' : '<button class="btn" data-act="join">Join a class</button>') + '</div></div>';
+      groups.forEach(function (g) {
+        if (!g[1].length) return;
+        html += '<div class="sec-t"><h2>' + g[0] + ' · ' + g[1].length + '</h2></div><div class="card list">' + g[1].map(function (a) {
+          return '<a class="li" href="#/class/' + esc(a.class_id) + '/work/' + esc(a.id) + '" style="--c:' + track(a.class_id).color + '"><span class="ic">' + ic('work') + '</span><span class="t"><b>' + esc(a.title) + '</b><span>' + esc(track(a.class_id).short) + ' · ' + a.points + ' pts</span></span><span class="chip ' + (a.due < t ? 'late' : 'due') + '">' + esc(dueText(a.due)) + '</span></a>';
+        }).join('') + '</div>';
+      });
+      if (done.length) html += '<div class="sec-t"><h2>Done · ' + done.length + '</h2></div><div class="card list">' + done.map(function (a) {
+        return '<a class="li" href="#/class/' + esc(a.class_id) + '/work/' + esc(a.id) + '" style="--c:' + track(a.class_id).color + '"><span class="ic">' + ic('check') + '</span><span class="t"><b>' + esc(a.title) + '</b><span>' + esc(track(a.class_id).short) + '</span></span>' + statusOf(a, mySub(a.id)) + '</a>';
+      }).join('') + '</div>';
+    }
+    return html;
+  }
+
+  /* -------------------------------------------------------------- schedule */
+  var H0 = 8, H1 = 21;
+  function weekEvents(mon) {
+    var ids = myClasses().map(function (c) { return c.id; });
+    var end = addDays(mon, 7);
+    var own = blocks().map(function (b) { return { date: b.date, time: b.start, end: b.end, title: b.title, kind: 'block', color: '#64748b', id: b.id }; });
+    return cycleEvents(ids).concat(deadlines(ids, false), own).filter(function (x) { return x.date >= mon && x.date < end; });
+  }
+  function schedulePage() {
+    var mon = S.weekOf || mondayOf(today());
+    var t = today();
+    var evs = weekEvents(mon);
+    var label = fmtDay(mon, { month: 'short', day: 'numeric' }) + ' – ' + fmtDay(addDays(mon, 6), { month: 'short', day: 'numeric', year: 'numeric' });
+    var cw = cycleWeek(addDays(mon, 3));
+    var head = '<div class="head"><div><h1>My schedule</h1><p>Workshops, check-ins and deadlines for your track' + (cw >= 1 && cw <= 6 ? ' · <b>Cycle week ' + cw + '</b>' : '') + '</p></div>' +
+      '<div class="row"><button class="btn soft" data-act="new-block">' + ic('plus') + 'Study block</button></div></div>' +
+      '<div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="wnav"><button class="icon-btn" data-act="week" data-step="-1" aria-label="Previous week">' + ic('left') + '</button><button class="btn ghost sm" data-act="week" data-step="0">Today</button><button class="icon-btn" data-act="week" data-step="1" aria-label="Next week">' + ic('right') + '</button><b>' + esc(label) + '</b>' +
+      (cycleWeek(t) === 0 && mon < CYCLE.start ? '<button class="btn soft sm" data-act="week-cycle">Jump to ' + CYCLE.name + '</button>' : '') + '</div>' +
+      '<div class="legend"><span style="--c:#0b1f3a">Workshop</span><span style="--c:var(--teal)">Track check-in</span><span style="--c:#d9a521">Conference</span><span style="--c:#64748b">Your blocks</span></div></div>';
+
+    var days = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return addDays(mon, i); });
+    var hh = '<div class="cal-h"><div></div>' + days.map(function (d) { return '<div class="' + (d === t ? 'today' : '') + '">' + esc(fmtDay(d, { weekday: 'short' })) + '<b>' + parse(d).getDate() + '</b></div>'; }).join('') + '</div>';
+    var all = '<div class="cal-all"><div>all day</div>' + days.map(function (d) {
+      return '<div>' + evs.filter(function (e) { return e.date === d && !e.time; }).map(function (e) { return '<a class="allday" style="--c:' + e.color + '" href="#/' + esc(e.href.split('#/')[1]) + '" title="' + esc(e.title) + '">' + esc(e.title) + '</a>'; }).join('') + '</div>';
+    }).join('') + '</div>';
+    var hours = '';
+    for (var h = H0; h < H1; h++) hours += '<div>' + (h === H0 ? '' : fmtTime(pad(h) + ':00')) + '</div>';
+    var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    var cols = days.map(function (d) {
+      var dayEvs = evs.filter(function (e) { return e.date === d && e.time; }).sort(function (a, b) { return a.time.localeCompare(b.time); });
+      // Side by side when two overlap.
+      var lanes = [];
+      dayEvs.forEach(function (e) { var s = minutes(e.time); var i = 0; while (lanes[i] != null && lanes[i] > s) i++; lanes[i] = minutes(e.end || e.time) || s + 30; e._lane = i; });
+      var n = Math.max(1, lanes.length);
+      return '<div class="day' + (d === t ? ' today' : '') + '">' + dayEvs.map(function (e) {
+        var s = Math.max(minutes(e.time), H0 * 60), en = Math.min(Math.max(minutes(e.end || e.time), s + 30), H1 * 60);
+        if (s >= H1 * 60) return '';
+        var style = 'top:calc(var(--hour) * ' + ((s - H0 * 60) / 60) + ');height:calc(var(--hour) * ' + ((en - s) / 60) + ' - 2px);--c:' + e.color + ';left:calc(' + (e._lane * 100 / n) + '% + 3px);right:auto;width:calc(' + (100 / n) + '% - 6px)';
+        var inner = '<b>' + esc(e.title) + '</b><span>' + fmtTime(e.time) + (e.end ? '–' + fmtTime(e.end) : '') + '</span>';
+        return e.kind === 'block'
+          ? '<button class="ev" style="' + style + '" data-act="del-block" data-id="' + esc(e.id) + '" title="Remove this block">' + inner + '</button>'
+          : '<a class="ev" style="' + style + '" href="#/' + esc(e.href.split('#/')[1]) + '">' + inner + '</a>';
+      }).join('') + (d === t && nowMin >= H0 * 60 && nowMin < H1 * 60 ? '<div class="now" style="top:calc(var(--hour) * ' + ((nowMin - H0 * 60) / 60) + ')"></div>' : '') + '</div>';
+    }).join('');
+    var cal = '<div class="card cal">' + hh + all + '<div class="cal-b" id="calBody"><div class="hours">' + hours + '</div>' + cols + '</div></div>';
+
+    var agenda = '<div class="agenda">' + days.map(function (d) {
+      var list = evs.filter(function (e) { return e.date === d; }).sort(function (a, b) { return (a.time || '00').localeCompare(b.time || '00'); });
+      return '<div class="aday"><h3 class="' + (d === t ? 'today' : '') + '">' + esc(fmtDay(d, { weekday: 'long', month: 'short', day: 'numeric' })) + '</h3>' + (list.length ? '<div class="card list">' + list.map(function (e) {
+        var inner = '<span class="ic" style="--c:' + e.color + '">' + ic(e.kind === 'due' ? 'work' : e.kind === 'block' ? 'clock' : 'cal') + '</span><span class="t"><b>' + esc(e.title) + '</b><span>' + (e.time ? fmtTime(e.time) + (e.end ? '–' + fmtTime(e.end) : '') : 'All day') + '</span></span>';
+        return e.kind === 'block' ? '<button class="li" data-act="del-block" data-id="' + esc(e.id) + '">' + inner + '</button>' : '<a class="li" href="#/' + esc(e.href.split('#/')[1]) + '">' + inner + '</a>';
+      }).join('') + '</div>' : '<p class="small muted">Nothing scheduled</p>') + '</div>';
+    }).join('') + '</div>';
+    var tentative = '<p class="small muted" style="margin-top:14px">' + CYCLE.name + ' dates are still being set by the JREP team and may change. Times are in your local time.</p>';
+    return head + cal + agenda + tentative;
+  }
+  function scrollCalendar() { var b = $('calBody'); if (b) b.scrollTop = 46 * 7; }
+
+  /* ------------------------------------------------------------------ sync */
+  function syncPage() {
+    var on = syncOn();
+    var items = agendaItems().filter(function (x) { return x.date >= today(); });
+    var due = items.filter(function (x) { return x.kind === 'due'; }).length;
+    return '<div class="head"><div><h1>Flux Sync</h1><p>Your JREP schedule, inside the planner you already use</p></div></div>' +
+      '<div class="sync-grid"><div class="card pad" style="display:grid;gap:18px">' +
+        '<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="grow"><h2 style="font-size:1.15rem">Show JREP in Flux Planner</h2><p class="muted small" style="margin-top:4px">Workshops, your track’s check-ins, deadlines and conference day appear on your Flux Planner calendar, marked “JREP”. Tap one to come back here.</p></div>' +
+        '<button class="switch" role="switch" aria-checked="' + on + '" aria-label="Show JREP in Flux Planner" data-act="sync-toggle"></button></div>' +
+        '<div class="stat"><div><b>' + items.length + '</b><span>Upcoming items</span></div><div><b>' + due + '</b><span>Deadlines</span></div><div><b>' + myClasses().length + '</b><span>Class' + (myClasses().length === 1 ? '' : 'es') + '</span></div></div>' +
+        '<div class="row"><a class="btn" href="index.html">' + ic('ext') + 'Open Flux Planner</a><button class="btn ghost" data-act="ics">' + ic('down') + 'Calendar file (.ics)</button></div>' +
+        '<p class="small muted">Flux Sync works in this browser: open the portal once on each device you plan on. The calendar file adds the same events to Google Calendar or Apple Calendar.</p>' +
+      '</div><div style="display:grid;gap:16px">' +
+        '<div class="flux-card"><img src="icons/icon-192.png" alt="" width="52" height="52"><div><b>Flux Planner</b><p class="small" style="color:rgba(255,255,255,.7)">Your homework, classes and now JREP, on one calendar.</p></div></div>' +
+        '<div class="card pad"><b>How it works</b><ol class="steps" style="margin-top:12px"><li>Leave the switch on.</li><li>Open Flux Planner in this browser, signed in to the same account.</li><li>JREP items show on your calendar and day view. They update every time you open the portal.</li></ol></div>' +
+      '</div></div>';
+  }
+
+  /* --------------------------------------------------------------- dialogs */
+  function dialog(html) {
+    var d = $('dlg');
+    d.innerHTML = html;
+    if (typeof d.showModal === 'function') { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+    var f = d.querySelector('input, textarea, select');
+    if (f) f.focus();
+  }
+  function closeDialog() { var d = $('dlg'); if (d.open) { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); } }
+  function confirmBox(title, text, okLabel, onOk) {
+    S.confirm = onOk;
+    dialog('<form data-form="confirm" method="dialog"><h2 id="dlgTitle">' + esc(title) + '</h2><p class="muted">' + esc(text) + '</p><div class="acts"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn" style="background:var(--red)">' + esc(okLabel) + '</button></div></form>');
+  }
+
+  function joinDialog() {
+    var mentor = !!(data().me.mentor || data().me.director);
+    var name = (data().members.find(function (m) { return S.who && m.user_id === S.who.id; }) || {}).name || S.who.name;
+    var grades = ['5', '6', '7', '8', '9'].map(function (g) { return '<option value="' + g + '"' + (g === '7' ? ' selected' : '') + '>Grade ' + g + '</option>'; }).join('');
+    dialog('<form data-form="join"><h2 id="dlgTitle">Join a class</h2><p class="muted small">Ask your ' + (mentor ? 'program director' : 'mentor') + ' for your track’s 6-character class code.</p>' +
+      '<label class="f">Class code<input class="in" name="code" required minlength="6" maxlength="6" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="abc234" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.2em;font-size:1.2rem;text-transform:lowercase"></label>' +
+      '<div class="grid2"><label class="f">Your name, as your class sees it<input class="in" name="name" required maxlength="80" value="' + esc(name) + '"></label>' +
+      (mentor ? '<p class="small muted" style="align-self:end">You’ll join as a <b>mentor</b>.</p>' : '<label class="f">Grade<select class="in" name="grade">' + grades + '</select></label>') + '</div>' +
+      '<div class="acts"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Join</button></div></form>');
+  }
+  function newAssignmentDialog(classId) {
+    var w = Math.min(6, Math.max(1, cycleWeek(today()) || 1));
+    var weeks = [1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (n === w ? ' selected' : '') + '>Week ' + n + '</option>'; }).join('');
+    dialog('<form data-form="assign" data-class="' + esc(classId) + '"><h2 id="dlgTitle">New assignment</h2>' +
+      '<label class="f">Title<input class="in" name="title" required maxlength="140"></label>' +
+      '<label class="f">Instructions <span class="muted" style="font-weight:400">(optional)</span><textarea class="in" name="details" maxlength="4000" rows="4"></textarea></label>' +
+      '<div class="grid2"><label class="f">Due<input class="in" name="due" type="date" required value="' + esc(cycleDay(w, 4)) + '"></label><label class="f">Points<input class="in" name="points" type="number" min="0" max="1000" value="10" required></label></div>' +
+      '<label class="f">Cycle week<select class="in" name="week">' + weeks + '</select></label>' +
+      '<div class="acts"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Assign</button></div></form>');
+  }
+  function newBlockDialog() {
+    var d = today() < (S.weekOf || mondayOf(today())) ? S.weekOf : today();
+    dialog('<form data-form="block"><h2 id="dlgTitle">Add a study block</h2><p class="muted small">Time for your project, on your schedule. Saved in this browser.</p>' +
+      '<label class="f">What<input class="in" name="title" required maxlength="80" value="Research time"></label>' +
+      '<label class="f">Day<input class="in" name="date" type="date" required value="' + esc(d) + '"></label>' +
+      '<div class="grid2"><label class="f">From<input class="in" name="start" type="time" required value="16:00"></label><label class="f">To<input class="in" name="end" type="time" required value="17:00"></label></div>' +
+      '<div class="acts"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Add</button></div></form>');
+  }
+
+  /* --------------------------------------------------------------- actions */
+  async function act(btn, fn, okText) {
+    if (busy) return;
+    busy = true;
+    if (btn) btn.disabled = true;
+    try {
+      var r = await fn();
+      if (okText) toast(okText);
+      await refresh(true);
+      return r;
+    } catch (e) {
+      if (e && e.code === 'signed-out') { S.status = 'signed-out'; S.who = null; render(); }
+      toast((e && e.message) || 'Something went wrong. Try again.', true);
+    } finally {
+      busy = false;
+      if (btn && btn.isConnected) btn.disabled = false;
+    }
+  }
+
+  var ACT = {
+    refresh: function () { refresh(); },
+    signout: async function () {
+      try { await vault().signOut(); } catch (e) { /* signed out locally anyway */ }
+      store(KEY_AGENDA);
+      S.who = null; S.d = null; S.status = 'signed-out';
+      render();
+    },
+    join: function () { joinDialog(); },
+    close: function () { closeDialog(); },
+    copy: function (b) {
+      var text = b.dataset.text;
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast('Class code copied'); }, function () { toast('Class code: ' + text); });
+    },
+    'compose-on': function () { S.editing = true; render(); var t = document.querySelector('[data-form="post"] textarea'); if (t) t.focus(); },
+    'compose-off': function () { S.editing = false; render(); },
+    toggle: function (b) {
+      var id = b.dataset.id, r = route();
+      S.open = S.open === id ? null : id;
+      var path = '#/class/' + r.classId + '/work' + (S.open ? '/' + S.open : '');
+      if (location.hash !== path) history.replaceState(null, '', path);
+      render();
+    },
+    'del-post': function (b) { confirmBox('Delete this post?', 'The post and its comments are removed for everyone.', 'Delete', function () { return act(null, function () { return vault().removePost(b.dataset.id); }, 'Post deleted'); }); },
+    'del-comment': function (b) { act(b, function () { return vault().removeComment ? vault().removeComment(b.dataset.id) : Promise.reject(Object.assign(new Error('Update the page to delete comments.'), { code: 'failed' })); }, 'Comment deleted'); },
+    'new-asg': function (b) { newAssignmentDialog(b.dataset.class); },
+    milestones: function (b) {
+      var classId = b.dataset.class;
+      var have = assignmentsOf(classId).map(function (a) { return a.title; });
+      var add = MILESTONES.filter(function (m) { return have.indexOf(m.title) < 0; });
+      act(b, async function () {
+        for (var i = 0; i < add.length; i++) {
+          var m = add[i];
+          await vault().assign({ class_id: classId, title: m.title, details: m.details, due: cycleDay(m.week, 4), points: m.points, week: m.week });
+        }
+      }, add.length + ' milestone' + (add.length === 1 ? '' : 's') + ' added');
+    },
+    'del-asg': function (b) { confirmBox('Delete this assignment?', 'Everyone’s turned-in work and grades for it are deleted too. This can’t be undone.', 'Delete', function () { S.open = null; return act(null, function () { return vault().removeAssignment(b.dataset.id); }, 'Assignment deleted'); }); },
+    unsubmit: function (b) { act(b, function () { return vault().unsubmit(b.dataset.id); }, 'Unsubmitted. You can edit and turn it in again.'); },
+    remove: function (b) { confirmBox('Remove ' + b.dataset.name + '?', 'They leave this class. Their turned-in work stays until you delete the assignment.', 'Remove', function () { return act(null, function () { return vault().leave(b.dataset.class, b.dataset.user); }, 'Removed from class'); }); },
+    leave: function (b) {
+      confirmBox('Leave this class?', 'You can come back later with the class code.', 'Leave', function () {
+        return act(null, function () { return vault().leave(b.dataset.class, S.who.id); }, 'You left the class').then(function () { location.hash = '#/'; });
+      });
+    },
+    week: function (b) { var step = +b.dataset.step; S.weekOf = step === 0 ? mondayOf(today()) : addDays(S.weekOf || mondayOf(today()), step * 7); render(); },
+    'week-cycle': function () { S.weekOf = CYCLE.start; render(); },
+    'new-block': function () { newBlockDialog(); },
+    'del-block': function (b) {
+      confirmBox('Remove this study block?', 'It comes off your schedule in this browser.', 'Remove', function () {
+        store(blocksKey(), blocks().filter(function (x) { return x.id !== b.dataset.id; }));
+        render();
+      });
+    },
+    'sync-toggle': function () {
+      var on = !syncOn();
+      store(KEY_SYNC, on);
+      if (on) writeAgenda(); else store(KEY_AGENDA);
+      toast(on ? 'JREP is on your Flux Planner calendar' : 'JREP removed from Flux Planner');
+      render();
+    },
+    ics: function () {
+      var blob = new Blob([icsText(agendaItems())], { type: 'text/calendar' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'jrep-' + CYCLE.name.toLowerCase().replace(/\s+/g, '-') + '.ics';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    },
+  };
+
+  var FORM = {
+    confirm: function () { var fn = S.confirm; S.confirm = null; closeDialog(); if (fn) fn(); },
+    join: function (f) {
+      var code = f.code.value.trim().toLowerCase().replace(/\s+/g, '');
+      if (!/^[a-hj-km-np-z2-9]{6}$/.test(code)) { toast('That code doesn’t look right. It’s 6 letters and numbers.', true); return; }
+      var name = f.name.value.trim();
+      var grade = f.grade ? f.grade.value : null;
+      act(f.querySelector('button:not([type])'), async function () {
+        var id = await vault().join(code, name, grade);
+        closeDialog();
+        location.hash = '#/class/' + id;
+      }, 'Welcome to your class!');
+    },
+    post: function (f) {
+      var body = f.body.value.trim();
+      if (!body) return;
+      act(f.querySelector('button:not([type])'), function () { return vault().post(route().classId, body).then(function () { S.editing = false; }); }, 'Posted');
+    },
+    comment: function (f) {
+      var body = f.body.value.trim();
+      if (!body) return;
+      act(f.querySelector('button'), function () { return vault().comment(f.dataset.post, route().classId, body); });
+    },
+    assign: function (f) {
+      var a = { class_id: f.dataset.class, title: f.title.value.trim(), details: f.details.value.trim(), due: f.due.value, points: +f.points.value, week: +f.week.value };
+      act(f.querySelector('button:not([type])'), async function () { var row = await vault().assign(a); closeDialog(); if (row && row.id) S.open = row.id; }, 'Assignment posted');
+    },
+    submit: function (f) {
+      var link = f.link.value.trim(), note = f.note.value.trim();
+      if (!link && !note) { toast('Add a link or a note first.', true); return; }
+      if (link && !/^https?:\/\/\S+$/.test(link)) { toast('Links start with https://', true); return; }
+      act(f.querySelector('button'), function () { return vault().submit({ assignment_id: f.dataset.id, class_id: f.dataset.class, link: link, note: note }); }, 'Turned in. Nice work!');
+    },
+    grade: function (f) {
+      act(f.querySelector('button'), function () { return vault().grade(f.dataset.id, +f.grade.value, f.feedback.value.trim()); }, 'Grade returned');
+    },
+    block: function (f) {
+      if (f.end.value <= f.start.value) { toast('The block has to end after it starts.', true); return; }
+      var list = blocks();
+      list.push({ id: 'b' + Date.now().toString(36), title: f.title.value.trim() || 'Study block', date: f.date.value, start: f.start.value, end: f.end.value });
+      store(blocksKey(), list.slice(-200));
+      S.weekOf = mondayOf(f.date.value);
+      closeDialog();
+      render();
+      toast('Study block added');
+    },
+  };
+
+  document.addEventListener('click', function (e) {
+    var signin = e.target.closest('[data-signin]');
+    if (signin) { try { sessionStorage.setItem('flux_return_to', 'jrep-portal.html'); } catch (err) { /* blocked */ } return; }
+    var b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    e.preventDefault();
+    var fn = ACT[b.dataset.act];
+    if (fn) fn(b, e);
+  });
+  document.addEventListener('submit', function (e) {
+    var f = e.target.closest('form[data-form]');
+    if (!f) return;
+    e.preventDefault();
+    var fn = FORM[f.dataset.form];
+    if (fn) fn(f);
+  });
+  $('dlg').addEventListener('click', function (e) { if (e.target === $('dlg')) closeDialog(); });
+  window.addEventListener('hashchange', function () {
+    var r = route();
+    S.editing = false;
+    if (!(r.name === 'class' && r.tab === 'work')) S.open = null;
+    else S.open = r.item || S.open;
+    render();
+    if (r.item) { var el = document.getElementById('a-' + r.item); if (el) el.scrollIntoView({ block: 'start' }); }
+    else window.scrollTo(0, 0);
+  });
+
+  /* ------------------------------------------------------------------ load */
+  var lastLoad = 0;
+  async function refresh(quiet) {
+    var v = vault();
+    if (!v) return;
+    if (!quiet && S.status === 'ready') toast('Refreshing…');
+    try {
+      var who = await v.account();
+      if (!who) { S.who = null; S.d = null; S.status = 'signed-out'; render(); return; }
+      S.who = who;
+      S.d = await v.load();
+      S.status = 'ready';
+      lastLoad = Date.now();
+      writeAgenda();
+    } catch (e) {
+      S.status = e && (e.code === 'signed-out' || e.code === 'not-ready') ? e.code : 'error';
+      S.error = (e && e.message) || '';
+    }
+    render();
+  }
+
+  // Coming back to the tab: pick up new posts and grades, unless the person
+  // is typing (a re-render would throw their words away).
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || S.status !== 'ready' || Date.now() - lastLoad < 30000) return;
+    var a = document.activeElement;
+    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.value) return;
+    if ($('dlg').open) return;
+    refresh(true);
+  });
+
+  render();
+  if (vault()) refresh(true);
+  else window.addEventListener('flux-jrep-vault', function () { refresh(true); }, { once: true });
+  // The bundle failed to load (offline, blocked): say so instead of spinning.
+  setTimeout(function () { if (!vault() && S.status === 'loading') { S.status = 'error'; S.error = 'The portal couldn’t load. Check your connection and refresh the page.'; render(); } }, 15000);
+})();
+</script>
+<script defer src="public/js/flux-polish.js?v=a08d636a"></script>
+</body>
+</html>

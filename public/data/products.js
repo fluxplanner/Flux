@@ -150,6 +150,18 @@ window.FluxProducts = {
       "logo": "<img src=\"public/partners/lumen/logo.svg\" alt=\"\" width=\"54\" height=\"54\">"
     },
     {
+      "id": "jrep",
+      "group": "partner",
+      "name": "JREP",
+      "tagline": "Research starts here",
+      "blurb": "From the Junior Research Exposure Program, a student-led initiative: six weeks from a middle schooler's first question to presenting real research at a conference, with a classroom portal for every track, a schedule, and deadlines synced to Flux Planner.",
+      "href": "jrep.html",
+      "free": true,
+      "partner": true,
+      "mark": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 18h8M3 22h18M14 22a7 7 0 1 0 0-14h-1M9 14h2M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2ZM12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3\"/></svg>",
+      "logo": "<img src=\"public/partners/jrep/mark.png\" alt=\"\" width=\"54\" height=\"54\">"
+    },
+    {
       "id": "owner",
       "group": "owner",
       "name": "Flux Owner Controls",
