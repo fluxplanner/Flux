@@ -123,6 +123,24 @@ a{color:inherit;text-decoration:none}
 .c3 .face{background:#0e1a12;color:#d7ffe0;border:1px solid #1e3a26}
 .c3 h3{color:var(--gn)}
 
+/* 6a. contribution worlds */
+.year{padding:16vh 5vw 6vh;max-width:1200px;margin:0 auto}
+.year .fh{margin:12px 0 30px}
+.cw{border:1px solid var(--line);border-radius:22px;background:var(--ink2);padding:22px}
+.cw-top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.cw-top>div>b{font-size:17px}
+.cw-stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:14px}
+.cw-stats span{font-family:MonoV;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.cw-stats b{display:block;font-family:InterV;font-size:16px;letter-spacing:-.01em;text-transform:none;color:#fff;margin-top:4px}
+.cw-tabs{display:flex;gap:4px;align-self:flex-start;padding:4px;border-radius:99px;border:1px solid var(--line)}
+.cw-tabs button,.cw-reset{all:unset;cursor:pointer;padding:6px 14px;border-radius:99px;font-size:13px;color:#a9b0ba}
+.cw-tabs button.on{background:#fff;color:#000}
+.cw-tabs button:focus-visible,.cw-reset:focus-visible{outline:2px solid var(--cy)}
+.cw-cv{display:block;width:100%;height:clamp(260px,38vw,440px);cursor:grab;touch-action:pan-y}
+.cw-cv:active{cursor:grabbing}
+.cw-foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:13px}
+.cw-reset{padding:2px 8px;border:1px solid var(--line);font-size:12px}
+
 /* 6b. bracketed character reveal */
 .said{padding:30vh 6vw 10vh;color:#fff}
 .said p{font-size:clamp(24px,3.6vw,46px);font-weight:550;letter-spacing:-.03em;line-height:1.2;max-width:900px;text-align:center}
@@ -252,6 +270,13 @@ footer nav{display:flex;gap:18px}
   </div></div>
 </section>
 
+<!-- 6a. a year of finished tasks, as a small world -->
+<section class="year" aria-label="A year in Flux">
+  <span class="mono" style="color:var(--mut)">a year in flux</span>
+  <h2 class="fh">Watch your year grow.</h2>
+  <div class="cw" id="cw"></div>
+</section>
+
 <!-- 6b. one line, letter by letter -->
 <section class="said">
   <p data-char-reveal="v3">Built by a student who was tired of always being one assignment behind.</p>
@@ -275,6 +300,7 @@ footer nav{display:flex;gap:18px}
 <script src="public/js/landing/meniscus-tab-bar.js"></script>
 <script src="public/js/landing/radial-orbital-timeline.js"></script>
 <script src="public/js/landing/skiper31.js"></script>
+<script src="public/js/landing/contribution-worlds.js"></script>
 <script>
 (function(){
 'use strict';
@@ -495,6 +521,19 @@ function deckScroll(){
     f.style.transform='translateY('+((1-inP)*12)+'vh) rotate('+((1-inP)*(i%2?7:-7))+'deg) scale('+(1-back*.08)+')';
     f.style.filter=back?'brightness('+(1-back*.5)+')':'';
   });
+}
+
+/* 6a. contribution worlds — a sample year: quiet weekends, a busy exam season, a strong finish */
+if(window.ContributionWorlds){
+  var cwDays=[], today=new Date(); today.setHours(12,0,0,0);
+  for(var di=370;di>=0;di--){
+    var dd=new Date(today); dd.setDate(today.getDate()-di);
+    var idx=370-di, noise=Math.abs(Math.sin((idx+1)*12.9898)*43758.5453)%1, wk=dd.getDay()%6===0;
+    var busy= idx>110&&idx<160 ? .8 : idx>320 ? .6 : .3;
+    var cnt= noise<(wk?.2:.85) ? Math.round(Math.pow(noise,1.4)*12*busy+ (noise>.15?1:0)) : 0;
+    cwDays.push({date:dd,count: idx>=364 ? Math.max(cnt,2) : cnt});
+  }
+  ContributionWorlds(document.getElementById('cw'),{days:cwDays,theme:'garden'});
 }
 
 /* 7. proximity type */
