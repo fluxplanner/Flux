@@ -107,6 +107,10 @@ a{color:inherit;text-decoration:none}
 .core b{display:block;font-size:clamp(90px,15vw,210px);font-weight:800;letter-spacing:-.07em;line-height:.85;font-variant-numeric:tabular-nums}
 .core span{color:var(--mut);font-size:17px}
 
+/* 5b. orbital first-week timeline */
+.week{padding:12vh 6vw 10vh;text-align:center;max-width:900px;margin:0 auto}
+.week .fh{margin:12px 0 30px}
+
 /* 6. slamming cards */
 .card{position:sticky;top:0;height:100vh;overflow:hidden}
 .card .face{position:absolute;inset:3vh 3vw;border-radius:28px;padding:6vh 5vw;display:flex;flex-direction:column;justify-content:space-between;transform-origin:50% 100%;will-change:transform}
@@ -218,6 +222,13 @@ footer nav{display:flex;gap:18px}
   </div>
 </section>
 
+<!-- 5b. your first week, as an orbit -->
+<section class="week" aria-label="Your first week with Flux">
+  <span class="mono" style="color:var(--mut)">your first week</span>
+  <h2 class="fh">Five steps. Then it runs itself.</h2>
+  <div id="week"></div>
+</section>
+
 <!-- 6. who it's for -->
 <section class="deck" id="deck">
   <div class="card c1"><div class="face">
@@ -253,6 +264,7 @@ footer nav{display:flex;gap:18px}
 <script src="public/js/flux-glass-reveal.js"></script>
 <script src="public/js/landing/spotlight-card.js"></script>
 <script src="public/js/landing/meniscus-tab-bar.js"></script>
+<script src="public/js/landing/radial-orbital-timeline.js"></script>
 <script>
 (function(){
 'use strict';
@@ -450,6 +462,17 @@ function orbitScroll(){
     el.style.opacity=.25+.75*e;
   });
   count.textContent=Math.round(118*Math.min(1,p*1.6));
+}
+
+/* 5b. first-week orbit */
+if(window.RadialOrbitalTimeline){
+  RadialOrbitalTimeline(document.getElementById('week'),{ radius: innerWidth<720 ? 120 : 190, items:[
+    {id:1,title:'Sign in',date:'Day 1 · 30 seconds',content:'A username and you are in. No card, no trial clock.',category:'Start',relatedIds:[2],status:'completed',energy:100},
+    {id:2,title:'Link Canvas',date:'Day 1 · one paste',content:'Paste your Canvas calendar link once. Every assignment, now and later, lands on its day.',category:'Setup',relatedIds:[1,3],status:'completed',energy:90},
+    {id:3,title:'Plan builds',date:'Day 2',content:'Big projects split into short daily steps around your classes and clubs.',category:'Planning',relatedIds:[2,4],status:'in-progress',energy:60},
+    {id:4,title:'First focus',date:'Day 3',content:'Pick one task, start the timer, put the phone face down. Twenty-five minutes.',category:'Focus',relatedIds:[3,5],status:'pending',energy:35},
+    {id:5,title:'Sunday check',date:'Day 7',content:'A two-minute look at the week ahead. Then it mostly runs itself.',category:'Habit',relatedIds:[4,1],status:'pending',energy:20}
+  ]});
 }
 
 /* 6. cards */
