@@ -21,7 +21,8 @@
 
     host.setAttribute('role', 'tablist');
     host.setAttribute('aria-label', o.ariaLabel || 'Sections');
-    host.style.cssText += ';position:relative;user-select:none;-webkit-user-select:none;border-radius:26px;height:' + h + 'px;background:' + t.surface +
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    host.style.cssText += ';user-select:none;-webkit-user-select:none;border-radius:26px;height:' + h + 'px;background:' + t.surface +
       ';box-shadow:' + t.shadow + ';backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)';
 
     var svg = document.createElementNS(NS, 'svg');
