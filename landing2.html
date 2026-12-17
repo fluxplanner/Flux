@@ -57,12 +57,8 @@ a{color:inherit;text-decoration:none}
 .capline{position:absolute;inset:0;opacity:0;transform:translateY(18px);filter:blur(8px);transition:opacity .7s,transform .7s,filter .7s}
 .capline.on{opacity:1;transform:none;filter:none}
 .sub{position:absolute;left:0;right:0;bottom:19vh;height:3.2em;text-align:center;color:var(--mut);font-size:15px;max-width:440px;margin:0 auto;line-height:1.55;pointer-events:none}
-.pills{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:14px;
-  background:rgba(20,22,28,.72);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);white-space:nowrap;max-width:94vw;overflow-x:auto;scrollbar-width:none}
-.pills button{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;font-size:13.5px;color:#a9b0ba;transition:background .25s,color .25s}
-.pills button:hover{color:#fff}
-.pills button.on{background:#2a2d35;color:#fff}
-.pills button:focus-visible{outline:2px solid var(--cy)}
+.mbar{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);width:min(520px,92vw)}
+.mbar button:focus-visible{outline:2px solid var(--cy)!important;outline-offset:4px;border-radius:8px}
 .meter{position:absolute;left:26px;bottom:7vh;display:flex;flex-direction:column;gap:6px;color:var(--mut)}
 .meter b{font-family:MonoV;font-weight:500;font-size:44px;color:#fff;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .hint{position:absolute;right:26px;bottom:7vh;color:var(--mut);text-align:right}
@@ -179,9 +175,7 @@ footer nav{display:flex;gap:18px}
     </div>
     <div class="meter mono"><span>tasks in place</span><b id="pct">0%</b></div>
     <div class="hint mono">scroll<span></span></div>
-    <div class="pills" role="tablist" aria-label="Story">
-      <button class="on" data-s="0">Scattered</button><button data-s="1">You</button><button data-s="2">Sorting</button><button data-s="3">Focus</button><button data-s="4">Done</button><button data-s="5">Flux</button>
-    </div>
+    <div class="mbar" id="mbar"></div>
   </div>
 </section>
 
@@ -258,6 +252,7 @@ footer nav{display:flex;gap:18px}
 
 <script src="public/js/flux-glass-reveal.js"></script>
 <script src="public/js/landing/spotlight-card.js"></script>
+<script src="public/js/landing/meniscus-tab-bar.js"></script>
 <script>
 (function(){
 'use strict';
@@ -349,7 +344,7 @@ function setStage(s, quiet){
   var sh=shapes[s];
   if(sh){ tx.set(sh.x); ty.set(sh.y);
     if(!quiet) for(var i=0;i<N;i++){ vx[i]+=(Math.random()-.5)*9; vy[i]+=(Math.random()-.5)*9; } } // burst, then gather
-  document.querySelectorAll('.pills button').forEach(function(b,i){ b.classList.toggle('on',i===s); b.setAttribute('aria-selected',i===s); });
+  if(bar) bar.set(s);
   document.querySelectorAll('.cap .capline').forEach(function(c,i){ c.classList.toggle('on',i===s); });
   document.querySelectorAll('.sub .capline').forEach(function(c,i){ c.classList.toggle('on',i===s); });
 }
@@ -384,12 +379,23 @@ function stageScroll(){
   setStage(Math.min(5,Math.floor(p*6)));
   if(RM) frame(0);
 }
-document.querySelectorAll('.pills button').forEach(function(b){
-  b.addEventListener('click',function(){
-    var s=+b.dataset.s, span=stageEl.offsetHeight-innerHeight;
+// Liquid tab bar: each icon is a chapter of the story; clicking or dragging the bead scrolls there.
+var ICON={
+  scattered:'<circle cx="5" cy="6" r="1.5"/><circle cx="17" cy="4" r="1.5"/><circle cx="11" cy="12" r="1.5"/><circle cx="19" cy="15" r="1.5"/><circle cx="6" cy="18" r="1.5"/>',
+  you:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  sorting:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+  done:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  flux:'<path d="M3 8c3-3 6 3 9 0s6-3 9 0M3 16c3-3 6 3 9 0s6-3 9 0"/>'
+};
+var bar=window.MeniscusTabBar ? MeniscusTabBar(document.getElementById('mbar'),{
+  theme:'dark', height:64, ariaLabel:'Story',
+  items:['Scattered','You','Sorting','Focus','Done','Flux'].map(function(l){return {label:l,icon:ICON[l.toLowerCase()]};}),
+  onChange:function(s){
+    var span=stageEl.offsetHeight-innerHeight;
     scrollTo({top:stageEl.offsetTop+span*(s+.5)/6,behavior:RM?'auto':'smooth'});
-  });
-});
+  }
+}) : null;
 
 /* 2. velocity marquee */
 var TASKS=[['Bio lab report','Thu','#3fb950'],['Calc problem set 4.2','tomorrow','#58a6ff'],['Spanish oral','Fri','#f0a83a'],['TOK essay draft','2 wks','#a371f7'],
