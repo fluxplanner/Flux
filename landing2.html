@@ -57,12 +57,8 @@ a{color:inherit;text-decoration:none}
 .capline{position:absolute;inset:0;opacity:0;transform:translateY(18px);filter:blur(8px);transition:opacity .7s,transform .7s,filter .7s}
 .capline.on{opacity:1;transform:none;filter:none}
 .sub{position:absolute;left:0;right:0;bottom:19vh;height:3.2em;text-align:center;color:var(--mut);font-size:15px;max-width:440px;margin:0 auto;line-height:1.55;pointer-events:none}
-.pills{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:14px;
-  background:rgba(20,22,28,.72);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);white-space:nowrap;max-width:94vw;overflow-x:auto;scrollbar-width:none}
-.pills button{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;font-size:13.5px;color:#a9b0ba;transition:background .25s,color .25s}
-.pills button:hover{color:#fff}
-.pills button.on{background:#2a2d35;color:#fff}
-.pills button:focus-visible{outline:2px solid var(--cy)}
+.mbar{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);width:min(520px,92vw)}
+.mbar button:focus-visible{outline:2px solid var(--cy)!important;outline-offset:4px;border-radius:8px}
 .meter{position:absolute;left:26px;bottom:7vh;display:flex;flex-direction:column;gap:6px;color:var(--mut)}
 .meter b{font-family:MonoV;font-weight:500;font-size:44px;color:#fff;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .hint{position:absolute;right:26px;bottom:7vh;color:var(--mut);text-align:right}
@@ -82,6 +78,14 @@ a{color:inherit;text-decoration:none}
 .manifesto p span{opacity:.12;transition:opacity .25s,color .25s}
 .manifesto p span.lit{opacity:1}
 .manifesto p span.hl.lit{color:var(--cy)}
+
+/* 3b. spotlight feature cards */
+.feats{padding:10vh 6vw 16vh;max-width:1200px;margin:0 auto}
+.fh{font-size:clamp(34px,5vw,64px);letter-spacing:-.045em;font-weight:700;margin-bottom:40px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.fgrid h4{font-size:20px;letter-spacing:-.02em;margin:22px 0 8px;font-weight:650}
+.fgrid p{color:#9aa3ad;font-size:15px;line-height:1.55}
+.fgrid .mono{color:var(--mut)}
 
 /* 4. liquid glass reveal */
 #glass{position:relative;height:100vh;background:#000;overflow:hidden;cursor:pointer}
@@ -103,6 +107,10 @@ a{color:inherit;text-decoration:none}
 .core b{display:block;font-size:clamp(90px,15vw,210px);font-weight:800;letter-spacing:-.07em;line-height:.85;font-variant-numeric:tabular-nums}
 .core span{color:var(--mut);font-size:17px}
 
+/* 5b. orbital first-week timeline */
+.week{padding:12vh 6vw 10vh;text-align:center;max-width:900px;margin:0 auto}
+.week .fh{margin:12px 0 30px}
+
 /* 6. slamming cards */
 .card{position:sticky;top:0;height:100vh;overflow:hidden}
 .card .face{position:absolute;inset:3vh 3vw;border-radius:28px;padding:6vh 5vw;display:flex;flex-direction:column;justify-content:space-between;transform-origin:50% 100%;will-change:transform}
@@ -114,6 +122,28 @@ a{color:inherit;text-decoration:none}
 .c2 .face{background:#f1ede4;color:#0b0d12}
 .c3 .face{background:#0e1a12;color:#d7ffe0;border:1px solid #1e3a26}
 .c3 h3{color:var(--gn)}
+
+/* 6a. contribution worlds */
+.year{padding:16vh 5vw 6vh;max-width:1200px;margin:0 auto}
+.year .fh{margin:12px 0 30px}
+.cw{border:1px solid var(--line);border-radius:22px;background:var(--ink2);padding:22px}
+.cw-top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.cw-top>div>b{font-size:17px}
+.cw-stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:14px}
+.cw-stats span{font-family:MonoV;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.cw-stats b{display:block;font-family:InterV;font-size:16px;letter-spacing:-.01em;text-transform:none;color:#fff;margin-top:4px}
+.cw-tabs{display:flex;gap:4px;align-self:flex-start;padding:4px;border-radius:99px;border:1px solid var(--line)}
+.cw-tabs button,.cw-reset{all:unset;cursor:pointer;padding:6px 14px;border-radius:99px;font-size:13px;color:#a9b0ba}
+.cw-tabs button.on{background:#fff;color:#000}
+.cw-tabs button:focus-visible,.cw-reset:focus-visible{outline:2px solid var(--cy)}
+.cw-cv{display:block;width:100%;height:clamp(260px,38vw,440px);cursor:grab;touch-action:pan-y}
+.cw-cv:active{cursor:grabbing}
+.cw-foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:13px}
+.cw-reset{padding:2px 8px;border:1px solid var(--line);font-size:12px}
+
+/* 6b. bracketed character reveal */
+.said{padding:30vh 6vw 10vh;color:#fff}
+.said p{font-size:clamp(24px,3.6vw,46px);font-weight:550;letter-spacing:-.03em;line-height:1.2;max-width:900px;text-align:center}
 
 /* 7. proximity type */
 .end{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;padding:12vh 4vw;text-align:center}
@@ -171,9 +201,7 @@ footer nav{display:flex;gap:18px}
     </div>
     <div class="meter mono"><span>tasks in place</span><b id="pct">0%</b></div>
     <div class="hint mono">scroll<span></span></div>
-    <div class="pills" role="tablist" aria-label="Story">
-      <button class="on" data-s="0">Scattered</button><button data-s="1">You</button><button data-s="2">Sorting</button><button data-s="3">Focus</button><button data-s="4">Done</button><button data-s="5">Flux</button>
-    </div>
+    <div class="mbar" id="mbar"></div>
   </div>
 </section>
 
@@ -189,6 +217,19 @@ footer nav{display:flex;gap:18px}
   <p id="mani">Most planners ask you to be organised before they help. Flux does the opposite. It reads your Canvas, *learns* your week, splits the scary project into *small* days and gets out of the way — so the only thing left to do is the work.</p>
 </section>
 
+<!-- 3b. what's inside, under a spotlight that follows you across the grid -->
+<section class="feats" aria-label="What's inside">
+  <h2 class="fh">What's inside.</h2>
+  <div class="fgrid">
+    <div data-glow-card="blue"><span class="mono">01</span><h4>Canvas, automatic</h4><p>Paste your calendar link once. Every new assignment lands on the right day by itself.</p></div>
+    <div data-glow-card="purple"><span class="mono">02</span><h4>Big tasks, made small</h4><p>A five-week project becomes twenty short sessions spread across the days you're free.</p></div>
+    <div data-glow-card="green"><span class="mono">03</span><h4>Focus mode</h4><p>A timer, ambient sound and one task on screen. Nothing else to tap.</p></div>
+    <div data-glow-card="orange"><span class="mono">04</span><h4>118 study tools</h4><p>Flashcards, a grapher, the periodic table and more, sorted by subject and unit.</p></div>
+    <div data-glow-card="red"><span class="mono">05</span><h4>Grades that add up</h4><p>Weighted averages per class, and what you need on the final to hit your target.</p></div>
+    <div data-glow-card="blue"><span class="mono">06</span><h4>Works everywhere</h4><p>Install it on your phone's home screen. Your plan syncs between devices.</p></div>
+  </div>
+</section>
+
 <!-- 4. a drop of glass lands, bends the Flux mark into colour, then lets go -->
 <section id="glass" aria-label="Flux logo">
   <div class="gl" id="glassHost"></div>
@@ -201,6 +242,13 @@ footer nav{display:flex;gap:18px}
     <div class="ring" id="ring"></div>
     <div class="core"><b id="count">0</b><span>study tools across 16 subjects</span></div>
   </div>
+</section>
+
+<!-- 5b. your first week, as an orbit -->
+<section class="week" aria-label="Your first week with Flux">
+  <span class="mono" style="color:var(--mut)">your first week</span>
+  <h2 class="fh">Five steps. Then it runs itself.</h2>
+  <div id="week"></div>
 </section>
 
 <!-- 6. who it's for -->
@@ -222,6 +270,18 @@ footer nav{display:flex;gap:18px}
   </div></div>
 </section>
 
+<!-- 6a. a year of finished tasks, as a small world -->
+<section class="year" aria-label="A year in Flux">
+  <span class="mono" style="color:var(--mut)">a year in flux</span>
+  <h2 class="fh">Watch your year grow.</h2>
+  <div class="cw" id="cw"></div>
+</section>
+
+<!-- 6b. one line, letter by letter -->
+<section class="said">
+  <p data-char-reveal="v3">Built by a student who was tired of always being one assignment behind.</p>
+</section>
+
 <!-- 7. the type leans toward you -->
 <section class="end">
   <span class="mono" style="color:var(--mut)">move your cursor over it</span>
@@ -236,6 +296,11 @@ footer nav{display:flex;gap:18px}
 </footer>
 
 <script src="public/js/flux-glass-reveal.js"></script>
+<script src="public/js/landing/spotlight-card.js"></script>
+<script src="public/js/landing/meniscus-tab-bar.js"></script>
+<script src="public/js/landing/radial-orbital-timeline.js"></script>
+<script src="public/js/landing/skiper31.js"></script>
+<script src="public/js/landing/contribution-worlds.js"></script>
 <script>
 (function(){
 'use strict';
@@ -327,7 +392,7 @@ function setStage(s, quiet){
   var sh=shapes[s];
   if(sh){ tx.set(sh.x); ty.set(sh.y);
     if(!quiet) for(var i=0;i<N;i++){ vx[i]+=(Math.random()-.5)*9; vy[i]+=(Math.random()-.5)*9; } } // burst, then gather
-  document.querySelectorAll('.pills button').forEach(function(b,i){ b.classList.toggle('on',i===s); b.setAttribute('aria-selected',i===s); });
+  if(bar) bar.set(s);
   document.querySelectorAll('.cap .capline').forEach(function(c,i){ c.classList.toggle('on',i===s); });
   document.querySelectorAll('.sub .capline').forEach(function(c,i){ c.classList.toggle('on',i===s); });
 }
@@ -362,12 +427,23 @@ function stageScroll(){
   setStage(Math.min(5,Math.floor(p*6)));
   if(RM) frame(0);
 }
-document.querySelectorAll('.pills button').forEach(function(b){
-  b.addEventListener('click',function(){
-    var s=+b.dataset.s, span=stageEl.offsetHeight-innerHeight;
+// Liquid tab bar: each icon is a chapter of the story; clicking or dragging the bead scrolls there.
+var ICON={
+  scattered:'<circle cx="5" cy="6" r="1.5"/><circle cx="17" cy="4" r="1.5"/><circle cx="11" cy="12" r="1.5"/><circle cx="19" cy="15" r="1.5"/><circle cx="6" cy="18" r="1.5"/>',
+  you:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  sorting:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+  done:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  flux:'<path d="M3 8c3-3 6 3 9 0s6-3 9 0M3 16c3-3 6 3 9 0s6-3 9 0"/>'
+};
+var bar=window.MeniscusTabBar ? MeniscusTabBar(document.getElementById('mbar'),{
+  theme:'dark', height:64, ariaLabel:'Story',
+  items:['Scattered','You','Sorting','Focus','Done','Flux'].map(function(l){return {label:l,icon:ICON[l.toLowerCase()]};}),
+  onChange:function(s){
+    var span=stageEl.offsetHeight-innerHeight;
     scrollTo({top:stageEl.offsetTop+span*(s+.5)/6,behavior:RM?'auto':'smooth'});
-  });
-});
+  }
+}) : null;
 
 /* 2. velocity marquee */
 var TASKS=[['Bio lab report','Thu','#3fb950'],['Calc problem set 4.2','tomorrow','#58a6ff'],['Spanish oral','Fri','#f0a83a'],['TOK essay draft','2 wks','#a371f7'],
@@ -424,6 +500,17 @@ function orbitScroll(){
   count.textContent=Math.round(118*Math.min(1,p*1.6));
 }
 
+/* 5b. first-week orbit */
+if(window.RadialOrbitalTimeline){
+  RadialOrbitalTimeline(document.getElementById('week'),{ radius: innerWidth<720 ? 120 : 190, items:[
+    {id:1,title:'Sign in',date:'Day 1 · 30 seconds',content:'A username and you are in. No card, no trial clock.',category:'Start',relatedIds:[2],status:'completed',energy:100},
+    {id:2,title:'Link Canvas',date:'Day 1 · one paste',content:'Paste your Canvas calendar link once. Every assignment, now and later, lands on its day.',category:'Setup',relatedIds:[1,3],status:'completed',energy:90},
+    {id:3,title:'Plan builds',date:'Day 2',content:'Big projects split into short daily steps around your classes and clubs.',category:'Planning',relatedIds:[2,4],status:'in-progress',energy:60},
+    {id:4,title:'First focus',date:'Day 3',content:'Pick one task, start the timer, put the phone face down. Twenty-five minutes.',category:'Focus',relatedIds:[3,5],status:'pending',energy:35},
+    {id:5,title:'Sunday check',date:'Day 7',content:'A two-minute look at the week ahead. Then it mostly runs itself.',category:'Habit',relatedIds:[4,1],status:'pending',energy:20}
+  ]});
+}
+
 /* 6. cards */
 var faces=[].slice.call(document.querySelectorAll('.card .face'));
 function deckScroll(){
@@ -434,6 +521,19 @@ function deckScroll(){
     f.style.transform='translateY('+((1-inP)*12)+'vh) rotate('+((1-inP)*(i%2?7:-7))+'deg) scale('+(1-back*.08)+')';
     f.style.filter=back?'brightness('+(1-back*.5)+')':'';
   });
+}
+
+/* 6a. contribution worlds — a sample year: quiet weekends, a busy exam season, a strong finish */
+if(window.ContributionWorlds){
+  var cwDays=[], today=new Date(); today.setHours(12,0,0,0);
+  for(var di=370;di>=0;di--){
+    var dd=new Date(today); dd.setDate(today.getDate()-di);
+    var idx=370-di, noise=Math.abs(Math.sin((idx+1)*12.9898)*43758.5453)%1, wk=dd.getDay()%6===0;
+    var busy= idx>110&&idx<160 ? .8 : idx>320 ? .6 : .3;
+    var cnt= noise<(wk?.2:.85) ? Math.round(Math.pow(noise,1.4)*12*busy+ (noise>.15?1:0)) : 0;
+    cwDays.push({date:dd,count: idx>=364 ? Math.max(cnt,2) : cnt});
+  }
+  ContributionWorlds(document.getElementById('cw'),{days:cwDays,theme:'garden'});
 }
 
 /* 7. proximity type */
