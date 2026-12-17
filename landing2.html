@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'">
+<script>
+(function(){
+  try{
+    var p=location.pathname||'/';
+    // "/landing2" (no .html, which GitHub Pages also serves) is this page, not a folder.
+    if(/\/[^/]+\.html$/i.test(p)||/\/landing2$/i.test(p))p=p.slice(0,p.lastIndexOf('/')+1);
+    else if(!p.endsWith('/'))p+='/';
+    var b=document.createElement('base');
+    b.href=location.origin+p.replace(/\/{2,}/g,'/');
+    document.querySelector('meta[charset]').insertAdjacentElement('afterend',b);
+  }catch(e){}
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Flux Planner turns a scattered semester into a calm plan. Free for students, teachers and counselors.">
+<title>Flux — from scattered to sorted</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+@font-face{font-family:'InterV';src:url('public/fonts/inter-latin-var.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'MonoV';src:url('public/fonts/jetbrains-mono-latin-var.woff2') format('woff2');font-weight:100 800;font-display:swap}
+:root{
+  --ink:#050608;--ink2:#0b0d12;--line:rgba(255,255,255,.08);
+  --txt:#eef1f6;--mut:#7d8590;--cy:#58a6ff;--vi:#5865F2;--gn:#3fb950;--am:#f0a83a;--pk:#a371f7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--ink)}
+body{font-family:InterV,system-ui,-apple-system,sans-serif;color:var(--txt);background:var(--ink);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.mono{font-family:MonoV,ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;font-size:11px}
+
+.grain{position:fixed;inset:-50%;z-index:90;pointer-events:none;opacity:.07;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-4%)}60%{transform:translate(-4%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+
+.bar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:18px 26px;mix-blend-mode:difference}
+.bar .logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:17px}
+.bar .logo i{width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+.bar nav{display:flex;gap:22px;align-items:center}
+.bar nav a{opacity:.75}.bar nav a:hover{opacity:1}
+.bar .go{border:1px solid #fff;border-radius:99px;padding:7px 14px;opacity:1}
+
+/* 1. particle stage */
+#stage{position:relative;height:700vh}
+#stage .pin{position:sticky;top:0;height:100vh;overflow:hidden}
+#dots{position:absolute;inset:0;width:100%;height:100%}
+.cap{position:absolute;left:0;right:0;top:12vh;height:30vh;text-align:center;pointer-events:none}
+.cap .k{color:var(--mut);margin-bottom:14px;display:block}
+.cap h1,.cap h2{font-weight:650;letter-spacing:-.045em;line-height:.95;font-size:clamp(40px,6.6vw,96px)}
+.cap em{font-style:normal;color:var(--mut)}
+.capline{position:absolute;inset:0;opacity:0;transform:translateY(18px);filter:blur(8px);transition:opacity .7s,transform .7s,filter .7s}
+.capline.on{opacity:1;transform:none;filter:none}
+.sub{position:absolute;left:0;right:0;bottom:19vh;height:3.2em;text-align:center;color:var(--mut);font-size:15px;max-width:440px;margin:0 auto;line-height:1.55;pointer-events:none}
+.pills{position:absolute;left:50%;bottom:7vh;transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:14px;
+  background:rgba(20,22,28,.72);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);white-space:nowrap;max-width:94vw;overflow-x:auto;scrollbar-width:none}
+.pills button{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;font-size:13.5px;color:#a9b0ba;transition:background .25s,color .25s}
+.pills button:hover{color:#fff}
+.pills button.on{background:#2a2d35;color:#fff}
+.pills button:focus-visible{outline:2px solid var(--cy)}
+.meter{position:absolute;left:26px;bottom:7vh;display:flex;flex-direction:column;gap:6px;color:var(--mut)}
+.meter b{font-family:MonoV;font-weight:500;font-size:44px;color:#fff;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.hint{position:absolute;right:26px;bottom:7vh;color:var(--mut);text-align:right}
+.hint span{display:block;width:1px;height:40px;background:linear-gradient(#fff,transparent);margin:10px 0 0 auto;animation:drip 1.8s infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* 2. velocity marquee */
+.marq{padding:14vh 0 10vh;overflow:hidden;border-top:1px solid var(--line)}
+.row{display:flex;gap:14px;white-space:nowrap;will-change:transform;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:12px;background:var(--ink2);border:1px solid var(--line);font-size:15px;color:#c9d1d9}
+.chip i{width:8px;height:8px;border-radius:50%}
+.chip s{color:var(--mut);text-decoration:none;font-family:MonoV;font-size:11px}
+
+/* 3. manifesto */
+.manifesto{min-height:160vh;padding:20vh 8vw}
+.manifesto p{position:sticky;top:22vh;font-size:clamp(28px,4.2vw,62px);font-weight:600;letter-spacing:-.035em;line-height:1.08;max-width:1100px}
+.manifesto p span{opacity:.12;transition:opacity .25s,color .25s}
+.manifesto p span.lit{opacity:1}
+.manifesto p span.hl.lit{color:var(--cy)}
+
+/* 4. liquid glass reveal */
+#glass{position:relative;height:100vh;background:#000;overflow:hidden;cursor:pointer}
+#glass .gl{position:absolute;inset:0}
+#glass .lbl{position:absolute;left:0;right:0;bottom:8vh;text-align:center;color:var(--mut);pointer-events:none}
+#glass .lbl b{display:block;color:#fff;font-size:clamp(22px,2.6vw,34px);letter-spacing:-.03em;font-weight:600;margin-bottom:8px;text-transform:none;font-family:InterV}
+
+/* 5. orbit */
+#orbit{height:400vh;position:relative}
+#orbit .pin{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;place-items:center}
+.ring{position:absolute;inset:0}
+.el{position:absolute;left:50%;top:50%;width:92px;height:104px;margin:-52px 0 0 -46px;border-radius:12px;padding:9px 10px;
+  background:linear-gradient(160deg,var(--c),rgba(0,0,0,.2));border:1px solid rgba(255,255,255,.14);
+  display:flex;flex-direction:column;justify-content:space-between;color:#fff;box-shadow:0 20px 40px rgba(0,0,0,.4);will-change:transform}
+.el .n{font-family:MonoV;font-size:10px;opacity:.75}
+.el .s{font-size:36px;font-weight:700;letter-spacing:-.04em;line-height:1}
+.el .w{font-size:10px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.core{text-align:center;position:relative;z-index:2;pointer-events:none}
+.core b{display:block;font-size:clamp(90px,15vw,210px);font-weight:800;letter-spacing:-.07em;line-height:.85;font-variant-numeric:tabular-nums}
+.core span{color:var(--mut);font-size:17px}
+
+/* 6. slamming cards */
+.card{position:sticky;top:0;height:100vh;overflow:hidden}
+.card .face{position:absolute;inset:3vh 3vw;border-radius:28px;padding:6vh 5vw;display:flex;flex-direction:column;justify-content:space-between;transform-origin:50% 100%;will-change:transform}
+.card h3{font-size:clamp(56px,10.5vw,168px);font-weight:800;letter-spacing:-.06em;line-height:.84;text-transform:uppercase}
+.card .foot{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+.card ul{list-style:none;display:grid;gap:8px;font-size:17px;max-width:460px}
+.card li::before{content:'→ ';opacity:.6}
+.c1 .face{background:var(--vi);color:#fff}
+.c2 .face{background:#f1ede4;color:#0b0d12}
+.c3 .face{background:#0e1a12;color:#d7ffe0;border:1px solid #1e3a26}
+.c3 h3{color:var(--gn)}
+
+/* 7. proximity type */
+.end{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;padding:12vh 4vw;text-align:center}
+.big{font-size:clamp(90px,22vw,340px);line-height:.8;letter-spacing:-.05em;user-select:none;display:flex}
+.big span{font-weight:200;transition:color .2s;display:inline-block}
+.end .ctas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{padding:15px 26px;border-radius:99px;font-weight:600;font-size:16px;border:1px solid rgba(255,255,255,.2);transition:transform .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.pri{background:#fff;color:#000;border-color:#fff}
+.end small{color:var(--mut)}
+footer{display:flex;justify-content:space-between;padding:26px;border-top:1px solid var(--line);color:var(--mut);font-size:13px;gap:14px;flex-wrap:wrap}
+footer nav{display:flex;gap:18px}
+
+@media (max-width:720px){
+  .bar nav a:not(.go){display:none}
+  .meter,.hint{display:none}
+  .el{width:66px;height:76px;margin:-38px 0 0 -33px;padding:6px 7px}
+  .el .s{font-size:24px}.el .w{display:none}
+  .card .face{inset:2vh 3vw;border-radius:20px}
+}
+@media (prefers-reduced-motion:reduce){.grain{animation:none}.capline{transition:none}}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="logo" href="landing2.html"><i></i>flux</a>
+  <nav>
+    <a class="mono" href="#orbit">Tools</a>
+    <a class="mono" href="#deck">Who it's for</a>
+    <a class="mono go" href="index.html">Open Flux</a>
+  </nav>
+</header>
+
+<!-- 1. your semester, drawn in dust, reassembles as you scroll -->
+<section id="stage">
+  <div class="pin">
+    <canvas id="dots" aria-hidden="true"></canvas>
+    <div class="cap">
+      <div class="capline on"><span class="k mono">01 — right now</span><h1>Your semester,<br><em>everywhere at once.</em></h1></div>
+      <div class="capline"><span class="k mono">02 — you</span><h2>Somewhere in here<br><em>is a student.</em></h2></div>
+      <div class="capline"><span class="k mono">03 — sorting</span><h2>Every due date<br><em>finds its day.</em></h2></div>
+      <div class="capline"><span class="k mono">04 — focus</span><h2>One thing.<br><em>Twenty-five minutes.</em></h2></div>
+      <div class="capline"><span class="k mono">05 — done</span><h2>Checked off.<br><em>Actually.</em></h2></div>
+      <div class="capline"><span class="k mono">06 — flux</span><h2>From scattered<br><em>to sorted.</em></h2></div>
+    </div>
+    <div class="sub">
+      <div class="capline on">Six classes, three portals, one group chat and a planner you stopped opening in October.</div>
+      <div class="capline">Flux starts with you, not a template — your classes, clubs and the way you actually work.</div>
+      <div class="capline">Canvas assignments land on the calendar by themselves. Big projects get split into days.</div>
+      <div class="capline">A focus timer, ambient sound and nothing else on screen.</div>
+      <div class="capline">Streaks, grades and a week that finally looks finished.</div>
+      <div class="capline">Free for students. Built by one, too.</div>
+    </div>
+    <div class="meter mono"><span>tasks in place</span><b id="pct">0%</b></div>
+    <div class="hint mono">scroll<span></span></div>
+    <div class="pills" role="tablist" aria-label="Story">
+      <button class="on" data-s="0">Scattered</button><button data-s="1">You</button><button data-s="2">Sorting</button><button data-s="3">Focus</button><button data-s="4">Done</button><button data-s="5">Flux</button>
+    </div>
+  </div>
+</section>
+
+<!-- 2. the noise, moving at the speed you scroll -->
+<section class="marq" aria-label="Things on a student's mind">
+  <div class="row" data-v="1"></div>
+  <div class="row" data-v="-1.4"></div>
+  <div class="row" data-v="0.8"></div>
+</section>
+
+<!-- 3. manifesto, lit word by word -->
+<section class="manifesto">
+  <p id="mani">Most planners ask you to be organised before they help. Flux does the opposite. It reads your Canvas, *learns* your week, splits the scary project into *small* days and gets out of the way — so the only thing left to do is the work.</p>
+</section>
+
+<!-- 4. a drop of glass lands, bends the Flux mark into colour, then lets go -->
+<section id="glass" aria-label="Flux logo">
+  <div class="gl" id="glassHost"></div>
+  <div class="lbl mono"><b>Everything, in one clear place.</b>click to drop it again</div>
+</section>
+
+<!-- 5. the periodic table of school -->
+<section id="orbit">
+  <div class="pin">
+    <div class="ring" id="ring"></div>
+    <div class="core"><b id="count">0</b><span>study tools across 16 subjects</span></div>
+  </div>
+</section>
+
+<!-- 6. who it's for -->
+<section class="deck" id="deck">
+  <div class="card c1"><div class="face">
+    <span class="mono">01 / students</span>
+    <h3>Plan<br>without<br>panic.</h3>
+    <div class="foot"><ul><li>Canvas sync, automatic</li><li>Big tasks broken into daily steps</li><li>Flashcards, grapher, periodic table, more</li></ul><span class="mono">free forever</span></div>
+  </div></div>
+  <div class="card c2"><div class="face">
+    <span class="mono">02 / teachers</span>
+    <h3>Teach<br>without<br>tabs.</h3>
+    <div class="foot"><ul><li>Lesson plans and unit maps in one place</li><li>Class workspaces you share in a click</li><li>A tutor that marks against your criteria</li></ul><span class="mono">for the classroom</span></div>
+  </div></div>
+  <div class="card c3"><div class="face">
+    <span class="mono">03 / counselors</span>
+    <h3>Guide<br>without<br>guessing.</h3>
+    <div class="foot"><ul><li>See workload before it becomes stress</li><li>Notes and check-ins that stay private</li><li>Built with schools, not sold to them</li></ul><span class="mono">for the whole school</span></div>
+  </div></div>
+</section>
+
+<!-- 7. the type leans toward you -->
+<section class="end">
+  <span class="mono" style="color:var(--mut)">move your cursor over it</span>
+  <div class="big" id="big" aria-label="Begin.">Begin.</div>
+  <div class="ctas"><a class="btn pri" href="index.html">Start planning — free</a><a class="btn" href="suite.html">See the whole suite</a></div>
+  <small>No card. No trial. Your data stays yours.</small>
+</section>
+
+<footer>
+  <span>© Flux Planner</span>
+  <nav><a href="landing.html">Classic landing</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="partners.html">Partners</a></nav>
+</footer>
+
+<script src="public/js/flux-glass-reveal.js"></script>
+<script>
+(function(){
+'use strict';
+var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var mouse = {x:-1e4, y:-1e4};
+addEventListener('pointermove', function(e){ mouse.x=e.clientX; mouse.y=e.clientY; }, {passive:true});
+document.addEventListener('pointerleave', function(){ mouse.x=mouse.y=-1e4; });
+
+/* 1. particle stage */
+var cv=document.getElementById('dots'), cx=cv.getContext('2d');
+var W,H,DPR, N = innerWidth<720 ? 3200 : 7000;
+var px=new Float32Array(N), py=new Float32Array(N), vx=new Float32Array(N), vy=new Float32Array(N),
+    tx=new Float32Array(N), ty=new Float32Array(N), sz=new Float32Array(N), hue=new Uint8Array(N);
+var shapes=[], stage=-1;
+
+// Draw a shape offscreen (dim fill, bright outline) and rejection-sample it by alpha,
+// so outlines come out denser than fills — the "drawn in dust" look.
+function sampler(draw){
+  var c=document.createElement('canvas'); c.width=W; c.height=H;
+  var g=c.getContext('2d'); draw(g);
+  var d=g.getImageData(0,0,W,H).data, pts=[], step=2;
+  for(var y=0;y<H;y+=step)for(var x=0;x<W;x+=step){var a=d[(y*W+x)*4+3]; if(a>8)pts.push(x,y,a);}
+  var oX=new Float32Array(N), oY=new Float32Array(N), m=pts.length/3;
+  if(!m) return {x:oX,y:oY};
+  for(var i=0;i<N;i++){
+    for(var t=0;t<30;t++){var k=(Math.random()*m|0)*3; if(t===29||Math.random()*255<pts[k+2]){oX[i]=pts[k]+Math.random()*step;oY[i]=pts[k+1]+Math.random()*step;break;}}
+  }
+  return {x:oX,y:oY};
+}
+function build(){
+  DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; cx.setTransform(DPR,0,0,DPR,0,0);
+  var S=Math.min(W,H), cxm=W/2, cym=H*0.56;
+  shapes=[
+    null, // scattered: computed live
+    sampler(function(g){ // you
+      var r=S*0.105; g.lineWidth=2.5; g.fillStyle='rgba(255,255,255,.42)'; g.strokeStyle='#fff';
+      g.beginPath(); g.ellipse(cxm,cym-S*0.17,r*0.86,r*1.08,0,0,7); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(cxm-r*.42,cym-S*.08); g.lineTo(cxm-r*.42,cym);
+      g.bezierCurveTo(cxm-r*1.4,cym+S*.03,cxm-r*2.6,cym+S*.08,cxm-r*2.9,cym+S*.3);
+      g.lineTo(cxm+r*2.9,cym+S*.3);
+      g.bezierCurveTo(cxm+r*2.6,cym+S*.08,cxm+r*1.4,cym+S*.03,cxm+r*.42,cym);
+      g.lineTo(cxm+r*.42,cym-S*.08); g.closePath(); g.fill(); g.stroke();
+      g.globalCompositeOperation='destination-out';
+      g.beginPath(); g.ellipse(cxm+r*.15,cym-S*.17,r*.3,r*.36,0,0,7); g.fillStyle='rgba(0,0,0,.6)'; g.fill();
+    }),
+    sampler(function(g){ // sorting: a month
+      var cw=Math.min(W*0.08,S*0.11), ch=cw*0.72, gx=cxm-cw*3.5, gy=cym-ch*2.3;
+      g.lineWidth=1.5; g.strokeStyle='#fff';
+      for(var r=0;r<5;r++)for(var c=0;c<7;c++){
+        var x=gx+c*cw, y=gy+r*ch; g.strokeRect(x+3,y+3,cw-6,ch-6);
+        if((r*7+c)%5===2||(r*7+c)%7===4){g.fillStyle='rgba(255,255,255,.75)';g.fillRect(x+8,y+ch*.5,cw-16,ch*.22);}
+      }
+    }),
+    sampler(function(g){ // focus: timer ring
+      var R=S*0.2; g.lineCap='round';
+      g.lineWidth=2; g.strokeStyle='rgba(255,255,255,.35)'; g.beginPath(); g.arc(cxm,cym,R,0,7); g.stroke();
+      g.lineWidth=S*0.03; g.strokeStyle='#fff'; g.beginPath(); g.arc(cxm,cym,R,-Math.PI/2,-Math.PI/2+Math.PI*1.4); g.stroke();
+      g.fillStyle='#fff'; g.font='600 '+(S*.09)+'px InterV,sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+      g.fillText('17:30',cxm,cym);
+    }),
+    sampler(function(g){ // done: a check
+      g.lineCap='round'; g.lineJoin='round'; g.strokeStyle='#fff'; g.lineWidth=S*0.05;
+      g.beginPath(); g.moveTo(cxm-S*.17,cym); g.lineTo(cxm-S*.04,cym+S*.13); g.lineTo(cxm+S*.2,cym-S*.15); g.stroke();
+      g.lineWidth=2; g.strokeStyle='rgba(255,255,255,.4)'; g.beginPath(); g.arc(cxm,cym,S*.27,0,7); g.stroke();
+    }),
+    sampler(function(g){ // the word
+      g.fillStyle='#fff'; g.font='800 '+Math.min(W*0.3,S*0.5)+'px InterV,sans-serif';
+      g.textAlign='center'; g.textBaseline='middle'; g.fillText('flux',cxm,cym+S*.02);
+    })
+  ];
+}
+var hx=new Float32Array(N), hy=new Float32Array(N); // home spots while scattered
+for(var i=0;i<N;i++){
+  hx[i]=Math.random(); hy[i]=Math.random();
+  px[i]=Math.random()*innerWidth; py[i]=Math.random()*innerHeight;
+  sz[i]=Math.random()<.92?1:1.8; hue[i]=Math.random()<.06?1:(Math.random()<.04?2:0);
+}
+function scatterTargets(t){
+  for(var i=0;i<N;i++){
+    var a=i*12.9898, b=i*78.233;
+    tx[i]=hx[i]*W + Math.sin(t*.0003+b)*60;
+    ty[i]=hy[i]*H + Math.cos(t*.00025+a)*60;
+  }
+}
+function setStage(s, quiet){
+  if(s===stage && !quiet) return;
+  stage=s;
+  var sh=shapes[s];
+  if(sh){ tx.set(sh.x); ty.set(sh.y);
+    if(!quiet) for(var i=0;i<N;i++){ vx[i]+=(Math.random()-.5)*9; vy[i]+=(Math.random()-.5)*9; } } // burst, then gather
+  document.querySelectorAll('.pills button').forEach(function(b,i){ b.classList.toggle('on',i===s); b.setAttribute('aria-selected',i===s); });
+  document.querySelectorAll('.cap .capline').forEach(function(c,i){ c.classList.toggle('on',i===s); });
+  document.querySelectorAll('.sub .capline').forEach(function(c,i){ c.classList.toggle('on',i===s); });
+}
+var COL=['rgba(238,241,246,.85)','rgba(88,166,255,.95)','rgba(163,113,247,.95)'];
+var stageVisible=true;
+function frame(t){
+  if(stageVisible){
+    if(stage===0) scatterTargets(t);
+    var k = stage===0 ? .012 : .045, damp=.82, mx=mouse.x, my=mouse.y, R=110, R2=R*R;
+    cx.clearRect(0,0,W,H);
+    for(var c=0;c<3;c++){
+      cx.fillStyle=COL[c]; cx.beginPath();
+      for(var i=0;i<N;i++){
+        if(hue[i]!==c) continue;
+        var dx=px[i]-mx, dy=py[i]-my, d2=dx*dx+dy*dy;
+        if(d2<R2){ var f=(1-d2/R2)*2.6/Math.sqrt(d2+1); vx[i]+=dx*f; vy[i]+=dy*f; }
+        vx[i]=(vx[i]+(tx[i]-px[i])*k)*damp; vy[i]=(vy[i]+(ty[i]-py[i])*k)*damp;
+        px[i]+=vx[i]; py[i]+=vy[i];
+        cx.rect(px[i],py[i],sz[i],sz[i]);
+      }
+      cx.fill();
+    }
+  }
+  if(!RM) requestAnimationFrame(frame);
+}
+var stageEl=document.getElementById('stage'), pct=document.getElementById('pct');
+function stageScroll(){
+  var r=stageEl.getBoundingClientRect(), span=r.height-innerHeight;
+  stageVisible = r.bottom>0;
+  var p=Math.min(1,Math.max(0,-r.top/span));
+  pct.textContent=Math.round(p*100)+'%';
+  setStage(Math.min(5,Math.floor(p*6)));
+  if(RM) frame(0);
+}
+document.querySelectorAll('.pills button').forEach(function(b){
+  b.addEventListener('click',function(){
+    var s=+b.dataset.s, span=stageEl.offsetHeight-innerHeight;
+    scrollTo({top:stageEl.offsetTop+span*(s+.5)/6,behavior:RM?'auto':'smooth'});
+  });
+});
+
+/* 2. velocity marquee */
+var TASKS=[['Bio lab report','Thu','#3fb950'],['Calc problem set 4.2','tomorrow','#58a6ff'],['Spanish oral','Fri','#f0a83a'],['TOK essay draft','2 wks','#a371f7'],
+  ['Return library book','today','#8b949e'],['Chem quiz — moles','Mon','#3fb950'],['Club meeting','3:15','#5865F2'],['History source analysis','Wed','#f0a83a'],
+  ['Email Ms. Rivera','—','#8b949e'],['Physics IA data','Sun','#58a6ff'],['English reading ch. 7–9','Thu','#a371f7'],['Study for Econ unit test','Tue','#3fb950']];
+var rows=[].slice.call(document.querySelectorAll('.row')), offs=rows.map(function(){return 0;});
+rows.forEach(function(row,ri){
+  var html='', list=TASKS.slice(ri*4).concat(TASKS.slice(0,ri*4));
+  for(var rep=0;rep<4;rep++) list.forEach(function(t){ html+='<span class="chip"><i style="background:'+t[2]+'"></i>'+t[0]+' <s>'+t[1]+'</s></span>'; });
+  row.innerHTML=html;
+});
+var lastY=scrollY, vel=0;
+
+/* 3. manifesto */
+var mani=document.getElementById('mani');
+mani.innerHTML=mani.textContent.split(/\s+/).map(function(w){
+  return '<span'+(/^\*.*\*/.test(w)?' class="hl"':'')+'>'+w.replace(/\*/g,'')+'</span>';
+}).join(' ');
+var words=[].slice.call(mani.children);
+function maniScroll(){
+  var r=mani.parentElement.getBoundingClientRect();
+  var p=Math.min(1,Math.max(0,(innerHeight*.75-r.top)/(r.height*.75)));
+  var lit=Math.round(p*words.length);
+  for(var i=0;i<words.length;i++) words[i].classList.toggle('lit',i<lit);
+}
+
+/* 4. glass reveal */
+if(window.FluxGlassReveal){
+  FluxGlassReveal(document.getElementById('glassHost'), {
+    logo:'public/flux-planner-logo.png', look:'dark', originalColors:true, logoScale:.72, finalScale:.85, tileSize:300, hold:2.5
+  });
+}
+
+/* 5. orbit */
+var SUBJ=[['Bi','Biology',8,'#1f7a3a'],['Ch','Chemistry',9,'#0f6a8a'],['Ph','Physics',8,'#3446b8'],['Ma','Math AA',12,'#5b34b8'],
+  ['Mi','Math AI',7,'#7a2fa8'],['En','English',7,'#a8326b'],['Hi','History',6,'#a84a24'],['Ec','Economics',7,'#9a7a12'],
+  ['Ps','Psychology',6,'#2f8a78'],['Es','Spanish',8,'#b8342f'],['Fr','French',7,'#2d4fa0'],['Cs','Comp Sci',9,'#20303f'],
+  ['Ge','Geography',6,'#3d7a2a'],['Bm','Business',6,'#6a5320'],['Va','Visual Arts',5,'#8a2f8a'],['Mu','Music',3,'#283a8a']];
+var ring=document.getElementById('ring'), els=SUBJ.map(function(s,i){
+  var e=document.createElement('div'); e.className='el'; e.style.setProperty('--c',s[3]);
+  e.innerHTML='<span class="n">'+String(i+1).padStart(2,'0')+'</span><span class="s">'+s[0]+'</span><span class="w">'+s[1]+' · '+s[2]+'</span>';
+  ring.appendChild(e); return e;
+});
+var orbitEl=document.getElementById('orbit'), count=document.getElementById('count');
+function orbitScroll(){
+  var r=orbitEl.getBoundingClientRect(), p=Math.min(1,Math.max(0,-r.top/(r.height-innerHeight)));
+  var S=Math.min(innerWidth,innerHeight), e=1-Math.pow(1-Math.min(1,p*2.2),3);
+  var R=S*(.08+.34*e), rot=p*Math.PI*1.4, wide=innerWidth>innerHeight?1.35:1;
+  els.forEach(function(el,i){
+    var a=i/els.length*Math.PI*2+rot;
+    el.style.transform='translate('+Math.cos(a)*R*wide+'px,'+Math.sin(a)*R+'px) rotate('+(a*57.3+90)*(1-e)+'deg) scale('+(.4+.6*e)+')';
+    el.style.opacity=.25+.75*e;
+  });
+  count.textContent=Math.round(118*Math.min(1,p*1.6));
+}
+
+/* 6. cards */
+var faces=[].slice.call(document.querySelectorAll('.card .face'));
+function deckScroll(){
+  faces.forEach(function(f,i){
+    var r=f.parentElement.getBoundingClientRect();
+    var inP=Math.min(1,Math.max(0,1-r.top/innerHeight)), back=0;
+    if(faces[i+1]){ var nr=faces[i+1].parentElement.getBoundingClientRect(); back=Math.min(1,Math.max(0,1-nr.top/innerHeight)); }
+    f.style.transform='translateY('+((1-inP)*12)+'vh) rotate('+((1-inP)*(i%2?7:-7))+'deg) scale('+(1-back*.08)+')';
+    f.style.filter=back?'brightness('+(1-back*.5)+')':'';
+  });
+}
+
+/* 7. proximity type */
+var big=document.getElementById('big');
+big.innerHTML=big.textContent.split('').map(function(c){return '<span aria-hidden="true">'+c+'</span>';}).join('');
+var letters=[].slice.call(big.children);
+function bigFrame(){
+  letters.forEach(function(l){
+    var r=l.getBoundingClientRect();
+    if(r.bottom<0||r.top>innerHeight) return;
+    var d=Math.hypot(mouse.x-(r.left+r.width/2), mouse.y-(r.top+r.height/2)), f=Math.max(0,1-d/(innerWidth*.28));
+    l.style.fontVariationSettings='"wght" '+Math.round(200+700*f);
+    l.style.color=f>.6?'var(--cy)':'';
+  });
+}
+
+function onScroll(){ stageScroll(); maniScroll(); orbitScroll(); deckScroll(); }
+addEventListener('scroll',onScroll,{passive:true});
+// Rebuild only for real size changes (not a phone's address bar sliding), and re-target without a burst.
+var lastW=innerWidth, lastH=innerHeight, rsz=0;
+addEventListener('resize',function(){
+  clearTimeout(rsz);
+  rsz=setTimeout(function(){
+    if(innerWidth===lastW && Math.abs(innerHeight-lastH)<120){ onScroll(); return; }
+    lastW=innerWidth; lastH=innerHeight; build(); setStage(stage,true); onScroll();
+  },150);
+});
+function tick(){
+  vel+=(scrollY-lastY-vel)*.1; lastY=scrollY;
+  rows.forEach(function(row,i){
+    var w=row.scrollWidth/4;
+    offs[i]-=(+row.dataset.v)*(1.2+Math.abs(vel)*.6);
+    if(offs[i]<-w) offs[i]+=w; if(offs[i]>0) offs[i]-=w;
+    row.style.transform='translateX('+offs[i]+'px)';
+  });
+  bigFrame();
+  requestAnimationFrame(tick);
+}
+function start(){
+  build(); setStage(0,true); onScroll();
+  if(RM){ frame(0); bigFrame(); } else { requestAnimationFrame(frame); requestAnimationFrame(tick); }
+}
+var fontsReady = document.fonts && document.fonts.load
+  ? Promise.all([document.fonts.load('800 40px InterV'),document.fonts.load('600 40px InterV')]).catch(function(){})
+  : Promise.resolve();
+fontsReady.then(start);
+})();
+</script>
+</body>
+</html>
