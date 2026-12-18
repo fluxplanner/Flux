@@ -280,7 +280,7 @@ const PRODUCT_PAGES = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/data/pr
 // The tool pages are not Suite apps (they open inside other apps) but load
 // plain scripts all the same.
 const TOOL_PAGES = ['paper', 'units', 'cite', 'balance', 'formulae', 'score', 'timer', 'plan', 'data', 'lab', 'spell', 'timetable'].map((p) => p + '.html');
-for (const page of [...new Set([...PRODUCT_PAGES, ...TOOL_PAGES, 'owner.html', 'operator.html', 'grapher.html', 'calculator.html', 'periodic.html', 'composer.html', 'flashcards.html', 'translate.html', 'pixel.html', 'synara.html', 'partners.html', 'landing.html', 'suite.html', 'split.html', 'teacher.html', 'synara-welcome.html', 'aorta-project.html', 'aorta.html', 'jrep-portal.html', 'index.html'])]) {
+for (const page of [...new Set([...PRODUCT_PAGES, ...TOOL_PAGES, 'owner.html', 'operator.html', 'grapher.html', 'calculator.html', 'periodic.html', 'composer.html', 'flashcards.html', 'translate.html', 'pixel.html', 'synara.html', 'partners.html', 'landing.html', 'suite.html', 'split.html', 'teacher.html', 'synara-welcome.html', 'aorta-project.html', 'aorta.html', 'jrep-portal.html', 'jrep.html', 'lumen.html', 'lumen-companion.html', 'clock.html', 'connect-claude.html', 'privacy.html', 'terms.html', '404.html', 'index.html'])]) {
   const file = path.join(ROOT, page);
   if (!fs.existsSync(file)) continue;
   const before = fs.readFileSync(file, 'utf8');
