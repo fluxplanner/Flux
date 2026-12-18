@@ -28,7 +28,7 @@
       "group": "planner",
       "name": "Flux Planner",
       "tagline": "Tasks, timetable, revision",
-      "blurb": "Tasks, classes, your calendar and bell schedule, Plan my week, study tools, a reading log, college prep and Canvas assignments in one calm place. Sign in to sync across your devices.",
+      "blurb": "Tasks, classes, your calendar and bell schedule, and Canvas assignments in one calm place. Sign in to sync across your devices.",
       "href": "index.html",
       "mark": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/></svg>"
     },
@@ -38,7 +38,7 @@
       "group": "study",
       "name": "Flux Tutor",
       "tagline": "Your IB study partner",
-      "blurb": "Notes for every IB unit, exam-style questions marked point by point by Flux AI, a tutor that cites your notes, mock exams and orals, IA, EE and TOK feedback, flashcards, a Daily 5 and a study plan that works with your planner. Add your own notes, PDFs and photos too.",
+      "blurb": "IB notes, exam-style questions marked point by point, mock orals and IA, EE and TOK feedback, built around your own notes.",
       "href": "teacher.html",
       "free": true,
       "mark": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3 2.5 8 12 13l9.5-5L12 3Z\"/><path d=\"M6.5 11v5.2c3.1 2.4 7.9 2.4 11 0V11M21.5 8v6\"/></svg>"
@@ -57,8 +57,8 @@
       "id": "calculator",
       "group": "study",
       "name": "Flux Calculator",
-      "tagline": "Works like a TI-84, Plus CE or Evo",
-      "blurb": "A calculator that works like the TI-84, in the Plus CE or Evo layout, with graphs, sequences, tables and statistics, in your browser.",
+      "tagline": "TI-84 in your browser",
+      "blurb": "A TI-84 in your browser, with the Plus CE and Evo layouts, graphs, tables and statistics.",
       "href": "calculator.html",
       "free": true,
       "mark": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2.5\"/><rect x=\"8\" y=\"5\" width=\"8\" height=\"4\" rx=\".8\"/><path d=\"M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01\"/></svg>"
@@ -78,7 +78,7 @@
       "group": "study",
       "name": "Flux Pixel",
       "tagline": "Diagrams and Flux Figures",
-      "blurb": "Draw science diagrams, maps and sketches with 88 stamps, Flux Figures (maths figures drawn to scale for tests, typed in words: graphs and shaded inequalities, number lines, triangles, circles, angles, 3D solids), a ruler, protractor and compass, whiteboard tools (sticky notes, shape snap, a laser pointer, zoom and Present), vectors, labels with leader lines, and a crisp PNG or SVG.",
+      "blurb": "Draw crisp science diagrams, lab sketches and to-scale maths figures with a full whiteboard toolkit, then export as PNG or SVG.",
       "href": "pixel.html",
       "free": true,
       "mark": "<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z\"/></svg>"
