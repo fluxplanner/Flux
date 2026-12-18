@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#f7f6f1">
 <link rel="icon" type="image/png" href="public/partners/jrep/mark.png">
 <!--
-  JREP PORTAL  ·  a Flux Partner (see jrep.html for the program's website).
+  JREP PORTAL  ·  a Flux Partner (see jrep/landing4/ for the program's website).
 
   A classroom in the style of Google Classroom, one class per research track:
     Home       class cards, what's due, join with a class code
@@ -647,7 +647,7 @@
       ? '<div class="row" style="gap:6px"><button class="icon-btn" data-act="refresh" title="Refresh" aria-label="Refresh">' + ic('refresh') + '</button>' +
         '<div class="me"><span class="name">' + esc(S.who.name) + '</span>' + avatar(S.who.name, S.who.id) +
         '<button class="icon-btn" data-act="signout" title="Sign out" aria-label="Sign out">' + ic('out') + '</button></div></div>'
-      : '<a class="btn ghost sm" href="jrep.html">About JREP</a>';
+      : '<a class="btn ghost sm" href="jrep/landing4/">About JREP</a>';
   }
 
   function navLink(hash, icon, label, on) { return '<a class="nav-a" href="#/' + hash + '"' + (on ? ' aria-current="page"' : '') + '>' + ic(icon) + '<span class="lbl">' + label + '</span></a>'; }
@@ -664,7 +664,7 @@
         return '<a class="nav-a" href="#/class/' + esc(c.id) + '"' + (r.name === 'class' && r.classId === c.id ? ' aria-current="page"' : '') + '><span class="dot" style="--c:' + t.color + '">' + t.n + '</span><span class="lbl">' + esc(c.name) + '</span></a>';
       }).join('') : '') +
       '<button class="nav-a" data-act="join">' + ic('plus') + '<span class="lbl">Join a class</span></button>' +
-      '<hr><a class="nav-a" href="jrep.html">' + ic('ext') + '<span class="lbl">JREP website</span></a>' +
+      '<hr><a class="nav-a" href="jrep/landing4/">' + ic('ext') + '<span class="lbl">JREP website</span></a>' +
       '<a class="powered" href="https://fluxplanner.app/"><img src="icons/icon-192.png" alt="" width="20" height="20">Powered by Flux</a>' +
     '</nav>';
   }
@@ -684,10 +684,10 @@
         '<p class="muted">First time here? Sign up for JREP. Already use Flux? Log in with the same name and password.</p>' +
         '<ul><li>' + tick + 'Your track’s stream, classwork and mentor</li><li>' + tick + 'Turn in milestones and get feedback</li><li>' + tick + 'A schedule of every workshop and deadline</li><li>' + tick + 'Synced into Flux Planner automatically</li></ul>' +
         '<div class="row"><a class="btn" data-signin href="' + LOGIN + '&new=1">Sign up for JREP</a><a class="btn ghost" data-signin href="' + LOGIN + '">Log in</a></div>' +
-        '<p class="small muted">Not in JREP yet? <a href="jrep.html">See the program and apply</a>.</p>' +
+        '<p class="small muted">Not in JREP yet? <a href="jrep/landing4/">See the program and apply</a>.</p>' +
         '</div><div class="gate-art"><img src="public/partners/jrep/logo.png" alt="JREP logo" width="400" height="400"></div></div></div>';
     }
-    if (S.status === 'not-ready') return '<div class="gate"><div class="card msg">' + ic('clock') + '<h2 class="serif">The portal opens soon</h2><p class="muted">The JREP classroom isn’t switched on yet. Check back when ' + CYCLE.name + ' starts, or follow <a href="https://www.instagram.com/jreprogram/" rel="noopener">@jreprogram</a> for news.</p><a class="btn ghost" href="jrep.html">Back to the JREP website</a></div></div>';
+    if (S.status === 'not-ready') return '<div class="gate"><div class="card msg">' + ic('clock') + '<h2 class="serif">The portal opens soon</h2><p class="muted">The JREP classroom isn’t switched on yet. Check back when ' + CYCLE.name + ' starts, or follow <a href="https://www.instagram.com/jreprogram/" rel="noopener">@jreprogram</a> for news.</p><a class="btn ghost" href="jrep/landing4/">Back to the JREP website</a></div></div>';
     return '<div class="gate"><div class="card msg">' + ic('refresh') + '<h2 class="serif">We couldn’t load your classroom</h2><p class="muted">' + esc(S.error || 'Something went wrong.') + '</p><button class="btn" data-act="refresh">Try again</button></div></div>';
   }
 
