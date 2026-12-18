@@ -5,6 +5,7 @@
  * timeline come from zanwei/glass-icon-reveal (MIT): https://github.com/zanwei/glass-icon-reveal
  *
  * Usage: FluxGlassReveal(hostElement, { logo: 'path/or/svg-markup', look: 'dark', ... })
+ * Pass logos: [a, b, c] (and optionally onLogo(index)) to drop the glass on a different mark each time.
  * Click the host to replay. Without WebGL2 the plain logo is shown instead.
  */
 (function () {
@@ -451,6 +452,7 @@
     var P = Object.assign({}, LOOKS[opts.look || 'light'], opts.tuning || {});
     ['background', 'logoColor', 'plateColor', 'iconPlate', 'keepPlate', 'originalColors', 'tileSize', 'logoScale', 'finalScale', 'hold', 'logoOffset']
       .forEach(function (k) { if (opts[k] !== undefined) P[k] = opts[k]; });
+    var logos = opts.logos || [opts.logo];
     var loop = opts.loop !== false, speed = opts.speed || 1;
     host.style.backgroundColor = P.background;
 
@@ -463,7 +465,7 @@
     if (!renderer) {
       canvas.remove();
       var img = document.createElement('img');
-      img.src = opts.logo; img.alt = '';
+      img.src = logoUrl(logos[logos.length - 1]); img.alt = '';
       img.style.cssText = 'position:absolute;inset:0;margin:auto;width:min(40%,220px)';
       host.appendChild(img);
       return null;
@@ -472,6 +474,10 @@
     var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     var logo = null, time = reduceMotion ? 1.4 : 0, playing = !reduceMotion, pauseLeft = 0, outro = 0;
     var dirty = true, visible = false, raf = 0, last = 0;
+    // Reduced motion holds still, so it shows the final mark rather than the first.
+    var loaded = [], at = reduceMotion ? logos.length - 1 : 0;
+    function use(i) { at = i; logo = loaded[i]; renderer.setLogo(logo); if (opts.onLogo) opts.onLogo(i); }
+    function next() { var n = (at + 1) % logos.length; if (n !== at && loaded[n]) use(n); }
 
     function tick(now) {
       raf = 0;
@@ -482,7 +488,7 @@
           pauseLeft -= dt;
           var was = outro;
           outro = clamp01(1 - pauseLeft / OUTRO);
-          if (pauseLeft <= 0) { pauseLeft = 0; outro = 0; time = 0; }
+          if (pauseLeft <= 0) { pauseLeft = 0; outro = 0; time = 0; next(); }
           if (outro !== was || time === 0) dirty = true;
         } else {
           time += dt * speed;
@@ -510,10 +516,14 @@
       if (visible) kick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     }, { threshold: 0.35 }).observe(host);
     new ResizeObserver(function () { dirty = true; kick(); }).observe(host);
-    host.addEventListener('click', replay);
+    host.addEventListener('click', function () { if (!reduceMotion) next(); replay(); });
 
-    loadLogo(opts.logo).then(function (data) { logo = data; renderer.setLogo(data); dirty = true; kick(); },
-      function (err) { console.error(err); });
+    loadLogo(logos[at]).then(function (data) {
+      loaded[at] = data; use(at); dirty = true; kick();
+      if (!reduceMotion) logos.forEach(function (l, i) {
+        if (!loaded[i]) loadLogo(l).then(function (d) { loaded[i] = d; }, function (err) { console.error(err); });
+      });
+    }, function (err) { console.error(err); });
     return { replay: replay };
   };
 })();
