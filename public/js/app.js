@@ -906,6 +906,41 @@ if('serviceWorker' in navigator){
   });
 }
 
+// ══ PWA — "Install Flux" card in Settings → Help ══
+// Chrome/Edge fire beforeinstallprompt once Flux qualifies as an app; we keep
+// the event and replay it from our own button. iPhone/iPad Safari has no such
+// event, so there the card explains Share → Add to Home Screen instead.
+(function(){
+  let deferred=null;
+  const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  function show(mode){
+    const card=document.getElementById('fluxInstallCard');
+    if(!card)return;
+    if(mode==='hide'){card.style.display='none';return;}
+    card.style.display='';
+    const btn=document.getElementById('fluxInstallBtn');
+    const sub=document.getElementById('fluxInstallSub');
+    if(mode==='ios'){
+      if(btn)btn.style.display='none';
+      if(sub)sub.textContent='Tap the Share button, then “Add to Home Screen”.';
+    }
+  }
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault();
+    deferred=e;
+    show('button');
+  });
+  window.addEventListener('appinstalled',()=>{deferred=null;show('hide');});
+  window.fluxInstall=function(){
+    if(!deferred)return;
+    deferred.prompt();
+    deferred.userChoice.then(c=>{if(c&&c.outcome==='accepted')show('hide');}).finally(()=>{deferred=null;});
+  };
+  const onReady=()=>{if(isIOS&&!standalone())show('ios');};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',onReady);else onReady();
+})();
+
 // ══ DYNAMIC FOCUS CARD (class strip above tasks + next-best task) ══
 function getClassScheduleDisplayMode(){
   const m=settings&&settings.classScheduleDisplay;
