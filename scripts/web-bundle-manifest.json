@@ -205,6 +205,7 @@
     "public/js/flux-expr.js",
     "public/data/products.js",
     "public/js/flux-hub.js",
+    "public/js/flux-glow.js",
     "public/js/flux-purple-day.js",
     "public/js/flux-synara-link.js",
     "public/js/flux-aorta-link.js",

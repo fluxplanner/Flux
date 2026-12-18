@@ -213,7 +213,7 @@
       + '<div class="t84-keys">'
       + '<div class="t84-row t84-row--top">' + topKeys.map(keyHTML).join('') + '</div>'
       + '<div class="t84-mid"><div class="t84-mid-left">' + midKeys.map((r) => '<div class="t84-row t84-row--3">' + r.map(keyHTML).join('') + '</div>').join('') + '</div>'
-      + '<div class="t84-arrows"><button type="button" class="t84a t84a--up" data-k="up" aria-label="Up"></button>'
+      + '<div class="t84-arrows" data-no-glow><button type="button" class="t84a t84a--up" data-k="up" aria-label="Up"></button>'
       + '<button type="button" class="t84a t84a--left" data-k="left" aria-label="Left"></button>'
       + '<button type="button" class="t84a t84a--right" data-k="right" aria-label="Right"></button>'
       + '<button type="button" class="t84a t84a--down" data-k="down" aria-label="Down"></button></div></div>'
