@@ -899,8 +899,8 @@
         '<span class="status' + (acct.bad ? ' bad' : '') + '">' + esc(acct.text) + '</span></p>' +
         '<button type="button" class="btn btn-small" data-act="sign-out">Sign out</button>';
     } else {
-      box.innerHTML = '<p><b>Keep your readings in an account.</b><span class="status">Sign in with Flux to see your family on any phone or computer, and never lose a reading.</span></p>' +
-        '<a class="btn btn-solid btn-small" href="index.html" data-flux-signin>Sign in or create a Flux account</a>';
+      box.innerHTML = '<p><b>Keep your readings in an account.</b><span class="status">Sign up for Aorta to see your family on any phone or computer, and never lose a reading.</span></p>' +
+        '<a class="btn btn-solid btn-small" href="index.html?for=aorta&amp;new=1" data-flux-signin>Sign up for Aorta</a> <a class="btn btn-small" href="index.html?for=aorta" data-flux-signin>Log in</a>';
     }
   }
 
