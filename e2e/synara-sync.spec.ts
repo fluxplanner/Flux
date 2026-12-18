@@ -97,9 +97,9 @@ test('changing tab plays the entrance once, and reduced motion turns it off', as
 test('the welcome page sends sign-up through Flux and back to Synara', async ({ page }) => {
   await page.goto('/synara-welcome.html');
   await expect(page.getByText('Powered by').first()).toBeVisible();
-  await page.route('**/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }));
-  await page.getByRole('link', { name: 'Create a free Flux account' }).first().click();
-  await page.waitForURL('**/index.html');
+  await page.route('**/index.html?for=synara*', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'ok' }));
+  await page.getByRole('link', { name: 'Sign up for Synara' }).first().click();
+  await page.waitForURL('**/index.html?for=synara*');
   expect(await page.evaluate(() => sessionStorage.getItem('flux_return_to'))).toBe('synara.html');
 });
 

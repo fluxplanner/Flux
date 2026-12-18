@@ -70,7 +70,9 @@
       </p>
       ${r(document.documentElement.dataset.host==="flux"?`
         <p class="welcome-links">
-          <a href="index.html" data-return="synara">Sign in or create a Flux account</a>
+          <a href="index.html?for=synara&amp;new=1" data-return="synara">Sign up for Synara</a>
+          <span aria-hidden="true">\xB7</span>
+          <a href="index.html?for=synara" data-return="synara">Log in</a>
           <span aria-hidden="true">\xB7</span>
           <a href="synara-welcome.html">About Synara</a>
         </p>`:"")}

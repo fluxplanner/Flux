@@ -1,0 +1,54 @@
+/* A partner app's own login (public/js/flux-partner-login.js loads this only
+   when index.html is opened with ?for=<partner>). --pl and --pl-tint are the
+   partner's colors. The login's own styles are spread over several files with
+   high specificity, hence html.partner-login and the few !important rules. */
+html.partner-login, html.partner-login body { background: #f8f7f3 !important; color-scheme: light; }
+html.partner-login #splash,
+html.partner-login .skip-link,
+html.partner-login #loginScreen > :not(.lx-main),
+html.partner-login #loginScreen .lx-main > :not(.lx-hero),
+html.partner-login #loginScreen .lx-hero > :not(.lx-auth),
+html.partner-login #loginScreen .lx-auth .feat-pills-wrap { display: none !important; }
+
+html.partner-login #loginScreen { background: #f8f7f3 !important; color: #101a2b; }
+html.partner-login #loginScreen .lx-main { max-width: none; margin: 0; padding: 0; }
+/* The landing page fades its sections in on scroll; nothing here should wait for that. */
+html.partner-login #loginScreen .lx-hero { opacity: 1 !important; transform: none !important; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center; gap: 0; min-height: 100vh; min-height: 100dvh; padding: 28px 18px; }
+html.partner-login #loginScreen .lx-auth { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); width: min(960px, 100%); max-width: none; overflow: hidden; border-radius: 28px; background: #fff; box-shadow: 0 0 0 1px rgba(16,26,43,.08), 0 40px 80px -40px rgba(16,26,43,.45); }
+html.partner-login #loginScreen .lx-auth-card { width: 100%; max-width: none; margin: 0; padding: clamp(26px, 4.5vw, 48px); border: 0; border-radius: 0; background: #fff; box-shadow: none; backdrop-filter: none; transform: none !important; }
+html.partner-login #loginScreen .lx-auth-card::before, html.partner-login #loginScreen .lx-auth-card::after { display: none; }
+html.partner-login #loginScreen .pl-art { display: grid; place-items: center; padding: 40px; background: linear-gradient(150deg, var(--pl-tint), var(--pl)); }
+html.partner-login #loginScreen .pl-art img { width: min(62%, 240px); aspect-ratio: 1; object-fit: contain; padding: 14px; border-radius: 50%; background: #fff; box-shadow: 0 30px 60px -20px rgba(0,0,0,.45); }
+
+html.partner-login #loginScreen .lx-auth-mark { background: #fff; border: 0; box-shadow: 0 0 0 1px rgba(16,26,43,.1); overflow: hidden; }
+html.partner-login #loginScreen .lx-auth-mark img { width: 38px; height: 38px; object-fit: contain; border-radius: 50%; }
+html.partner-login #loginScreen .lx-auth-title { color: #101a2b; font-size: 1.5rem; letter-spacing: -.02em; }
+html.partner-login #loginScreen :is(.lx-auth-sub, .lx-toggle, .lx-fineprint, .lx-help-btn) { color: #55637a; }
+html.partner-login #loginScreen .lx-field { color: #2b384c; }
+html.partner-login #loginScreen .lx-field input { background: #fff !important; color: #101a2b !important; border: 1px solid #c3cbd6 !important; box-shadow: none !important; -webkit-text-fill-color: #101a2b; }
+html.partner-login #loginScreen .lx-field input::placeholder { color: #6d7a8e !important; -webkit-text-fill-color: #6d7a8e; }
+html.partner-login #loginScreen .lx-field input:focus { border-color: var(--pl) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pl-tint) 28%, transparent) !important; }
+html.partner-login #loginScreen .lx-submit { background: var(--pl) !important; color: #fff !important; border: 0; box-shadow: none; }
+html.partner-login #loginScreen .lx-submit:hover:not(:disabled) { filter: brightness(1.15); }
+html.partner-login #loginScreen .lx-toggle-btn, html.partner-login #loginScreen .lx-toggle-btn span { color: var(--pl) !important; -webkit-text-fill-color: currentColor; background: none; font-weight: 700; }
+html.partner-login #loginScreen .lx-auth-foot { border-top-color: rgba(16,26,43,.1); }
+html.partner-login #loginScreen .lx-auth-error { color: #9c1c31; background: #fdecef; border-color: #f2b8c2; }
+html.partner-login #loginScreen .lx-auth-error.is-ok { color: #0a5c46; background: #e6f6f0; border-color: #a9dccb; }
+html.partner-login #loginScreen .lx-invite-perks { color: #0a5c46; }
+
+/* After a sign-up */
+html.partner-login .pl-done { display: grid; gap: 16px; justify-items: start; }
+html.partner-login .pl-done-logo { width: 64px; height: 64px; object-fit: contain; border-radius: 50%; }
+html.partner-login .pl-done h2 { margin: 0; color: #101a2b; font-size: 1.7rem; line-height: 1.15; letter-spacing: -.025em; outline: 0; }
+html.partner-login .pl-done p { margin: 0; color: #55637a; font-size: .95rem; line-height: 1.5; overflow-wrap: anywhere; }
+html.partner-login .pl-done b { color: #101a2b; }
+html.partner-login .pl-flux { display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: 16px; background: #f1f4f9; }
+html.partner-login .pl-flux img { width: 46px; height: 46px; border-radius: 12px; flex: none; }
+html.partner-login .pl-flux p { margin-top: 3px; font-size: .9rem; }
+html.partner-login .pl-done .lx-submit { width: 100%; justify-content: center; }
+
+@media (max-width: 760px) {
+  html.partner-login #loginScreen .lx-hero { align-content: start; padding: 18px 14px; }
+  html.partner-login #loginScreen .lx-auth { grid-template-columns: minmax(0, 1fr); border-radius: 22px; }
+  html.partner-login #loginScreen .pl-art { display: none; }
+}

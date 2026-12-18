@@ -952,11 +952,13 @@
       priv.appendChild(el('b', null, 'Kept on this device and in your Flux account. '));
       priv.appendChild(document.createTextNode('Only you can open it from Flux, but it is not end-to-end encrypted: Flux’s database administrators could read it.'));
     } else {
-      box.appendChild(el('p', null, 'Sign in with a Flux account to see everything on your other phones and computers, and never lose it. A copy is kept in your account: only you can open it, but it is not end-to-end encrypted, so Flux’s database administrators could read it.'));
+      box.appendChild(el('p', null, 'Sign up for Lumen to see everything on your other phones and computers, and never lose it. A copy is kept in your account: only you can open it, but it is not end-to-end encrypted, so Flux’s database administrators could read it.'));
       if (acct.text) box.appendChild(el('span', 'status' + (acct.bad ? ' bad' : ''), acct.text));
-      var a = el('a', 'btn', 'Sign in or create a Flux account'); a.href = 'index.html';
-      a.addEventListener('click', function () { try { sessionStorage.setItem('flux_return_to', 'lumen-companion.html'); } catch (e) { /* blocked */ } });
-      box.appendChild(a);
+      [['btn', 'Sign up for Lumen', '&new=1'], ['btn ghost', 'Log in', '']].forEach(function (b) {
+        var a = el('a', b[0], b[1]); a.href = 'index.html?for=lumen' + b[2];
+        a.addEventListener('click', function () { try { sessionStorage.setItem('flux_return_to', 'lumen-companion.html'); } catch (e) { /* blocked */ } });
+        box.appendChild(a); box.appendChild(document.createTextNode(' '));
+      });
       priv.innerHTML = '';
       priv.appendChild(el('b', null, 'Everything stays on this device'));
       priv.appendChild(document.createTextNode(' unless you sign in above. Clearing this browser’s data, or losing the phone, loses it: sign in, or back it up now and then.'));

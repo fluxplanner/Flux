@@ -449,7 +449,7 @@
   var KEY_SYNC = 'flux_jrep_sync';
   var KEY_AGENDA = 'flux_jrep_agenda';
   var KEY_BLOCKS = 'flux_jrep_blocks';
-  var LOGIN = 'index.html';
+  var LOGIN = 'index.html?for=jrep';
 
   /* ----------------------------------------------------------------- icons */
   var P = {
@@ -681,9 +681,9 @@
       return '<div class="gate"><div class="gate-card"><div class="gate-main">' +
         '<span class="chip info" style="justify-self:start">' + CYCLE.name + '</span>' +
         '<h1>Your research classroom.</h1>' +
-        '<p class="muted">Students and mentors use a free Flux account to get into the JREP portal. Same account, same password, everywhere in Flux.</p>' +
+        '<p class="muted">First time here? Sign up for JREP. Already use Flux? Log in with the same name and password.</p>' +
         '<ul><li>' + tick + 'Your track’s stream, classwork and mentor</li><li>' + tick + 'Turn in milestones and get feedback</li><li>' + tick + 'A schedule of every workshop and deadline</li><li>' + tick + 'Synced into Flux Planner automatically</li></ul>' +
-        '<div class="row"><a class="btn" data-signin href="' + LOGIN + '">Sign in with Flux</a><a class="btn ghost" data-signin href="' + LOGIN + '">Create a free account</a></div>' +
+        '<div class="row"><a class="btn" data-signin href="' + LOGIN + '&new=1">Sign up for JREP</a><a class="btn ghost" data-signin href="' + LOGIN + '">Log in</a></div>' +
         '<p class="small muted">Not in JREP yet? <a href="jrep.html">See the program and apply</a>.</p>' +
         '</div><div class="gate-art"><img src="public/partners/jrep/logo.png" alt="JREP logo" width="400" height="400"></div></div></div>';
     }

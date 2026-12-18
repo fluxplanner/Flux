@@ -12727,6 +12727,8 @@ function toggleAuthMode(){
     if(title)title.textContent='Welcome back';
     if(sub)sub.textContent='Sign in to sync across devices';
   }
+  // Opened from a partner app: say its name, not Flux's (flux-partner-login.js).
+  window.FluxPartnerLogin?.words(_authMode);
   const errEl=document.getElementById('loginAuthError');
   if(errEl){errEl.textContent='';errEl.classList.remove('show','is-ok');}
 }
@@ -13176,8 +13178,13 @@ async function handleEmailAuth(){
          hold up or fail the sign-up itself. If it does not save, the prompt
          from FluxRecovery.promptIfMissing asks again on the next open. */
       const recEmail=(document.getElementById('loginRecoveryEmail')?.value||'').trim();
-      if(recEmail&&window.FluxRecovery){
-        window.FluxRecovery.setAfterSignup(recEmail,password).then(r=>{
+      const saving=recEmail&&window.FluxRecovery?window.FluxRecovery.setAfterSignup(recEmail,password):null;
+      if(window.FluxPartnerLogin){
+        window.FluxPartnerLogin.welcome(username,recEmail,saving);
+        return;
+      }
+      if(saving){
+        saving.then(r=>{
           if(typeof showToast!=='function')return;
           if(r&&r.ok&&r.sent)showToast('Check '+recEmail+' (and your spam folder) and click the link to confirm your recovery email.','info');
           else if(r&&r.ok)return;
@@ -14103,6 +14110,7 @@ async function initAuth(){
       let stored=null;
       try{stored=JSON.parse(localStorage.getItem('sb-lfigdijuqmbensebnevo-auth-token')||'null');}catch(_){}
       if(stored&&stored.user&&stored.user.id){
+        if(window.FluxPartnerLogin){window.FluxPartnerLogin.go();return;}
         if(!currentUser){currentUser=stored.user;window.currentUser=stored.user;}
         showApp();
         if(typeof showToast==='function')showToast('Still connecting — showing what is saved on this device.','info',6000);
@@ -14219,6 +14227,8 @@ async function initAuth(){
     // STEP 2: Sign in or show login
     if(session?.user){
       fluxExtAuthBroadcast(session);
+      // Already signed in and only here for a partner app: straight to it.
+      if(window.FluxPartnerLogin){window.FluxPartnerLogin.go();return;}
       await handleSignedIn(session.user,session);
       if(isEmailLink&&!emailLinkError&&typeof showToast==='function'){
         showToast('Email confirmed — you\'re all set.','success',5000);
@@ -14235,6 +14245,8 @@ async function initAuth(){
       if(window.__fluxIsOAuthPopupTab)return;
       if(event==='SIGNED_IN'&&s?.user){
         fluxExtAuthBroadcast(s);
+        // A partner app's login. After a sign-up handleEmailAuth shows its welcome first.
+        if(window.FluxPartnerLogin){if(_authMode!=='signup')window.FluxPartnerLogin.go();return;}
         // Hide login immediately
         const ls=document.getElementById('loginScreen');
         if(ls){ls.style.display='none';ls.classList.remove('visible');}
@@ -14486,6 +14498,12 @@ function showLoginScreen(){
   if(typeof teardownFluxAnimeApp==='function')teardownFluxAnimeApp();
   if(ls){ls.style.display='block';ls.classList.add('visible');ls.scrollTop=0;}
   if(app)app.classList.remove('visible');
+  const partner=window.FluxPartnerLogin;
+  if(partner){
+    if(partner.startNew&&_authMode!=='signup')toggleAuthMode();
+    fluxApplyInviteLink();
+    return; // the rest animates the Flux landing page, which is hidden here
+  }
   initFeaturePills();
   initLoginFeatureCards();
   initLoginScrollAnimations();
@@ -15770,6 +15788,7 @@ function handleCheckoutReturn(){
   if(!shownSplash){
     fluxSaveStoredString('flux_splash_shown','1');
   }
+  if(window.FluxPartnerLogin){afterSplash();return;} // no Flux intro on a partner's login
   const s=document.getElementById('splash');
   if(s)s.style.display='block';
   setTimeout(()=>{
