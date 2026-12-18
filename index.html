@@ -2739,6 +2739,17 @@
         </div>
       </div>
       <div class="spane" id="spane-help" role="tabpanel" aria-labelledby="stab-help">
+        <!-- Install Flux as an app. Hidden until the browser says it can be
+             installed (Chrome/Edge fire beforeinstallprompt) or the device is an
+             iPhone/iPad, where installing is Share → Add to Home Screen.
+             Wired up in public/js/app.js next to the service worker. -->
+        <div class="card" id="fluxInstallCard" style="display:none">
+          <h3>Install Flux</h3>
+          <div class="srow" style="border:none">
+            <div><div class="slabel">Get Flux as an app</div><div class="ssub" id="fluxInstallSub">Opens in its own window, with its own icon — no browser tabs.</div></div>
+            <button type="button" id="fluxInstallBtn" onclick="fluxInstall()" class="btn-sec" style="padding:6px 12px;font-size:.78rem">Install</button>
+          </div>
+        </div>
         <div class="card">
           <h3>Planner tour</h3>
           <div class="srow" style="border:none">
@@ -3052,7 +3063,7 @@
 <!-- Load scripts: motion catalog (Anime.js v4 + 21st-style CSS pairs), then main animations -->
 <!-- Bundled: 197 per-file scripts collapsed into 3 (see scripts/build-web-bundles.mjs + web-bundle-manifest.json; run npm run build:web to rebuild) -->
 <script type="module" src="public/bundles/flux-vendor.c9e011ba.js"></script>
-<script defer src="public/bundles/flux-core.c18913df.js"></script>
+<script defer src="public/bundles/flux-core.0159b7fe.js"></script>
 <script defer src="public/bundles/flux-features.496ff223.js"></script>
 <!-- flux-pulse-layout.js + flux-pulse-perf.js REMOVED (Pulse layout retired) -->
 
