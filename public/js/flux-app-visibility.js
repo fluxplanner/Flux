@@ -195,7 +195,9 @@
   function hold() { root.style.visibility = 'hidden'; }
   function release() { root.style.removeProperty('visibility'); }
   function settlePage() {
-    if (pageApp && isHidden(pageApp)) location.replace('suite.html');
+    // Resolved from this script's own address, so pages in sub-folders
+    // (jrep/landing1/) land on the real Suite and not a missing one.
+    if (pageApp && isHidden(pageApp)) location.replace(script && script.src ? new URL('../../suite.html', script.src).href : 'suite.html');
     else release();
   }
 
