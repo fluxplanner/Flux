@@ -116,10 +116,11 @@
         { id: 'gemini-1.5-pro',           label: 'Gemini 1.5 Pro' },
         { id: 'gemini-1.5-flash',         label: 'Gemini 1.5 Flash (fast)' },
       ],
-      // Google uses key in URL query string, model in URL path
-      endpoint: (model, key) =>
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,
-      headers: () => ({ 'content-type': 'application/json' }),
+      // Model in the URL path; the key goes in the x-goog-api-key header,
+      // never the URL, so it stays out of history, logs and Referer headers.
+      endpoint: (model) =>
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      headers: (key) => ({ 'content-type': 'application/json', 'x-goog-api-key': key }),
       shapeRequest: ({ system, messages, temperature }) => ({
         ...(system
           ? { systemInstruction: { role: 'system', parts: [{ text: String(system) }] } }
