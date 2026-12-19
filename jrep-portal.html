@@ -161,7 +161,7 @@
   .weeks6 { display: flex; gap: 6px; }
   .weeks6 i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-style: normal; font-size: .8rem; font-weight: 700; background: rgba(255,255,255,.1); color: rgba(255,255,255,.7); }
   .weeks6 i.done { background: rgba(255,255,255,.25); color: #fff; }
-  .weeks6 i.now { background: var(--gold); color: var(--ink); }
+  .weeks6 i.cur { background: var(--gold); color: var(--ink); }
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
   @media (max-width: 1060px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
   .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
@@ -378,7 +378,7 @@
   [data-theme="dark"] :is(.side h4, .ccard .body small, .empty svg) { color: var(--muted); }
   [data-theme="dark"] .ccard .avatar { border-color: var(--card); }
   [data-theme="dark"] :is(.avatar, .cal-h div.today b) { color: #fff; }
-  [data-theme="dark"] .cal-h div.today b, [data-theme="dark"] .weeks6 i.now, [data-theme="dark"] .banner .code button { color: var(--navy); }
+  [data-theme="dark"] .cal-h div.today b, [data-theme="dark"] .weeks6 i.cur, [data-theme="dark"] .banner .code button { color: var(--navy); }
   [data-theme="dark"] :is(.hero-strip, .flux-card) { background: linear-gradient(120deg, #12294a, #173660 55%, #1b7f99); }
   [data-theme="dark"] .gate-art { background: linear-gradient(150deg, #1b7f99, #0b1f3a); }
   [data-theme="dark"] .switch { background: rgba(200,218,240,.24); }
@@ -711,7 +711,7 @@
     var w = cycleWeek(today());
     var line = w === 0 ? 'Starts ' + fmtDay(CYCLE.start, { weekday: 'long', month: 'long', day: 'numeric' }) : w === 7 ? 'Complete. See you next cycle!' : 'Week ' + w + ' of 6 · ' + (w <= 4 ? 'Research' : 'Present');
     var boxes = '';
-    for (var i = 1; i <= 6; i++) boxes += '<i class="' + (i < w ? 'done' : i === w ? 'now' : '') + '" title="Week ' + i + '">' + i + '</i>';
+    for (var i = 1; i <= 6; i++) boxes += '<i class="' + (i < w ? 'done' : i === w ? 'cur' : '') + '" title="Week ' + i + '">' + i + '</i>';
     return '<div class="hero-strip"><div><small>' + esc(CYCLE.name) + '</small><b>' + esc(line) + '</b></div><div class="weeks6" aria-label="Cycle weeks">' + boxes + '</div></div>';
   }
   function classCard(c) {
