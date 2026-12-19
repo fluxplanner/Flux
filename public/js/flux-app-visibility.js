@@ -102,6 +102,7 @@
     'perk:tester': 'Tester mode',
     'jrep:mentor': 'JREP mentor',
     'jrep:director': 'JREP director',
+    'jrep:schedule': 'Edit the JREP schedule',
   };
 
   /** A permission in plain words, e.g. 'tab:mood' → 'See the Mood tab'. */
@@ -128,8 +129,8 @@
   /** Given a role that shows this app? */
   function hasGrant(id) {
     return can('apps:all') || can('app:' + id)
-      // JREP's mentors and director set up their classes before it launches.
-      || (id === 'jrep' && (can('jrep:mentor') || can('jrep:director')));
+      // JREP's mentors, director and schedule editors set up before it launches.
+      || (id === 'jrep' && (can('jrep:mentor') || can('jrep:director') || can('jrep:schedule')));
   }
 
   /* Synara has the emergency card; Aorta has a family's logged readings and

@@ -94,7 +94,8 @@
       ] },
       { title: 'JREP', items: [
         { key: 'jrep:mentor', label: 'JREP mentor', note: 'Joins JREP classes as a mentor: posts work, sees turned-in work and grades it. Also sees JREP while it is hidden.' },
-        { key: 'jrep:director', label: 'JREP director', note: 'Sees and runs every JREP track, with each class code. Also sees JREP while it is hidden.' },
+        { key: 'jrep:schedule', label: 'Edit the JREP schedule', note: 'Changes JREP’s dates, workshops and events in the portal. Also sees JREP while it is hidden.' },
+        { key: 'jrep:director', label: 'JREP director', note: 'Sees and runs every JREP track, with each class code, and edits the schedule. Also sees JREP while it is hidden.' },
       ] },
       { title: 'Posting', items: [
         { key: 'posting:lockdown', label: 'Post while posting is paused', note: 'Ignores the lockdown in Moderation. A mute still applies.' },
