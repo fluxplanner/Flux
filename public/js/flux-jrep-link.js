@@ -7,6 +7,9 @@
    draws Flux Tutor items (flux-tutor-link.js), with `_src: 'jrep'` so the day
    view labels them and links back to the portal.
 
+   The JREP team edits that schedule, so the planner also re-reads the events
+   itself (pull) and swaps them into the agenda; deadlines stay as written.
+
    Read only: nothing here is saved into the planner's own data, so cloud
    sync and Flux AI's context never see it.
    ========================================================================== */
@@ -45,11 +48,41 @@
     });
   }
 
+  /** Swap the agenda's events for the JREP team's current ones. */
+  var pulled = 0;
+  async function pull() {
+    if (document.visibilityState !== 'visible' || Date.now() - pulled < 300000) return;
+    var before = localStorage.getItem(KEY), a = null;
+    try { a = JSON.parse(before || 'null'); } catch (e) { /* damaged: the portal rewrites it */ }
+    if (!a || !Array.isArray(a.items) || !a.tracks || typeof getSB !== 'function') return;
+    var sb = getSB();
+    if (!sb) return;
+    var session = (await sb.auth.getSession()).data.session;
+    if (!session) return;
+    pulled = Date.now();
+    var from = new Date(); from.setDate(from.getDate() - 14);
+    var res = await sb.from('jrep_events').select('title, date, start_time, end_time, class_id').gte('date', from.toISOString().slice(0, 10)).order('date').limit(120);
+    if (res.error || !Array.isArray(res.data)) return;
+    // The portal wrote a newer one, or sync was switched off, while we asked.
+    if (localStorage.getItem(KEY) !== before) return;
+    var events = res.data.filter(function (e) { return !e.class_id || a.tracks === 'all' || a.tracks.indexOf(e.class_id) >= 0; }).map(function (e) {
+      return { date: e.date, time: (e.start_time || '').slice(0, 5), end: (e.end_time || '').slice(0, 5), title: e.title, kind: 'event', href: 'jrep-portal.html#/' + (e.class_id && a.tracks !== 'all' ? 'class/' + e.class_id : 'schedule') };
+    });
+    a.items = a.items.filter(function (x) { return x && x.kind !== 'event'; }).concat(events)
+      .sort(function (x, y) { return (x.date + (x.time || '')).localeCompare(y.date + (y.time || '')); });
+    localStorage.setItem(KEY, JSON.stringify(a));
+    if (typeof renderCalendar === 'function') renderCalendar();
+  }
+  function tryPull() { pull().catch(function (e) { console.warn('[Flux] JREP schedule not refreshed:', e && e.message); }); }
+  setTimeout(tryPull, 4000); // after sign-in has settled
+  setInterval(tryPull, 300000);
+  document.addEventListener('visibilitychange', tryPull);
+
   // The portal open in another tab: redraw the calendar when its agenda changes.
   window.addEventListener('storage', function (e) {
     if (e.key !== KEY) return;
     try { if (typeof renderCalendar === 'function') renderCalendar(); } catch (err) { /* calendar not up yet */ }
   });
 
-  window.FluxJrepLink = { itemsForDate: itemsForDate };
+  window.FluxJrepLink = { itemsForDate: itemsForDate, pull: pull };
 })();

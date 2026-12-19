@@ -111,14 +111,19 @@
   /* 4 · Subject ring */
   #orbit { height: 520vh; }
   #orbit .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: grid; place-items: center; }
-  .el { all: unset; box-sizing: border-box; cursor: pointer; position: absolute; left: 50%; top: 50%; width: 96px; height: 108px; margin: -54px 0 0 -48px; padding: 10px 11px; border-radius: 15px; display: flex; flex-direction: column; justify-content: space-between; color: #fff;
-    background: linear-gradient(165deg, var(--c), color-mix(in srgb, var(--c) 66%, #0b1f3a)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 18px 34px -14px rgba(11,31,58,.5); will-change: transform, opacity; transition: filter .45s, box-shadow .45s; }
-  .el small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .el b { font-size: 38px; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
-  .el i { font: 500 10.5px var(--mono); opacity: .9; }
+  /* Each subject is a slide under the microscope: a glass lens with its drawing. */
+  .el { all: unset; box-sizing: border-box; cursor: pointer; position: absolute; left: 50%; top: 50%; width: 112px; margin: -62px 0 0 -56px; display: grid; justify-items: center; gap: 9px; color: var(--ink); transition: filter .4s; will-change: transform; }
+  .lens { position: relative; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; color: var(--c);
+    background: radial-gradient(circle at 50% 42%, #fff 30%, color-mix(in srgb, var(--c) 24%, #fff)); box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 6.5px color-mix(in srgb, var(--c) 45%, #fff), inset 0 -10px 18px -6px color-mix(in srgb, var(--c) 45%, transparent), 0 0 0 1.5px var(--c), 0 18px 30px -14px color-mix(in srgb, var(--c) 70%, #0b1f3a); transition: background .4s, color .4s; }
+  .lens::after { content: ''; position: absolute; left: 20%; top: 13%; width: 34%; height: 17%; border-radius: 50%; background: rgba(255,255,255,.9); filter: blur(2px); transform: rotate(-28deg); }
+  .lens svg { width: 42px; height: 42px; transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+  .el small { padding: 1px 8px; border-radius: 99px; background: rgba(248,247,242,.85); font-size: 14px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
   .orbiting .el { filter: saturate(.35) opacity(.3); }
-  .orbiting .el.on { filter: none; box-shadow: inset 0 0 0 2px rgba(255,255,255,.75), 0 18px 44px -8px var(--c); }
-  .el:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+  .orbiting .el.on { filter: none; }
+  .el.on .lens { color: #fff; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 70%); }
+  .el.on .lens::after { opacity: .45; }
+  .el.on .lens svg { transform: scale(1.14); }
+  .el:focus-visible .lens { outline: 3px solid var(--gold); outline-offset: 4px; }
   .core { position: relative; z-index: 2; width: min(500px, 62vw); text-align: center; pointer-events: none; }
   .core::before { content: ''; position: absolute; left: 50%; top: 92px; width: 420px; height: 420px; margin: -210px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--c, #1b7f99) 20%, transparent), transparent); z-index: -1; transition: background .5s; }
   .core img { width: clamp(150px, 17vw, 236px); height: auto; }
@@ -235,8 +240,9 @@
     .nav nav a.wide { display: none; } .nav nav { gap: 18px; }
     .portal-head { grid-template-columns: 1fr; }
     .body { grid-template-columns: 1fr; } .soon { padding: 0 20px 24px; } .main { padding: 22px 20px; }
-    .el { width: 54px; height: 60px; margin: -30px 0 0 -27px; padding: 7px; border-radius: 11px; justify-content: center; align-items: center; }
-    .el small, .el i { display: none; } .el b { font-size: 23px; }
+    .el { width: 72px; margin: -34px 0 0 -36px; gap: 3px; }
+    .lens { width: 50px; height: 50px; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 4px color-mix(in srgb, var(--c) 45%, #fff), 0 0 0 1px var(--c), 0 10px 18px -10px var(--c); } .lens svg { width: 25px; height: 25px; }
+    .el small { padding: 0 4px; font-size: 10.5px; }
     .core { width: 54vw; } .core img { width: 34vw; } .core::before { width: 300px; height: 300px; margin: -150px; top: 60px; }
     .faq details p { padding-right: 8px; }
   }
@@ -584,19 +590,39 @@
 
   /* ---- Subject ring ------------------------------------------------------- */
   var TRACKS = [
-    { name: 'Life Sciences & Health', c: '#0f8f6c', ex: 'How does sleep length affect reaction time?', s: [['Bi', 'Biology'], ['Ne', 'Neuroscience'], ['He', 'Health']] },
-    { name: 'Engineering & Space', c: '#3f58dd', ex: 'Which paper-airplane wing flies farthest?', s: [['En', 'Engineering'], ['Ro', 'Robotics'], ['As', 'Astronomy']] },
-    { name: 'Physical & Environmental', c: '#c9591f', ex: 'Does water temperature change how fast sugar dissolves?', s: [['Ph', 'Physics'], ['Ch', 'Chemistry'], ['Ev', 'Environment']] },
-    { name: 'Behavioral & Social', c: '#c43a6b', ex: 'How do students pick a lunch table?', s: [['Ps', 'Psychology'], ['So', 'Sociology'], ['Me', 'Memory']] },
-    { name: 'Humanities & Global', c: '#8746bd', ex: 'How did one local landmark shape its neighborhood?', s: [['Hi', 'History'], ['Cu', 'Culture'], ['Gl', 'Global studies']] },
-    { name: 'Economics & Innovation', c: '#a87c0c', ex: 'What makes students choose one snack brand?', s: [['Ec', 'Economics'], ['In', 'Innovation'], ['Mk', 'Marketing']] }
+    { name: 'Life Sciences & Health', c: '#0f8f6c', ex: 'How does sleep length affect reaction time?', s: ['Biology', 'Neuroscience', 'Health'] },
+    { name: 'Engineering & Space', c: '#3f58dd', ex: 'Which paper-airplane wing flies farthest?', s: ['Engineering', 'Robotics', 'Astronomy'] },
+    { name: 'Physical & Environmental', c: '#c9591f', ex: 'Does water temperature change how fast sugar dissolves?', s: ['Physics', 'Chemistry', 'Environment'] },
+    { name: 'Behavioral & Social', c: '#c43a6b', ex: 'How do students pick a lunch table?', s: ['Psychology', 'Sociology', 'Memory'] },
+    { name: 'Humanities & Global', c: '#8746bd', ex: 'How did one local landmark shape its neighborhood?', s: ['History', 'Culture', 'Global studies'] },
+    { name: 'Economics & Innovation', c: '#a87c0c', ex: 'What makes students choose one snack brand?', s: ['Economics', 'Innovation', 'Marketing'] }
   ];
+  var DRAW = {
+    'Biology': '<path d="M7 2c0 5 10 5 10 10S7 17 7 22M17 2c0 5-10 5-10 10s10 5 10 10M7.8 4.6h8.4M7.8 19.4h8.4M7 12h10"/>',
+    'Neuroscience': '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>',
+    'Physics': '<circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/>',
+    'History': '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4Z"/>',
+    'Economics': '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+    'Sociology': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    'Health': '<path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 9 2.2C21 15 12 20.5 12 20.5Z"/><path d="M4.5 12H9l1.5-3 3 5.5L15 12h4.5"/>',
+    'Engineering': '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.2v3.2M12 18.6v3.2M2.2 12h3.2M18.6 12h3.2M5.1 5.1l2.2 2.2M16.7 16.7l2.2 2.2M5.1 18.9l2.2-2.2M16.7 7.3l2.2-2.2"/>',
+    'Robotics': '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M2 13v3M22 13v3M9 13v1.5M15 13v1.5M9.5 17.3h5"/><circle cx="12" cy="3" r="1"/>',
+    'Astronomy': '<circle cx="12" cy="12" r="5.2"/><path d="M16.6 9.4c3-.6 5-.5 5.3.5.5 1.5-3.7 4-9.2 5.7S2.6 17.2 2.1 15.7c-.3-1 1.4-2.4 4.1-3.8"/><path d="M19.5 3v3M18 4.5h3"/>',
+    'Chemistry': '<path d="M9 3h6M10 3v6L4.7 18a2 2 0 0 0 1.7 3h11.2a2 2 0 0 0 1.7-3L14 9V3M7.2 14.5h9.6"/><path d="M10.5 18h.01M14 17.2h.01"/>',
+    'Environment': '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12"/>',
+    'Psychology': '<path d="M7.5 15.5A4.5 4.5 0 0 1 6.8 6.6a5.5 5.5 0 0 1 10.3 0 4.5 4.5 0 0 1-.6 8.9Z"/><circle cx="7.5" cy="18.8" r="1.3"/><circle cx="4" cy="21.3" r=".7"/><path d="M9 11h.01M12 11h.01M15 11h.01"/>',
+    'Memory': '<rect x="7" y="3" width="14" height="14" rx="2"/><path d="M17 21H5a2 2 0 0 1-2-2V7M7 14l4-4 3 3 2-2 5 5"/><circle cx="16.5" cy="7" r="1.2"/>',
+    'Culture': '<path d="M12 2.5a9.5 9.5 0 1 0 0 19c1.3 0 1.9-.9 1.9-1.9 0-1.5-1.3-1.7-1.3-3 0-1 .8-1.7 1.8-1.7h2.3a4.8 4.8 0 0 0 4.8-4.8c0-4.3-4.3-7.6-9.5-7.6Z"/><path d="M7 13h.01M8.5 8.5h.01M13 7h.01M17 9.5h.01"/>',
+    'Global studies': '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.7 4 5.9 4 9.5s-1.4 6.8-4 9.5c-2.6-2.7-4-5.9-4-9.5s1.4-6.8 4-9.5Z"/>',
+    'Innovation': '<path d="M9 18h6M10 21.5h4M15.1 14.5c.2-1 .7-1.7 1.4-2.5A6 6 0 1 0 6 8.5c0 1.3.5 2.5 1.5 3.5.7.7 1.2 1.5 1.4 2.5"/><path d="M9.5 9.5 12 11.5l2.5-2M12 11.5v3"/>',
+    'Marketing': '<path d="m3 11 18-6v14L3 14.5ZM11.6 17a3 3 0 1 1-5.8-1.6"/>'
+  };
   var ring = $('ring'), core = $('core'), tiles = [], active = -1, pick = -1, spin = 0, orbitEl = $('orbit');
   TRACKS.forEach(function (t, ti) {
     t.s.forEach(function (s) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'el'; b.style.setProperty('--c', t.c);
-      b.setAttribute('aria-label', s[1] + ', ' + t.name);
-      b.innerHTML = '<i>Track ' + (ti + 1) + '</i><b>' + s[0] + '</b><small>' + s[1] + '</small>';
+      b.setAttribute('aria-label', s + ', ' + t.name);
+      b.innerHTML = '<span class="lens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + DRAW[s] + '</svg></span><small>' + s + '</small>';
       b.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') pick = ti; });
       b.addEventListener('pointerleave', function () { pick = -1; });
       b.addEventListener('focus', function () { pick = ti; });
@@ -634,7 +660,7 @@
     if (pick < 0 && !RM) spin += .00018;
     tiles.forEach(function (o, n) {
       var a = arc(n / tiles.length - .25 + p * .65 + spin, RX, RY), on = o.t === active;
-      o.el.style.transform = 'translate(' + (Math.cos(a) * RX * e).toFixed(1) + 'px,' + (Math.sin(a) * RY * e + (small ? 0 : 22)).toFixed(1) + 'px) rotate(' + (Math.cos(a) * 14 + (1 - e) * 200).toFixed(1) + 'deg) scale(' + ((.3 + .7 * e) * (on ? 1.1 : 1)).toFixed(3) + ')';
+      o.el.style.transform = 'translate(' + (Math.cos(a) * RX * e).toFixed(1) + 'px,' + (Math.sin(a) * RY * e + (small ? 0 : 22)).toFixed(1) + 'px) rotate(' + ((1 - e) * 200).toFixed(1) + 'deg) scale(' + ((.3 + .7 * e) * (on ? 1.1 : 1)).toFixed(3) + ')';
       o.el.style.opacity = e.toFixed(2);
     });
     light6(pick >= 0 ? pick : p < .12 || p > .97 ? -1 : Math.min(5, Math.floor((p - .12) / .85 * 6)));
