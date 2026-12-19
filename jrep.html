@@ -16,7 +16,7 @@
 <script src="public/js/flux-app-visibility.js?v=14960fda" data-app="jrep"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JREP · Junior Research Exposure Program</title>
-<meta name="description" content="JREP is a beginner-friendly, student-led program that takes middle schoolers from their first question to presenting real research at a conference in six weeks, guided by high school mentors.">
+<meta name="description" content="JREP is a beginner-friendly, student-led program that takes students in grades 6 to 9 from their first question to presenting real research at a conference in eight weeks, guided by high school mentors.">
 <!-- Kept out of search engines while the owner has it hidden. Remove this
      line when JREP launches. -->
 <meta name="robots" content="noindex, nofollow">
@@ -34,7 +34,7 @@
   is jrep-portal.html.
 
   Every fact here comes from JREP's old site (jrep.lovable.app): tracks,
-  steps, the six-week cycle, conference, FAQ, contact. The example projects
+  steps, the eight-week cycle, conference, FAQ, contact. The example projects
   under each track are Flux's suggestions for JREP to review.
 
   Reveals run on scroll, not IntersectionObserver (see flux-polish.js: the
@@ -333,13 +333,13 @@
   .step p { margin-top: 6px; color: var(--muted); }
   .cycle { margin-top: 80px; padding: clamp(22px, 4vw, 40px); border-radius: 24px; background: var(--card); border: 1px solid var(--line); }
   .cycle h3 { margin-top: 10px; font: 500 clamp(1.6rem, 3vw, 2.1rem) var(--serif); }
-  .gantt { margin-top: 30px; display: grid; grid-template-columns: repeat(6, 1fr); }
+  .gantt { margin-top: 30px; display: grid; grid-template-columns: repeat(8, 1fr); }
   .gantt .wk { padding: 0 0 10px 10px; border-left: 1px dashed var(--line); font: 500 .7rem var(--mono); color: var(--muted); letter-spacing: .1em; }
   .gantt .span { display: flex; align-items: center; justify-content: space-between; height: 46px; margin-top: 2px; padding: 0 16px; border-radius: 12px; color: #fff; font-weight: 600; font-size: .95rem; }
   .gantt .span small { font: 500 .7rem var(--mono); opacity: .85; }
-  .gantt .r { grid-column: 1 / 5; background: var(--teal); }
-  .gantt .p { grid-column: 5 / 7; margin-left: 6px; background: var(--gold); color: var(--ink); }
-  .weeks { margin: 22px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); }
+  .gantt .r { grid-column: 1 / 7; background: var(--teal); }
+  .gantt .p { grid-column: 7 / 9; margin-left: 6px; background: var(--gold); color: var(--ink); }
+  .weeks { margin: 22px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(8, 1fr); }
   .weeks li { padding: 14px 14px 4px 10px; border-left: 1px dashed var(--line); }
   .weeks small { font: 500 .66rem var(--mono); letter-spacing: .1em; color: var(--muted); display: none; }
   .weeks b { display: block; font: 500 1.02rem/1.2 var(--serif); }
@@ -488,12 +488,12 @@
     <div class="wrap">
       <span class="label rise">Junior Research Exposure Program · Michigan</span>
       <h1 class="rise" style="--d:.06s">Research starts <span class="hl">here.</span></h1>
-      <p class="sub rise" style="--d:.14s">A six-week program that takes middle schoolers from <strong>“I wonder…”</strong> to presenting real research on a conference stage, coached by high school mentors.</p>
+      <p class="sub rise" style="--d:.14s">An eight-week program that takes students from <strong>“I wonder…”</strong> to presenting real research on a conference stage, coached by high school mentors.</p>
       <div class="row rise" style="--d:.22s">
         <a class="btn btn-pri" data-apply href="#">Apply for Cycle 01 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <a class="btn btn-ghost" data-interest href="#">Join the interest list</a>
       </div>
-      <p class="fine rise" style="--d:.28s">Free to apply · Grades 6–8 · No experience needed</p>
+      <p class="fine rise" style="--d:.28s">Free to apply · Grades 6–9 · No experience needed</p>
     </div>
     <div class="stage rise" style="--d:.2s" aria-hidden="true">
       <div class="stage-art">
@@ -503,7 +503,7 @@
           <div class="win">
             <div class="side"><p>Home</p><p>To-do</p><p>My schedule</p><p>Flux Sync</p></div>
             <div class="main">
-              <b>Good afternoon, Maya</b><small>Week 3 of 6 · Life Sciences &amp; Health</small>
+              <b>Good afternoon, Maya</b><small>Week 6 of 8 · Life Sciences &amp; Health</small>
               <div class="mini" data-mini></div>
               <div class="mini2">
                 <div><span class="label">Due this week</span><span class="dot" style="--c:var(--teal)">Hypothesis + 5 sources · Fri</span><span class="dot" style="--c:var(--gold)">Mentor check-in · Tue 4:30</span></div>
@@ -557,7 +557,7 @@
       <div class="story">
         <p class="motto rise">Explore. Research. <span>Excel.</span></p>
         <div class="body rise" style="--d:.1s">
-          <p>JREP is a student-led initiative from high schoolers who love research and want to make it reachable for middle schoolers everywhere. No lab coat, no prior experience, no pressure.</p>
+          <p>JREP is a student-led initiative from high schoolers who love research and want to make it reachable for younger students everywhere. No lab coat, no prior experience, no pressure.</p>
           <p>Over one cycle you learn to ask sharp questions, explore a topic you care about, and complete your first guided research project. Then you present it, live, at the JREP conference.</p>
         </div>
       </div>
@@ -609,15 +609,15 @@
     <div class="wrap">
       <header class="page-head rise">
         <div><span class="label"><span class="num">03</span> / How it works</span><h1>From curious to conference in four steps.</h1></div>
-        <p>One cycle, six weeks: four weeks of research that end in an abstract, then two weeks to build your talk.</p>
+        <p>One cycle, eight weeks: six weeks of research, then two weeks to write your abstract and get ready to present.</p>
       </header>
       <div class="steps" id="steps"></div>
       <div class="cycle rise">
-        <span class="label">One cycle · six weeks</span>
-        <h3>Four weeks to research. Two to shine.</h3>
+        <span class="label">One cycle · eight weeks</span>
+        <h3>Six weeks to research. Two to shine.</h3>
         <div class="gantt" aria-hidden="true">
-          <span class="wk">WK 1</span><span class="wk">WK 2</span><span class="wk">WK 3</span><span class="wk">WK 4</span><span class="wk">WK 5</span><span class="wk">WK 6</span>
-          <div class="span r">Research <small>4 weeks</small></div>
+          <span class="wk">WK 1</span><span class="wk">WK 2</span><span class="wk">WK 3</span><span class="wk">WK 4</span><span class="wk">WK 5</span><span class="wk">WK 6</span><span class="wk">WK 7</span><span class="wk">WK 8</span>
+          <div class="span r">Research <small>6 weeks</small></div>
           <div class="span p">Present <small>2 weeks</small></div>
         </div>
         <ol class="weeks" id="weeks"></ol>
@@ -669,7 +669,7 @@
           <div class="win">
             <div class="side"><p>Home</p><p>To-do</p><p>My schedule</p><p>Flux Sync</p></div>
             <div class="main">
-              <b>Good afternoon, Maya</b><small>Week 3 of 6 · Life Sciences &amp; Health</small>
+              <b>Good afternoon, Maya</b><small>Week 6 of 8 · Life Sciences &amp; Health</small>
               <div class="mini" data-mini></div>
               <div class="mini2">
                 <div><span class="label">Due this week</span><span class="dot" style="--c:var(--teal)">Hypothesis + 5 sources · Fri</span><span class="dot" style="--c:var(--gold)">Mentor check-in · Tue 4:30</span></div>
@@ -717,7 +717,7 @@
   <div class="wrap foot">
     <div>
       <a class="brand" href="#top"><img src="public/partners/jrep/mark.png" alt="" width="36" height="36"><span><b>JREP</b><small>Junior Research Exposure Program</small></span></a>
-      <p>A student-led initiative making research accessible to middle schoolers everywhere.</p>
+      <p>A student-led initiative making research accessible to students everywhere.</p>
       <a class="powered" href="https://fluxplanner.app/"><img src="icons/icon-192.png" alt="" width="28" height="28"><span>Powered by <b>Flux</b></span></a>
     </div>
     <div>
@@ -775,11 +775,13 @@
       ['<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>', 'Present Your Research', 'Take the stage at the JREP conference in front of judges and an audience.'],
     ];
     var WEEKS = [
-      ['Research', 'Kickoff & topic', 'Meet your mentor, pick a track and a question.'],
-      ['Research', 'Hypothesis & sources', 'Write a hypothesis and collect your first sources.'],
-      ['Research', 'Investigate', 'Run your experiment, survey or literature review.'],
-      ['Research', 'Abstract', 'Turn your findings into a one-page abstract.'],
-      ['Present', 'Build the talk', 'Draft slides from your abstract and rehearse.'],
+      ['Research', 'Orientation', 'Meet the team and learn the research cycle.'],
+      ['Research', 'Find your interests', 'List what you have always wondered about.'],
+      ['Research', 'Ask', 'Turn one interest into a research question.'],
+      ['Research', 'Design', 'Plan an experiment or your online research.'],
+      ['Research', 'Collect', 'Run your trials and record the data.'],
+      ['Research', 'Conclude', 'Organize your data and say what it means.'],
+      ['Present', 'Abstract & talk', 'Write your abstract and ask any last questions.'],
       ['Present', 'Conference day', 'Present, get judged and celebrate.'],
     ];
     var CONF = [
@@ -808,8 +810,11 @@
       ['Do I need any prior research experience?', 'Not at all. JREP is built for total beginners. We start from the basics and walk you through every step.'],
       ['Is the program virtual or in person?', 'JREP is a Michigan-based program. Local students present in person at the conference; students outside Michigan present at a virtual conference, so anyone is welcome to join.'],
       ['Can I work with a partner?', 'Yes. You can apply solo or as a team of up to 5.'],
-      ['What grades can join?', 'JREP is designed for middle school students (grades 6 to 8). Strong 5th and 9th graders may apply as well.'],
-      ['How long is the program?', 'Each cycle runs 6 weeks: 4 weeks of deep research ending in an abstract, then 2 weeks to build a presentation for conference day.'],
+      ['What grades can join?', 'JREP is for students in grades 6 to 9. Strong 5th graders may apply as well.'],
+      ['Do I need a topic before joining?', 'No, a general idea is enough. The first part of the program helps you find a topic you are interested in.'],
+      ['How long is the program?', 'Each cycle runs 8 weeks: 6 weeks of research, then 2 weeks to write your abstract and get ready for conference day.'],
+      ['What is the time commitment?', 'A couple of hours a week for your research, workshops and meetings.'],
+      ['What happens at the conference?', 'You present your research to guests and judges. Judges pick winners based on quality and creativity, and some projects are recognized with awards.'],
       ['What kind of projects can I make?', 'Anything within one of our six research tracks, from a literature review to a small experiment or analysis.'],
       ['How do I use the portal?', 'Once you’re accepted, sign up in the portal and enter the class code your mentor gives you. Your track’s classroom, schedule and deadlines are all there.'],
     ];
@@ -817,7 +822,7 @@
     document.querySelectorAll('[data-apply]').forEach(function (a) { a.href = APPLY; a.rel = 'noopener'; });
     document.querySelectorAll('[data-interest]').forEach(function (a) { a.href = INTEREST; a.rel = 'noopener'; });
     var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-    var STAGES = ['Week 1 · Topic picked', 'Week 2 · 5 sources found', 'Week 3 · Investigating', 'Week 4 · Abstract in', 'Week 5 · Slides drafted', 'Week 6 · On stage'];
+    var STAGES = ['Week 3 · Question picked', 'Week 4 · Experiment designed', 'Week 5 · Collecting data', 'Week 6 · Conclusions drawn', 'Week 7 · Abstract in', 'Week 8 · On stage'];
     /* Hero: research notes from every track drift behind the portal shot. */
     $('notes').innerHTML = TRACKS.map(function (t, i) {
       return '<article class="note" style="--i:' + i + ';--c:' + t.color + '"><header><i></i>' + esc(t.short) + '</header><p>' + esc(t.ex[0]) + '</p><footer><span>' + esc(STAGES[i]) + '</span><span>Team of ' + (2 + i % 4) + '</span></footer></article>';
@@ -833,7 +838,7 @@
     var PAGES = [
       ['about', 'About', 'Who we are and why JREP exists.'],
       ['tracks', 'Research tracks', 'Six fields, from life sciences to economics.'],
-      ['program', 'How it works', 'Four steps and a six-week cycle.'],
+      ['program', 'How it works', 'Four steps and an eight-week cycle.'],
       ['conference', 'The conference', 'Where every cycle ends: on stage.'],
       ['portal', 'The portal', 'Your classroom, deadlines and feedback.'],
       ['faq', 'FAQ', 'Answers for students and parents.'],

@@ -158,10 +158,10 @@
   .hero-strip > * { position: relative; }
   .hero-strip small { font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.6); }
   .hero-strip b { display: block; margin-top: 4px; font-family: var(--serif); font-size: 1.35rem; font-weight: 600; }
-  .weeks6 { display: flex; gap: 6px; }
-  .weeks6 i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-style: normal; font-size: .8rem; font-weight: 700; background: rgba(255,255,255,.1); color: rgba(255,255,255,.7); }
-  .weeks6 i.done { background: rgba(255,255,255,.25); color: #fff; }
-  .weeks6 i.cur { background: var(--gold); color: var(--ink); }
+  .weeks { display: flex; gap: 6px; }
+  .weeks i { display: grid; place-items: center; flex: 0 1 34px; min-width: 0; width: 34px; height: 34px; border-radius: 10px; font-style: normal; font-size: .8rem; font-weight: 700; background: rgba(255,255,255,.1); color: rgba(255,255,255,.7); }
+  .weeks i.done { background: rgba(255,255,255,.25); color: #fff; }
+  .weeks i.cur { background: var(--gold); color: var(--ink); }
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
   @media (max-width: 1060px) { .home-grid { grid-template-columns: minmax(0, 1fr); } }
   .classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
@@ -378,7 +378,7 @@
   [data-theme="dark"] :is(.side h4, .ccard .body small, .empty svg) { color: var(--muted); }
   [data-theme="dark"] .ccard .avatar { border-color: var(--card); }
   [data-theme="dark"] :is(.avatar, .cal-h div.today b) { color: #fff; }
-  [data-theme="dark"] .cal-h div.today b, [data-theme="dark"] .weeks6 i.cur, [data-theme="dark"] .banner .code button { color: var(--navy); }
+  [data-theme="dark"] .cal-h div.today b, [data-theme="dark"] .weeks i.cur, [data-theme="dark"] .banner .code button { color: var(--navy); }
   [data-theme="dark"] :is(.hero-strip, .flux-card) { background: linear-gradient(120deg, #12294a, #173660 55%, #1b7f99); }
   [data-theme="dark"] .gate-art { background: linear-gradient(150deg, #1b7f99, #0b1f3a); }
   [data-theme="dark"] .switch { background: rgba(200,218,240,.24); }
@@ -443,22 +443,26 @@
     humanities:  { n: 5, short: 'Humanities',          color: '#9c36b5', icon: 'landmark' },
     economics:   { n: 6, short: 'Economics',           color: '#c08a00', icon: 'trending' },
   };
+  // Eight weeks from orientation to the conference: six of research, two to present.
+  var WEEKS = 8, RESEARCH_WEEKS = 6;
   // Filled from the JREP team's schedule on every load; week math counts from Monday.
-  var CYCLE = { name: 'Cycle 01', start: '2027-02-01', monday: '2027-02-01', final: false };
+  var CYCLE = { name: 'Cycle 01', start: '2027-02-06', monday: '2027-02-01', final: false };
   function useCycle(c) { if (c) CYCLE = { name: c.name, start: c.start_date, monday: mondayOf(c.start_date), final: !!c.is_final }; }
+  // timed: a meeting, so an empty time means it isn't set yet, not "all day".
   var KINDS = {
-    workshop:   { label: 'Workshop',   color: '#0b1f3a', icon: 'cal' },
-    checkin:    { label: 'Check-in',   color: '#1b7f99', icon: 'cal' },
-    conference: { label: 'Conference', color: '#d9a521', icon: 'mic' },
+    workshop:   { label: 'Workshop',   timed: true, color: '#0b1f3a', icon: 'cal' },
+    checkin:    { label: 'Check-in',   timed: true, color: '#1b7f99', icon: 'cal' },
+    conference: { label: 'Conference', timed: true, color: '#d9a521', icon: 'mic' },
     event:      { label: 'Other event', color: '#1b7f99', icon: 'star' },
   };
   // The standard deadlines a mentor can add to a class in one click (due on each week's Friday).
   var MILESTONES = [
-    { week: 1, title: 'Research question', points: 10, details: 'Write the one question your project will answer, and one sentence on why it matters to you.' },
-    { week: 2, title: 'Hypothesis + 5 sources', points: 20, details: 'Your hypothesis (what you expect to find and why) and at least five sources, each with a link and one line on what it adds.' },
-    { week: 3, title: 'Findings log', points: 20, details: 'A log of what you did and what you found: experiment results, survey answers, or notes from your reading. Share a link to your doc or sheet.' },
-    { week: 4, title: 'Abstract', points: 30, details: 'A one-page abstract: question, method, findings, and what they mean. About 250 words.' },
-    { week: 5, title: 'Presentation draft', points: 20, details: 'A first draft of your conference slides (5 to 8 slides). Your mentor will give feedback before dress rehearsal.' },
+    { week: 3, title: 'List of interests', points: 5, details: 'Things in your track you have always wondered about. Aim for at least five. We turn one into your research question at the next check-in.' },
+    { week: 4, title: 'Research question', points: 10, details: 'Write the one question your project will answer, and one sentence on why it matters to you.' },
+    { week: 5, title: 'Experiment or research plan', points: 20, details: 'Running an experiment? Your hypothesis, what you will change, what you will measure, your materials and your steps. Researching online? Your smaller sub-questions and at least five sources, each with one line on what it adds.' },
+    { week: 6, title: 'Findings log', points: 20, details: 'A log of what you did and what you found: results from each trial in a data table, or notes in your own words from sources that see it differently. Share a link to your doc or sheet.' },
+    { week: 7, title: 'Abstract', points: 30, details: 'A one-page abstract: question, method, findings, and what they mean. About 250 words.' },
+    { week: 7, title: 'Presentation draft', points: 20, details: 'A first draft of your conference slides (5 to 8 slides), so you can bring last-minute questions to the final discussion.' },
   ];
   var KEY_SYNC = 'flux_jrep_sync';
   var KEY_AGENDA = 'flux_jrep_agenda';
@@ -517,8 +521,8 @@
   function fmtTime(t) { var h = +t.slice(0, 2), m = t.slice(3, 5); return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + (h < 12 ? ' am' : ' pm'); }
   function minutes(t) { return +t.slice(0, 2) * 60 + +t.slice(3, 5); }
   function cycleDay(week, offset) { return addDays(CYCLE.monday, (week - 1) * 7 + offset); }
-  // 0 = before the cycle, 1..6 = that week, 7 = after it.
-  function cycleWeek(s) { var d = daysBetween(CYCLE.monday, s); return d < 0 ? 0 : d >= 42 ? 7 : Math.floor(d / 7) + 1; }
+  // 0 = before the cycle, 1..WEEKS = that week, WEEKS + 1 = after it.
+  function cycleWeek(s) { var d = daysBetween(CYCLE.monday, s); return d < 0 ? 0 : d >= WEEKS * 7 ? WEEKS + 1 : Math.floor(d / 7) + 1; }
   function ago(iso) {
     var s = (Date.now() - new Date(iso).getTime()) / 1000;
     if (s < 60) return 'just now';
@@ -584,7 +588,7 @@
   function cycleEvents(classIds) {
     return data().events.filter(function (e) { return !e.class_id || isEditor() || classIds.indexOf(e.class_id) >= 0; }).map(function (e) {
       var k = KINDS[e.kind];
-      return { date: e.date, time: e.start_time, end: e.end_time, title: e.title, kind: 'event', icon: k.icon, color: e.class_id ? track(e.class_id).color : k.color, href: href(e.class_id && membership(e.class_id) ? 'class/' + e.class_id : 'schedule'), eventId: e.id };
+      return { date: e.date, time: e.start_time, end: e.end_time, title: e.title, kind: 'event', icon: k.icon, timed: k.timed, color: e.class_id ? track(e.class_id).color : k.color, href: href(e.class_id && membership(e.class_id) ? 'class/' + e.class_id : 'schedule'), eventId: e.id };
     });
   }
   // Deadlines: a student sees what they still owe; a mentor sees every deadline.
@@ -709,10 +713,10 @@
   function greeting() { var h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
   function cycleStrip() {
     var w = cycleWeek(today());
-    var line = w === 0 ? 'Starts ' + fmtDay(CYCLE.start, { weekday: 'long', month: 'long', day: 'numeric' }) : w === 7 ? 'Complete. See you next cycle!' : 'Week ' + w + ' of 6 · ' + (w <= 4 ? 'Research' : 'Present');
+    var line = w === 0 ? 'Starts ' + fmtDay(CYCLE.start, { weekday: 'long', month: 'long', day: 'numeric' }) : w > WEEKS ? 'Complete. See you next cycle!' : 'Week ' + w + ' of ' + WEEKS + ' · ' + (w <= RESEARCH_WEEKS ? 'Research' : 'Present');
     var boxes = '';
-    for (var i = 1; i <= 6; i++) boxes += '<i class="' + (i < w ? 'done' : i === w ? 'cur' : '') + '" title="Week ' + i + '">' + i + '</i>';
-    return '<div class="hero-strip"><div><small>' + esc(CYCLE.name) + '</small><b>' + esc(line) + '</b></div><div class="weeks6" aria-label="Cycle weeks">' + boxes + '</div></div>';
+    for (var i = 1; i <= WEEKS; i++) boxes += '<i class="' + (i < w ? 'done' : i === w ? 'cur' : '') + '" title="Week ' + i + '">' + i + '</i>';
+    return '<div class="hero-strip"><div><small>' + esc(CYCLE.name) + '</small><b>' + esc(line) + '</b></div><div class="weeks" aria-label="Cycle weeks">' + boxes + '</div></div>';
   }
   function classCard(c) {
     var t = track(c.id);
@@ -740,13 +744,14 @@
       return '<a class="li" href="#/class/' + esc(a.class_id) + '/work/' + esc(a.id) + '" style="--c:' + x.color + '"><span class="ic">' + ic('work') + '</span><span class="t"><b>' + esc(a.title) + '</b><span>' + esc(track(a.class_id).short) + '</span></span><span class="chip ' + (late ? 'late' : 'due') + '">' + esc(fmtDay(x.date, { month: 'short', day: 'numeric' })) + '</span></a>';
     }).join('') + '</div>';
   }
+  function noTime(x) { return x.timed ? 'Time to be announced' : 'All day'; }
   function upcomingEvents() {
     var ids = myClasses().map(function (c) { return c.id; });
     var t = today();
     var items = cycleEvents(ids).filter(function (x) { return x.date >= t; }).slice(0, 4);
     if (!items.length && !isEditor()) return '';
     return '<div class="sec-t"><h2>Coming up</h2>' + (isEditor() ? '<a class="small" href="#/manage">Edit</a>' : '<a class="small" href="#/schedule">Schedule</a>') + '</div><div class="card list">' + items.map(function (x) {
-      return '<a class="li" href="#/schedule"' + editAttr(x) + ' style="--c:' + x.color + '"><span class="ic">' + ic(x.icon) + '</span><span class="t"><b>' + esc(x.title) + '</b><span>' + esc(fmtDay(x.date)) + ' · ' + (x.time ? fmtTime(x.time) : 'All day') + '</span></span>' + (isEditor() ? '<span class="muted">' + ic('edit', 'pen') + '</span>' : '') + '</a>';
+      return '<a class="li" href="#/schedule"' + editAttr(x) + ' style="--c:' + x.color + '"><span class="ic">' + ic(x.icon) + '</span><span class="t"><b>' + esc(x.title) + '</b><span>' + esc(fmtDay(x.date)) + ' · ' + (x.time ? fmtTime(x.time) : noTime(x)) + '</span></span>' + (isEditor() ? '<span class="muted">' + ic('edit', 'pen') + '</span>' : '') + '</a>';
     }).join('') + (isEditor() ? '<button class="li" data-act="new-event"><span class="ic">' + ic('plus') + '</span><span class="t"><b>Add an event</b></span></button>' : '') + '</div>';
   }
   function homePage() {
@@ -823,12 +828,12 @@
     var list = assignmentsOf(c.id);
     var head = mentor ? '<div class="row"><button class="btn" data-act="new-asg" data-class="' + esc(c.id) + '">' + ic('plus') + 'Create</button>' +
       (MILESTONES.some(function (m) { return !list.some(function (a) { return a.title === m.title; }); }) ? '<button class="btn soft" data-act="milestones" data-class="' + esc(c.id) + '">' + ic('star') + 'Add the JREP milestones</button>' : '') + '</div>' : '';
-    if (!list.length) return head + '<div class="card" style="margin-top:16px"><div class="empty">' + ic('work') + '<b>No classwork yet</b><span>' + (mentor ? 'Create an assignment, or add the five standard JREP milestones in one click.' : 'Your mentor hasn’t posted any work yet. Check back soon.') + '</span></div></div>';
+    if (!list.length) return head + '<div class="card" style="margin-top:16px"><div class="empty">' + ic('work') + '<b>No classwork yet</b><span>' + (mentor ? 'Create an assignment, or add the standard JREP milestones in one click.' : 'Your mentor hasn’t posted any work yet. Check back soon.') + '</span></div></div>';
     var html = head;
-    for (var w = 1; w <= 6; w++) {
+    for (var w = 1; w <= WEEKS; w++) {
       var inWeek = list.filter(function (a) { return a.week === w; });
       if (!inWeek.length) continue;
-      html += '<section class="wk"><h3>Week ' + w + '<span>' + esc(fmtDay(cycleDay(w, 0), { month: 'short', day: 'numeric' })) + ' · ' + (w <= 4 ? 'Research' : 'Present') + '</span></h3>' + inWeek.map(function (a) { return asgRow(a, c, mentor); }).join('') + '</section>';
+      html += '<section class="wk"><h3>Week ' + w + '<span>' + esc(fmtDay(cycleDay(w, 0), { month: 'short', day: 'numeric' })) + ' · ' + (w <= RESEARCH_WEEKS ? 'Research' : 'Present') + '</span></h3>' + inWeek.map(function (a) { return asgRow(a, c, mentor); }).join('') + '</section>';
     }
     return html;
   }
@@ -984,7 +989,7 @@
     H1 = Math.min(H1, 24);
     var label = fmtDay(mon, { month: 'short', day: 'numeric' }) + ' – ' + fmtDay(addDays(mon, 6), { month: 'short', day: 'numeric', year: 'numeric' });
     var cw = cycleWeek(addDays(mon, 3));
-    var head = '<div class="head"><div><h1>My schedule</h1><p>Workshops, check-ins and deadlines for your track' + (cw >= 1 && cw <= 6 ? ' · <b>Cycle week ' + cw + '</b>' : '') + '</p></div>' +
+    var head = '<div class="head"><div><h1>My schedule</h1><p>Workshops, check-ins and deadlines for your track' + (cw >= 1 && cw <= WEEKS ? ' · <b>Cycle week ' + cw + '</b>' : '') + '</p></div>' +
       '<div class="row">' + (isEditor() ? '<a class="btn ghost" href="#/manage">' + ic('edit') + 'Edit schedule</a>' : '') + '<button class="btn soft" data-act="new-block">' + ic('plus') + 'Study block</button></div></div>' +
       '<div class="row" style="justify-content:space-between;margin-bottom:14px"><div class="wnav"><button class="icon-btn" data-act="week" data-step="-1" aria-label="Previous week">' + ic('left') + '</button><button class="btn ghost sm" data-act="week" data-step="0">Today</button><button class="icon-btn" data-act="week" data-step="1" aria-label="Next week">' + ic('right') + '</button><b>' + esc(label) + '</b>' +
       (cycleWeek(t) === 0 && mon < CYCLE.monday ? '<button class="btn soft sm" data-act="week-cycle">Jump to ' + esc(CYCLE.name) + '</button>' : '') + '</div>' +
@@ -1019,7 +1024,7 @@
     var agenda = '<div class="agenda">' + days.map(function (d) {
       var list = evs.filter(function (e) { return e.date === d; }).sort(function (a, b) { return (a.time || '00').localeCompare(b.time || '00'); });
       return '<div class="aday"><h3 class="' + (d === t ? 'today' : '') + '">' + esc(fmtDay(d, { weekday: 'long', month: 'short', day: 'numeric' })) + '</h3>' + (list.length ? '<div class="card list">' + list.map(function (e) {
-        var inner = '<span class="ic" style="--c:' + e.color + '">' + ic(e.kind === 'due' ? 'work' : e.kind === 'block' ? 'clock' : 'cal') + '</span><span class="t"><b>' + esc(e.title) + '</b><span>' + (e.time ? fmtTime(e.time) + (e.end ? '–' + fmtTime(e.end) : '') : 'All day') + '</span></span>';
+        var inner = '<span class="ic" style="--c:' + e.color + '">' + ic(e.kind === 'due' ? 'work' : e.kind === 'block' ? 'clock' : 'cal') + '</span><span class="t"><b>' + esc(e.title) + '</b><span>' + (e.time ? fmtTime(e.time) + (e.end ? '–' + fmtTime(e.end) : '') : noTime(e)) + '</span></span>';
         return e.kind === 'block' ? '<button class="li" data-act="del-block" data-id="' + esc(e.id) + '">' + inner + '</button>' : '<a class="li" href="#/' + esc(e.href.split('#/')[1]) + '"' + editAttr(e) + '>' + inner + '</a>';
       }).join('') + '</div>' : '<p class="small muted">Nothing scheduled</p>') + '</div>';
     }).join('') + '</div>';
@@ -1052,7 +1057,7 @@
     var t = today();
     function row(e) {
       var k = KINDS[e.kind], who = e.class_id ? track(e.class_id) : null;
-      var when = fmtDay(e.date) + ' · ' + (e.start_time ? fmtTime(e.start_time) + (e.end_time ? '–' + fmtTime(e.end_time) : '') : 'All day');
+      var when = fmtDay(e.date) + ' · ' + (e.start_time ? fmtTime(e.start_time) + (e.end_time ? '–' + fmtTime(e.end_time) : '') : KINDS[e.kind].timed ? 'Time to be announced' : 'All day');
       return '<button class="li" data-act="edit-event" data-id="' + esc(e.id) + '" style="--c:' + (who ? who.color : k.color) + '"><span class="ic">' + ic(k.icon) + '</span><span class="t"><b>' + esc(e.title) + '</b><span>' + esc(when) + '</span></span><span class="chip">' + esc(who ? who.short : 'Everyone') + '</span></button>';
     }
     function months(list) {
@@ -1085,7 +1090,7 @@
       '<label class="f">Who it’s for<select class="in" name="track">' + opts([['', 'Everyone']].concat(Object.keys(TRACK).map(function (id) { return [id, TRACK[id].short]; })), v.class_id) + '</select></label></div>' +
       '<label class="f">Day<input class="in" name="date" type="date" required value="' + esc(v.date) + '"></label>' +
       '<div class="grid2"><label class="f">From<input class="in" name="start" type="time" value="' + esc(v.start_time) + '"></label><label class="f">To<input class="in" name="end" type="time" value="' + esc(v.end_time) + '"></label></div>' +
-      '<p class="muted small">Clear both times for an all-day event.</p>' +
+      '<p class="muted small">No time yet? Clear both. Meetings then say “Time to be announced”; other events last all day.</p>' +
       '<div class="acts">' + (e ? '<button type="button" class="btn danger" style="margin-right:auto" data-act="del-event" data-id="' + esc(e.id) + '">Delete</button>' : '') + '<button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">' + (e ? 'Save' : 'Add') + '</button></div></form>');
   }
 
@@ -1114,8 +1119,8 @@
       '<div class="acts"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Join</button></div></form>');
   }
   function newAssignmentDialog(classId) {
-    var w = Math.min(6, Math.max(1, cycleWeek(today()) || 1));
-    var weeks = [1, 2, 3, 4, 5, 6].map(function (n) { return '<option value="' + n + '"' + (n === w ? ' selected' : '') + '>Week ' + n + '</option>'; }).join('');
+    var w = Math.min(WEEKS, Math.max(1, cycleWeek(today()) || 1));
+    var weeks = Array.from({ length: WEEKS }, function (_, i) { var n = i + 1; return '<option value="' + n + '"' + (n === w ? ' selected' : '') + '>Week ' + n + '</option>'; }).join('');
     dialog('<form data-form="assign" data-class="' + esc(classId) + '"><h2 id="dlgTitle">New assignment</h2>' +
       '<label class="f">Title<input class="in" name="title" required maxlength="140"></label>' +
       '<label class="f">Instructions <span class="muted" style="font-weight:400">(optional)</span><textarea class="in" name="details" maxlength="4000" rows="4"></textarea></label>' +

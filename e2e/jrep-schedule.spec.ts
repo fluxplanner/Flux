@@ -101,6 +101,27 @@ test('moving the first day moves every event', async ({ page }) => {
   await expect(page.locator('.hero-strip')).toContainText('Monday, March 1');
 });
 
+test('the cycle is eight weeks, and a meeting with no time yet says so', async ({ page }) => {
+  await portal(page, false);
+  await page.evaluate(() => {
+    const db = (window as any).__db;
+    db.cycle.start_date = '2027-02-06';
+    db.events = [{ id: 'c', title: 'JREP Conference', kind: 'conference', date: '2027-03-27', start_time: '', end_time: '', class_id: null }];
+  });
+  await page.clock.setFixedTime(new Date('2027-03-25T10:00:00'));
+  await page.reload();
+  // The reload starts a fresh fake database, so put the dates back first.
+  await page.evaluate(() => {
+    const db = (window as any).__db;
+    db.cycle.start_date = '2027-02-06';
+    db.events = [{ id: 'c', title: 'JREP Conference', kind: 'conference', date: '2027-03-27', start_time: '', end_time: '', class_id: null }];
+  });
+  await page.locator('[data-act="refresh"]').first().click();
+  await expect(page.locator('.hero-strip')).toContainText('Week 8 of 8 · Present');
+  await expect(page.locator('.weeks i')).toHaveCount(8);
+  await expect(comingUp(page)).toContainText('Time to be announced');
+});
+
 test('a student with the portal open sees a change by itself', async ({ page }) => {
   await page.clock.install();
   await portal(page, false);
