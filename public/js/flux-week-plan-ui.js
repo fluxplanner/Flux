@@ -83,11 +83,13 @@
     sync('settings', s);
   }
 
+  const closed = (d) => safe(() => window.fluxIsNoSchoolDay(d), false);
   /** Classes, calendar events and weekly activities on a date. */
   function commitmentsOn(d) {
     const out = [];
     const cyc = safe(() => window.getCycleDayLabel(d), '') || '';
-    (window.classes || []).forEach((c) => {
+    // No classes on a no-school day.
+    (closed(d) ? [] : window.classes || []).forEach((c) => {
       if (c && c.name && c.timeStart && c.timeEnd && W().classMeets(c, d, cyc)) out.push({ start: c.timeStart, end: c.timeEnd, label: c.name });
     });
     (loadKey('flux_events', []) || []).forEach((e) => {

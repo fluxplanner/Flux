@@ -393,6 +393,7 @@ ${
     enabled,
     buildIcsBody,
     publishFeed,
+    downloadIcs,
     feedUrl,
     webcalUrl,
     renderCard,

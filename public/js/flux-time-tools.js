@@ -1011,13 +1011,13 @@
 
     var dayBoxes = DAY_LABELS.map(function (d, i) {
       return '<label class="ftt-day" title="' + esc(DAY_FULL[i]) + '">'
-        + '<input type="checkbox" id="fttAlDay' + i + '"><span>' + esc(d) + '</span></label>';
+        + '<input type="checkbox" id="fttAlDay' + i + '" aria-label="' + esc(DAY_FULL[i]) + '"><span aria-hidden="true">' + esc(d) + '</span></label>';
     }).join('');
 
     return '<div class="card ftt-card">'
       + '<div class="ftt-row ftt-row--center">'
       + '<label class="ftt-lbl">Time<input type="time" id="fttAlTime" class="ftt-input ftt-input--time"></label>'
-      + '<input type="text" id="fttAlLabel" class="ftt-input" maxlength="60" placeholder="Label (optional)">'
+      + '<input type="text" id="fttAlLabel" class="ftt-input" maxlength="60" placeholder="Label (optional)" aria-label="Alarm label (optional)">'
       + '</div>'
       + '<div class="ftt-row ftt-row--center ftt-days">' + dayBoxes + '</div>'
       + '<div class="ftt-hint">Leave every day unticked for a one-off alarm.</div>'

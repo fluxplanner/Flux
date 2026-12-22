@@ -11,16 +11,17 @@
   const PANEL_TITLES = {
     dashboard: 'Dashboard',
     calendar: 'Calendar',
-    school: 'School',
+    school: 'School Info',
     notes: 'Notes',
-    goals: 'Goals',
+    readingLog: 'Reading Log',
+    goals: 'College Prep',
     mood: 'Mood',
-    timer: 'Focus',
+    timer: 'Time',
     profile: 'Profile',
     ai: 'AI',
     settings: 'Settings',
-    canvas: 'Google',
-    toolbox: 'Toolbox',
+    canvas: 'Connect',
+    toolbox: 'Study Tools',
     teacherDashboard: 'Teacher',
     counselorDashboard: 'Counselor',
     adminDashboard: 'Admin',
@@ -38,6 +39,14 @@
   let _lastPanel = 'dashboard';
   let _notesDirty = false;
   let _modalFocus = null;
+
+  function isOwnerAccount() {
+    try {
+      return typeof window.isOwner === 'function' && window.isOwner();
+    } catch (_) {
+      return false;
+    }
+  }
 
   function packEnabled() {
     return true; // CORE: enable_site_enhancements_pack (Phase 37.1 PR-B)
@@ -109,14 +118,13 @@
     const bc = document.createElement('span');
     bc.id = 'fluxPanelBreadcrumb';
     bc.className = 'flux-panel-breadcrumb topbar-desktop-only';
-    bc.setAttribute('aria-hidden', 'true');
     title.parentNode.insertBefore(bc, title.nextSibling);
     document.addEventListener('flux-nav', (ev) => {
       if (!pref('panel_breadcrumb', true)) return;
       const pid = ev.detail && ev.detail.panel ? ev.detail.panel : _lastPanel;
       _lastPanel = pid;
       const label = PANEL_TITLES[pid] || pid;
-      bc.innerHTML = `<span>${esc(label)}</span><button type="button" title="Copy link to this panel">⧉</button>`;
+      bc.innerHTML = `<span aria-hidden="true">${esc(label)}</span><button type="button" title="Copy link to this page" aria-label="Copy link to this page">⧉</button>`;
       const btn = bc.querySelector('button');
       if (btn) {
         btn.onclick = (e) => {
@@ -260,6 +268,7 @@
 
   /* ── 7 Session stamp ── 8 Build stamp */
   function installSettingsStamps() {
+    if (!isOwnerAccount()) return;
     const mount = () => {
       const pane = document.getElementById('spane-data');
       if (!pane || document.getElementById('fluxEnhSessionStamp')) return;
@@ -899,6 +908,8 @@
 
   /* ── 49 Settings enhancements toggles ── */
   function installSettingsToggles() {
+    // The owner's switches. Students and staff have no use for them.
+    if (!isOwnerAccount()) return;
     const pane = document.getElementById('spane-data');
     if (!pane || document.getElementById('fluxEnhSettingsCard')) return;
     const card = document.createElement('div');

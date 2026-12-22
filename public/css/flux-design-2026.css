@@ -447,18 +447,16 @@ body[data-theme="light"] .tcd-prog { background: rgba(15, 23, 42, .08); }
 body[data-theme="light"] #app * { scrollbar-color: rgba(15, 23, 42, .2) transparent; }
 
 /* ── The Report button ───────────────────────────────────────────────────
-   On a laptop it floated over the bottom of every tab and covered whatever
-   was there. It now sits in the empty foot of the sidebar. */
+   On a laptop flux-report-fab.js puts it in the sidebar, as a row of its own
+   above the account card, so it covers nothing at any screen height. */
 @media (min-width: 769px) {
-  body:not(.sidebar-collapsed) #fluxReportFab {
-    left: 24px !important;
-    right: auto !important;
-    bottom: 112px !important;
+  #sidebar #fluxReportFab {
+    position: static !important;
+    flex: 0 0 auto;
+    align-self: flex-start;
+    margin: 6px 14px !important;
+    box-shadow: none;
   }
-  /* That foot is only empty on a tall screen. On a projector (1280×720) the
-     list runs under the button and Profile and Settings sat behind it, so
-     leave room at the end of the list to scroll them clear. */
-  body:not(.sidebar-collapsed) #sidebar .sidebar-nav { padding-bottom: 60px !important; }
 }
 
 /* ── Motion off ──────────────────────────────────────────────────────────── */
@@ -747,3 +745,7 @@ h2.fx-head-date { font-size: 2em; margin: .67em 0; }
 }
 /* Nothing to mark done until there are sub-tasks. */
 #editModal #editSubtasks:placeholder-shown + .btn-sec { display: none; }
+
+/* The mood faces took the primary button's dark text colour, so on a dark
+   theme all five were invisible. */
+#app #mood .mood-btn { color: var(--text) !important; }

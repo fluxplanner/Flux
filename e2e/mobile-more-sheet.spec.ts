@@ -146,6 +146,9 @@ test.describe('Mobile More sheet lifecycle', () => {
    * a one-off correction.
    */
   test('the More sheet says the same thing as the drawer, and offers no dead tabs', async ({ page }) => {
+    // Closed, both are hidden as a whole; this compares what each one holds.
+    await page.addStyleTag({ content: 'html body .mob-drawer.mob-drawer, html body .more-sheet.more-sheet { visibility: visible !important; }' });
+    await page.waitForTimeout(600);
     const res = await page.evaluate(() => {
       const shown = (el: Element) => {
         const s = getComputedStyle(el);

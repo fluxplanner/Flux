@@ -390,8 +390,8 @@
         + (all.length ? '<button type="button" class="ff-link" data-act="backup">Back up all decks</button>' : '')
         + '<label class="ff-link">Restore a backup<input type="file" accept=".json,application/json" hidden data-act="restore"></label>'
         + '</div>'
-        + '<p class="ff-note">' + (plannerSession() ? 'Signed in: your decks save to your Flux account whenever you open the planner, and come with you to your other devices.'
-          : 'Your decks are saved on this device. Sign in to the Flux Planner and they come with you to your other devices.') + '</p>';
+        + '<p class="ff-note">' + (plannerSession() ? 'Your decks are saved in this browser first. They reach your Flux account the next time you open the Flux Planner on this device, so open it before you switch to another computer.'
+          : 'Your decks are saved in this browser only. Sign in to the Flux Planner on this device to take them to another computer.') + '</p>';
 
       function drawDecks() {
         var box = $('#ffDecks', host); if (!box) return;
@@ -928,10 +928,21 @@
         + '<div class="ff-preview" id="ffPrev"></div>';
 
       var box = $('#ffImp', host), prev = $('#ffPrev', host);
+      var looseLines = [];
+      /** Lines the import could not split, said out loud instead of quietly joined on. */
+      function looseHTML() {
+        if (!looseLines.length) return '';
+        var joined = looseLines.some(function (l) { return l.joined; });
+        return '<div class="ff-warn" role="status"><b>' + plural(looseLines.length, 'line') + ' could not be split into a term and a definition.</b> '
+          + (joined ? 'Each was added to the end of the card above it. ' : 'Not made into cards. ')
+          + 'If it should be its own card, put a tab or “ - ” in it:<ul>'
+          + looseLines.slice(0, 8).map(function (l) { return '<li>' + esc(l.line.slice(0, 120)) + '</li>'; }).join('')
+          + (looseLines.length > 8 ? '<li>…and ' + (looseLines.length - 8) + ' more</li>' : '') + '</ul></div>';
+      }
 
       function drawPreview(note) {
         if (!found.length) { prev.innerHTML = note ? '<p class="ff-muted">' + note + '</p>' : ''; return; }
-        prev.innerHTML = '<div class="ff-prev-head"><b>' + plural(found.length, 'card') + ' found</b>'
+        prev.innerHTML = looseHTML() + '<div class="ff-prev-head"><b>' + plural(found.length, 'card') + ' found</b>'
           + (into ? '' : '<input class="ff-input" id="ffNewTitle" placeholder="Deck title" value="' + esc(aiTitle) + '">')
           + '<button type="button" class="ff-btn ff-btn--primary" data-create>' + (into ? 'Add ' + plural(found.length, 'card') : 'Create deck') + '</button></div>'
           + '<p class="ff-muted">Term and definition the wrong way round? <button type="button" class="ff-btn ff-btn--small" data-swap="all">Swap all</button> or use ⇄ on one card. × leaves a card out.</p>'
@@ -944,7 +955,7 @@
 
       function drawTab() {
         $$('.ff-tab', host).forEach(function (b) { var on = b.dataset.tab === tab; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on); });
-        found = []; aiTitle = ''; drawPreview();
+        found = []; aiTitle = ''; looseLines = []; drawPreview();
         if (tab === 'paste') {
           box.innerHTML = '<p class="ff-muted">Paste from Quizlet (Export → Copy), a spreadsheet, or any list like <code>mitochondria - makes ATP</code>. One card per line.</p>'
             + '<textarea class="ff-input ff-paste" rows="10" placeholder="perro&#9;dog&#10;gato&#9;cat&#10;casa - house"></textarea>'
@@ -958,6 +969,7 @@
             cust.hidden = b !== 'custom';
             var between = b === 'custom' ? (cust.value || 'auto') : b;
             found = F.parseImport($('.ff-paste', box).value, { between: between, cards: $('[name="cards"]', box).value });
+            looseLines = found.loose || [];
             drawPreview($('.ff-paste', box).value.trim() ? 'No cards found yet. Pick what goes between each term and its definition.' : '');
           };
           // input only: a change event fires on blur, and redrawing the preview
@@ -1134,8 +1146,8 @@
         var tag = F.isNew(c) ? '<span class="ff-tag ff-tag--new">New</span>' : c.s.state === 'review' ? '' : '<span class="ff-tag">Learning</span>';
         var verdict = '';
         if (revealed && typed != null && typed.trim()) {
-          var r = F.check(typed, s.a);
-          verdict = '<div class="ff-verdict ff-verdict--' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? (r.verdict === 'correct' ? '✓ Correct' : '✓ ' + esc(r.note)) : '✗ You wrote “' + esc(typed) + '”') + '</div>';
+          var r = F.check(typed, s.a, s.q);
+          verdict = '<div class="ff-verdict ff-verdict--' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? (r.verdict === 'correct' ? '✓ Correct' : '✓ ' + esc(r.note)) : '✗ You wrote “' + esc(typed) + '”' + (r.note ? '. ' + esc(r.note) : '')) + '</div>';
           cur.suggest = r.ok ? F.GOOD : F.AGAIN;
         } else cur.suggest = null;
         stage.innerHTML = '<div class="ff-learn">'
@@ -1418,7 +1430,7 @@
       }
       function mark(given) {
         var c = round[idx], s = qa(c);
-        var r = given.trim() ? F.check(given, s.a) : { ok: false, verdict: 'wrong' };
+        var r = given.trim() ? F.check(given, s.a, s.q) : { ok: false, verdict: 'wrong' };
         state = 'shown';
         if (r.ok) right++; else missed.push(c);
         var fb = $('.ff-feedback', stage);

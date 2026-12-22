@@ -111,5 +111,9 @@ test.describe('Plan it out', () => {
     reply = { status: 401, body: { error: 'Sign in' } };
     await btn.click();
     await expect(page.locator('#editSubtasks')).toHaveValue('Research and notes\nOutline\nWrite the draft\nRevise\nFinal read-through');
+    // Steps the student typed stay, with the suggestions under them.
+    await page.locator('#editSubtasks').fill('Ask Ms Lee about sources');
+    await btn.click();
+    await expect(page.locator('#editSubtasks')).toHaveValue(/^Ask Ms Lee about sources\nResearch and notes\n/);
   });
 });

@@ -378,6 +378,8 @@
   }
   function idleLabel() {
     if (!app.store) return '';
+    const C = window.FluxTutorCloud;
+    if (C && C.status().state === 'synced') return 'Saved to your account';
     return app.store.persistent ? 'Saved in this browser' : 'Only kept in this tab';
   }
   let askedPersist = false;
@@ -805,7 +807,9 @@
       + (app.bin.length ? binHtml() : '')
       + '<p class="ft-storage-note">' + esc(app.store.backend === 'memory'
         ? 'Nothing here is saved after you close this tab. Use Export to keep a copy.'
-        : 'Your study sets are saved in this browser on this device. In a private or incognito window they are deleted when the window closes. Use Export to keep a copy, or to move a set to another device.') + '</p>'
+        : Cloud && aiReady()
+        ? 'Your study sets are saved to your Flux account, so they are on every device you sign in on. Use Export to keep a copy.'
+        : 'Your study sets are saved in this browser on this device. Sign in to keep them on every device. In a private or incognito window they are deleted when the window closes. Use Export to keep a copy, or to move a set to another device.') + '</p>'
       + '</section>';
   }
 
@@ -2479,7 +2483,7 @@
               + q.scheme.map((p, i) => '<label class="ft-check ft-check--plain"><input type="checkbox" data-ib-tick="' + esc(q.id) + '" value="' + i + '"' + (ticks[i] ? ' checked' : '') + (done != null ? ' disabled' : '') + '> <span>' + esc(p.text) + ' ' + cite(p.ref, p.text) + '</span></label>').join('')
               + '</fieldset>'
               + (done != null
-                ? '<p class="ft-ib-score" role="status">You gave yourself ' + done + ' of ' + q.marks + '.</p>'
+                ? '<p class="ft-ib-score" role="status">' + (ui.ai && ui.ai[q.id] && ui.ai[q.id].res ? 'Flux AI gave this ' : 'You gave yourself ') + done + ' of ' + q.marks + '.</p>'
                 : '<div class="ft-row"><button type="button" class="ft-btn" data-act="ib-mark" data-q="' + esc(q.id) + '">Save my mark</button></div>')
             : q.paper === 1
             ? '<div class="ft-row"><button type="button" class="ft-btn ft-btn--quiet" data-act="ib-show" data-q="' + esc(q.id) + '">Check my answer</button></div>'
@@ -2689,7 +2693,8 @@
       if (awarded[q.id] < q.marks) mistake('exam', q.prompt, x.answers[q.id] || '', q.conceptIds, q.paper === 1 ? 'Answer: ' + q.answer : 'Markscheme: ' + q.scheme.map((p) => p.text).join(' / '));
     });
     const rec = T.examRecord(x.qs, awarded, { programme: x.programme, minutes: x.minutes, seconds: x.seconds });
-    track('exam');
+    const got = x.qs.reduce((n, q) => n + awarded[q.id], 0);
+    track('exam', { share: got / Math.max(1, x.qs.reduce((n, q) => n + q.marks, 0)) });
     set.exams.push(rec);
     if (set.exams.length > T.LIMITS.tests) set.exams.splice(0, set.exams.length - T.LIMITS.tests);
     x.phase = 'done';
@@ -2760,7 +2765,7 @@
       ui.ai[qid] = { state: 'done', res };
       ui.shown[qid] = true;
       ui.ticks[qid] = res.points.map((p) => p.met);
-      track('ai');
+      track('marked');
       markIb(qid);
       announce('Flux AI gave ' + res.awarded + ' of ' + res.marks + '.');
     } catch (e) {
@@ -2788,7 +2793,6 @@
         if (!ui.qs.some((x) => x.prompt === q.prompt)) ui.qs.push(q);
       });
       if (!qs.length) ui.genError = 'Flux AI could not write questions that stick to your notes this time. Try again.';
-      track('ai');
       announce(qs.length ? plural(qs.length, 'new question') + ' added at the end.' : ui.genError);
     } catch (e) {
       if (app.ui.ib === ui) ui.genError = e.message || 'Flux AI is not available right now.';
@@ -2817,7 +2821,7 @@
     }
     x.aiBusy = false;
     persistExam();
-    track('ai');
+    if (x.aiDone) track('marked');
     if (app.tab === 'exam') renderScreen('[data-act="exam-save"]');
     announce(x.aiError || 'Flux AI has marked Paper 2. Check the ticks, then save your marks.');
   }
@@ -2910,7 +2914,6 @@
       pool.forEach((c) => { set.mastery[c.id] = T.applyResult(set.mastery[c.id], verdict, at); });
       r.missing.forEach((m) => mistake('teach', 'Teach it back (' + topicTitle(t.topic) + '): ' + m, t.text.slice(0, 400), pool.map((c) => c.id).slice(0, 6)));
       track('answer', { right: r.score >= 4 });
-      track('ai');
       studied();
       save();
     } catch (e) { t.error = e.message || 'Flux AI is not available right now.'; t.errorCode = e.code || ''; }
@@ -2986,7 +2989,6 @@
       const r = await AI.checkBlurt(topicTitle(b.topic), topicPassages(b.topic, 10), b.text);
       if (r.failed) throw new Error('Flux AI could not check that. Try again.');
       b.ai = r;
-      track('ai');
     } catch (e) { b.error = e.message || 'Flux AI is not available right now.'; b.errorCode = e.code || ''; }
     b.aiBusy = false;
     renderScreen('#ftScreenTitle');
@@ -3216,7 +3218,6 @@
     const passages = r.results.map((x, i) => '[' + (i + 1) + '] ' + x.sentences.map((p) => p.text).join(' ')).join('\n');
     try {
       const text = await AI.call({ system: ASK_AI_SYSTEM, messages: [{ role: 'user', content: 'Passages:\n' + passages + '\n\nQuestion: ' + query }] });
-      track('ai');
       const parts = /NOT IN NOTES/.test(text) ? [] : T.groundedParts(text, r.results.length);
       if (app.ui.askQuery !== query) return;
       app.ui.askAi = parts.length
