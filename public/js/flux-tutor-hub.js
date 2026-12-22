@@ -88,7 +88,7 @@
   }
   const LEVELS = ['HL', 'SL'];
   /** The IB does not accept an extended essay in TOK or an ab initio language. TOK also has no level. */
-  const canEe = (s) => !/^MYP |ab initio/.test(s.name) && s.id !== 'tok';
+  const canEe = (s) => !s.name.startsWith('MYP ') && !s.name.includes('ab initio') && s.id !== 'tok';
   function normProfile(raw) {
     const p = raw && typeof raw === 'object' ? raw : {};
     const ids = IB ? new Set(IB.subjects().map((s) => s.id)) : new Set();
