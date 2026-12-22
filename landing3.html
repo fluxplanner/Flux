@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flux Planner: start before the night before</title>
+<meta name="description" content="Flux is a free school planner made by a high school student. Canvas assignments land on your calendar, and big ones get split into short sessions.">
+<meta property="og:title" content="Start it before the night before.">
+<meta property="og:description" content="A free school planner made by a high school student.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://fluxplanner.app/icons/icon-512.png">
+<meta name="theme-color" content="#0d1117">
+<link rel="icon" href="favicon.ico?v=2" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+@font-face{font-family:InterV;src:url('public/fonts/inter-latin-var.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{--bg:#0d1117;--line:#2b323b;--txt:#e9edf2;--mut:#a0a9b4;--marker:#ffd84d;--ink:#22201b;--paper:#f7f3e8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font:17px/1.6 InterV,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--marker);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:76px}
+.name{font-weight:700;font-size:20px;letter-spacing:-.02em;text-decoration:none}
+nav{display:flex;gap:26px;font-size:15px}
+nav a{color:var(--mut);text-decoration:none;padding:10px 0}
+nav a:hover{color:var(--txt);text-decoration:underline;text-underline-offset:4px}
+
+.hero{padding-top:76px}
+h1{font-size:clamp(35px,10.6vw,40px);font-weight:650;line-height:1.14;letter-spacing:-.04em;max-width:13em}
+/* The marker: a flat stroke with uneven ends, drawn once. */
+.mark{position:relative;display:inline-block;color:var(--ink);padding:0 .14em;margin:0 -.04em;isolation:isolate;white-space:nowrap}
+.mark::before{content:'';position:absolute;z-index:-1;inset:.06em 0 -.07em;background:var(--marker);
+  clip-path:polygon(.6% 9%,34% 5%,71% 7%,99.4% 2%,100% 48%,98.8% 94%,62% 97%,27% 95%,1.2% 100%,0 55%);
+  transform-origin:0 50%;animation:draw .55s .35s cubic-bezier(.3,.1,.2,1) backwards}
+.mark{animation:ink .3s .5s backwards}
+@keyframes draw{from{transform:scaleX(0)}}
+@keyframes ink{from{color:var(--txt)}}
+.hero p{max-width:35em;margin-top:26px;font-size:19px;color:var(--mut)}
+.go{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:32px}
+.btn{display:inline-block;background:var(--txt);color:#0d1117;font-weight:600;text-decoration:none;padding:13px 22px;border-radius:7px}
+.btn:hover{background:#fff}
+.go .more{padding:10px 0;text-underline-offset:5px;text-decoration-color:#59636f}
+.go .more:hover{text-decoration-color:currentColor}
+.hero .fine{margin-top:16px;font-size:15px}
+
+figure{margin-top:64px}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
+figcaption{margin-top:12px;font-size:14px;color:var(--mut)}
+
+.desk{padding:120px 20px 110px}
+.letter{max-width:700px;margin:0 auto;background:var(--paper);color:var(--ink);padding:72px 76px 64px;transform:rotate(-.6deg);
+  font:19px/1.65 'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;box-shadow:0 1px 0 #d9d2bf,0 22px 50px rgba(0,0,0,.35)}
+.letter h2{font:inherit;margin-bottom:1.1em}
+.letter p{margin-bottom:1.1em}
+.letter .hl{background:linear-gradient(transparent 12%,#ffe27a 12%,#ffe27a 92%,transparent 92%);padding:0 .12em}
+.letter .sig{margin:1.8em 0 0}
+.letter .sig b{display:block;font-size:22px;font-weight:600}
+.letter .sig span{font-size:16px;color:#635d50}
+.after{text-align:center;margin-top:64px}
+.letter :focus-visible{outline-color:#1f4fbf}
+
+footer{border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
+footer .wrap{display:flex;justify-content:space-between;gap:12px 28px;flex-wrap:wrap;padding-top:26px;padding-bottom:34px}
+footer div div{display:flex;gap:4px 22px;flex-wrap:wrap}
+footer a{text-decoration:none;padding:4px 0}
+footer a:hover{color:var(--txt);text-decoration:underline;text-underline-offset:4px}
+
+@media(min-width:641px){h1{font-size:clamp(44px,6.4vw,76px)}}
+@media(max-width:640px){
+  .wrap{padding:0 20px}
+  header .wrap{height:64px}
+  nav{gap:20px}
+  .hero{padding-top:40px}
+  .hero p{font-size:18px}
+  figure{margin-top:48px}
+  figure img{max-width:340px}
+  .desk{padding:80px 12px}
+  .letter{padding:40px 26px 38px;font-size:18px;transform:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.mark,.mark::before{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="name" href="landing3.html">Flux</a>
+    <nav aria-label="Main">
+      <a href="#letter">Why I made it</a>
+      <a href="suite.html">All apps</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <h1>Start it before <span class="mark">the night before.</span></h1>
+    <p>Flux is a free school planner. Your Canvas work lands on the calendar by itself, and big assignments get split into short sessions on the days before they’re due.</p>
+    <div class="go">
+      <a class="btn" href="index.html">Open Flux</a>
+      <a class="more" href="#letter">Read why I made it</a>
+    </div>
+    <p class="fine">You can try it without an account.</p>
+    <figure>
+      <picture>
+        <source media="(max-width:640px)" srcset="public/landing3/phone.webp" width="780" height="1520">
+        <img src="public/landing3/calendar.webp" width="2720" height="1460" alt="Flux Planner on a sample week in March, with homework, tests and an essay on the days they’re due.">
+      </picture>
+      <figcaption>The real app, with a made-up week in it.</figcaption>
+    </figure>
+  </section>
+
+  <section class="desk" id="letter">
+    <article class="letter">
+      <h2>Hi,</h2>
+      <p>I’m Azfer. I’m a high school student, and I built Flux because I needed it.</p>
+      <p>Deadlines live in too many places: Canvas, a paper planner, sticky notes, group chats. Things get lost in between. And when an essay is due in three weeks, <span class="hl">it doesn’t feel urgent until the night before.</span></p>
+      <p>So Flux does two things. It brings your Canvas assignments onto one calendar, so you’re not copying them over. Then it takes the big ones and spreads them across the days you have, so you finish before they’re due.</p>
+      <p>The study tools came from the same kind of problem. What you find online often doesn’t match the units you’re actually being taught. Flux has 118 tools across 16 subjects, sorted by unit.</p>
+      <p>It’s free. Your data is never sold or used for ads, and you can download or delete it whenever you want.</p>
+      <p>Put in one assignment you’ve been avoiding and see what it does with it.</p>
+      <p class="sig"><b>Azfer Mohammed</b><span>I make Flux</span></p>
+    </article>
+    <p class="after"><a class="btn" href="index.html">Open Flux</a></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Flux Planner</span>
+    <div>
+      <a href="partners.html">Partners</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="https://www.instagram.com/fluxplanner/">Instagram</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
