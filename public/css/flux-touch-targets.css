@@ -149,4 +149,38 @@
     inset: -8px;
     border-radius: inherit;
   }
+
+  /* ── The buttons a student uses most (Fitts's law) ───────────────────────
+     Measured at 390px: Add task, Plan my week and Folders were 29px tall, the
+     calendar's + Add 38. */
+  .pw-entry,
+  #calendar .cal-add-event-btn,
+  #calendar .cal-countdown-btn {
+    min-height: 44px;
+  }
+  #topbarCountdown,
+  #topbarMobAv {
+    position: relative;
+    overflow: visible;
+  }
+  #topbarCountdown::before,
+  #topbarMobAv::before {
+    content: '';
+    position: absolute;
+    inset: -5px -3px;
+  }
 }
+
+/* ── Ticking a task off ─────────────────────────────────────────────────────
+   The most-used control in Flux was a 24px square at every width. It looks the
+   same; it now answers to 36px with a mouse and 44px on a phone. */
+.check { position: relative; }
+.check::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .check::before { inset: -12px; }
+}
+#timerBtn { min-width: 132px; min-height: 44px; }

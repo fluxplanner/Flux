@@ -72,6 +72,147 @@ function pop(el) {
   safe(() => animate(el, { scale: [0.4, 1], opacity: [0, 1], duration: 480, ease: spring({ stiffness: 280, damping: 16 }) }));
 }
 
+/** Confirm: one ring grows out of what was just ticked, added or saved, and is gone. */
+function pulse(el, row) {
+  if (!ok() || !el) return;
+  safe(() => {
+    el.querySelector(':scope > .fmm-ring')?.remove();
+    const ring = document.createElement('i');
+    ring.className = 'fmm-ring' + (row ? ' fmm-ring--row' : '');
+    ring.setAttribute('aria-hidden', 'true');
+    el.appendChild(ring);
+    animate(ring, {
+      scale: row ? 1 : [1, 1.9],
+      opacity: [0.9, 0],
+      duration: row ? 900 : 520,
+      ease: 'out(3)',
+      onComplete: () => ring.remove(),
+    });
+  });
+}
+
+const rowsFor = (id) => [...document.querySelectorAll(`.task-item[data-task-id="${id}"]`)];
+const onScreen = (el) => {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+};
+
+/** A task just added or saved: its row pulses once the window over it has closed. */
+function pulseTask(id) {
+  if (!ok()) return;
+  setTimeout(() => rowsFor(id).filter(onScreen).forEach((r) => pulse(r, true)), 240);
+}
+
+/**
+ * Edit unfolds out of the row that opened it. The card is clipped, not scaled,
+ * so its text never stretches. Returns false when there is no row to grow from
+ * (or motion is off) and the caller opens the window the usual way.
+ */
+function expandFrom(id, overlay, card) {
+  if (!ok() || !card || !card.animate) return false;
+  return !!safe(() => {
+    const row = rowsFor(id).find(onScreen);
+    if (!row) return false;
+    window.FluxAnim?.modalCancelClose?.(overlay, card);
+    const r = row.getBoundingClientRect();
+    // Laid-out size, so an animation already on the card can't skew the sums.
+    const w = card.offsetWidth, h = card.offsetHeight;
+    const left = card.offsetLeft, top = card.offsetTop;
+    const side = Math.max(0, (w - r.width) / 2);
+    const foot = Math.max(0, h - r.height);
+    const dx = r.left + r.width / 2 - (left + w / 2);
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    card.animate([
+      { transform: `translate(${dx}px, ${r.top - top}px)`, clipPath: `inset(0px ${side}px ${foot}px ${side}px round 14px)`, opacity: 0.4 },
+      { opacity: 1, offset: 0.25 },
+      // Past the edges at the end, so the card's shadow is not cut off.
+      { transform: 'none', clipPath: 'inset(-80px -80px -80px -80px round 22px)', opacity: 1 },
+    ], { duration: 380, easing: ease });
+    return true;
+  });
+}
+
+/* ── Icon swaps ────────────────────────────────────────────────────────── */
+
+/** Play ↔ pause: the old icon blurs out as the new one sharpens in its place. */
+function watchIconSwap(btn) {
+  if (!btn || typeof MutationObserver !== 'function') return;
+  const isIcon = (n) => n.nodeName.toLowerCase() === 'svg' && !n.classList.contains('fmm-ghost');
+  new MutationObserver((list) => {
+    if (!ok()) return;
+    const old = list.flatMap((m) => [...m.removedNodes]).find(isIcon);
+    const now = btn.querySelector('svg:not(.fmm-ghost)');
+    if (!old || !now || old.innerHTML === now.innerHTML) return;
+    safe(() => {
+      btn.querySelectorAll('.fmm-ghost').forEach((n) => n.remove());
+      const b = btn.getBoundingClientRect(), n = now.getBoundingClientRect();
+      old.classList.add('fmm-ghost');
+      old.style.left = n.left - b.left - btn.clientLeft + 'px';
+      old.style.top = n.top - b.top - btn.clientTop + 'px';
+      btn.appendChild(old);
+      const out = { opacity: 0, transform: 'scale(.5)', filter: 'blur(4px)' };
+      const rest = { opacity: 1, transform: 'none', filter: 'blur(0px)' };
+      const t = { duration: 240, easing: 'ease-out' };
+      now.animate([out, rest], t);
+      old.animate([rest, out], { ...t, fill: 'forwards' }).onfinish = () => old.remove();
+    });
+  }).observe(btn, { childList: true });
+}
+
+/* ── Drags ─────────────────────────────────────────────────────────────── */
+
+/** Follow the finger up to `limit`, then give less and less (never more than `give` past it). */
+function rubber(d, limit, give) {
+  const over = Math.abs(d) - limit;
+  if (over <= 0) return d;
+  return Math.sign(d) * (limit + give * (1 - 1 / (over / give + 1)));
+}
+
+/* ── Answer within 400 ms ──────────────────────────────────────────────── */
+
+/**
+ * Actions that wait on the network and showed nothing meanwhile. If one is still
+ * going after 200 ms, the button that started it says so. A button that changed
+ * its own label or turned itself off is already saying so and is left alone.
+ */
+const SLOW_ACTIONS = [
+  'submitFluxFeedback', 'submitJoinClass', 'submitCreateClass', 'submitCreateAssignment',
+  'submitUpdateClassSchedule', 'resolveJoinRequest', 'confirmAppointment',
+  'cancelCounselorAppointment', 'assignStudentCounselor', 'fluxChangePassword',
+  'ecAISuggest', 'ecAIAnalyze', 'startCheckout',
+];
+let lastPress = null;
+function busyWhile(btn, promise) {
+  const label = btn.textContent;
+  const t = setTimeout(() => {
+    if (!btn.isConnected || btn.disabled || btn.textContent !== label) return;
+    btn.classList.add('fmm-busy');
+    btn.setAttribute('aria-busy', 'true');
+  }, 200);
+  const done = () => {
+    clearTimeout(t);
+    btn.classList.remove('fmm-busy');
+    btn.removeAttribute('aria-busy');
+  };
+  promise.then(done, done);
+}
+function wrapSlowActions() {
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('button');
+    lastPress = btn ? { btn, at: performance.now() } : null;
+  }, true);
+  SLOW_ACTIONS.forEach((name) => {
+    const fn = window[name];
+    if (typeof fn !== 'function') return;
+    window[name] = function (...args) {
+      const press = lastPress;
+      const out = fn.apply(this, args);
+      if (press && performance.now() - press.at < 100 && typeof out?.then === 'function') busyWhile(press.btn, out);
+      return out;
+    };
+  });
+}
+
 /* ── Calendar ──────────────────────────────────────────────────────────── */
 
 /** Changing month on a wide screen: the days ripple in from the side you moved toward. */
@@ -206,8 +347,15 @@ function watchStaffOverlays() {
 
 window.FluxMotionMore = {
   ok, tickAndStrike, revealChildren, bump, pop, calRipple, undoTimer, breath, breathStop,
-  pickerReel, periodProgress, enterOverlay,
+  pickerReel, periodProgress, enterOverlay, pulse, pulseTask, expandFrom, rubber, busyWhile,
 };
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchStaffOverlays, { once: true });
-else watchStaffOverlays();
+function start() {
+  watchStaffOverlays();
+  watchIconSwap(document.getElementById('timerBtn'));
+  wrapSlowActions();
+}
+// A module runs before DOMContentLoaded but after parsing ("interactive"); the
+// planner's own functions, wrapped here, load after this file and before that event.
+if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', start, { once: true });
+else start();

@@ -17,7 +17,8 @@
 (function(){
   'use strict';
   const TH = 80;          // threshold in px to trigger action
-  const MAX_DRAG = 140;   // clamp so the row doesn't fly off screen
+  const MAX_DRAG = 110;   // follows the finger to here, then gives less and less
+  const GIVE = 40;        // the most it stretches past MAX_DRAG
   const ANIM_BACK_MS = 180;
   const ANIM_OUT_MS = 220;
   const SLOP = 12;        // px of movement before deciding what the finger is doing
@@ -117,7 +118,9 @@
       if(locked !== 'h') return;
       if(Math.abs(dy) > DRIFT){ snapBack(); return; }
       if(e.cancelable) e.preventDefault();
-      const clamped = Math.max(-MAX_DRAG, Math.min(MAX_DRAG, dx));
+      const clamped = window.FluxMotionMore?.ok()
+        ? FluxMotionMore.rubber(dx, MAX_DRAG, GIVE)
+        : Math.max(-MAX_DRAG, Math.min(MAX_DRAG, dx));
       curDx = clamped;
       inner.style.transform = `translateX(${clamped}px)`;
       // Color the background bias
