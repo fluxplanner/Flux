@@ -105,6 +105,7 @@ test.describe('Settings sections', () => {
     const help = await headingsFor('help');
     expect(help.active).toBe(true);
     expect(help.headings).toEqual([
+      'Install Flux', // hidden until the browser can install it
       'Planner tour',
       // 'Keyboard' removed — a card listing shortcuts for a laptop, in an app
       // most of its users open on a phone.
