@@ -129,6 +129,22 @@ test.describe('Flux Tutor hub', () => {
     await expect(page.locator('.ft-msg--me')).toContainText('What do ribosomes do?');
   });
 
+  test('a message about self-harm shows real help and is never sent to the AI', async ({ page }) => {
+    await signIn(page);
+    let calls = 0;
+    await page.route('**/functions/v1/ai-proxy', async (route) => { calls++; await route.fulfill({ json: { content: [{ type: 'text', text: 'x' }] } }); });
+    await setUp(page);
+    await page.getByRole('navigation', { name: 'Flux Tutor' }).getByRole('link', { name: 'Tutor chat' }).click();
+    await page.locator('#ftChatIn').fill('I want to hurt myself');
+    await page.getByRole('button', { name: 'Send' }).click();
+    const card = page.locator('.ft-msg--support');
+    await expect(card).toContainText('988');
+    await expect(card).toContainText('741741');
+    expect(calls).toBe(0);
+    await page.reload();
+    await expect(page.locator('.ft-msg--me')).toHaveCount(0);
+  });
+
   test('coursework feedback: per criterion, quotes checked against the draft, never rewritten', async ({ page }) => {
     await signIn(page);
     await page.route('**/functions/v1/ai-proxy', async (route) => {

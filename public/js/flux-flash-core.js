@@ -226,7 +226,8 @@
   function norm(s, keepAccents) {
     var t = String(s == null ? '' : s).toLowerCase().replace(/\([^)]*\)/g, ' ');
     if (!keepAccents) t = stripAccents(t);
-    return t.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+    return t.replace(/\baluminium\b/g, 'aluminum').replace(/\bsulph/g, 'sulf').replace(/\bcaesium\b/g, 'cesium')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
       .replace(/^(the|a|an|to|el|la|los|las|le|les|un|une|der|die|das) /, '');
   }
   function lev(a, b) {
@@ -261,9 +262,32 @@
    *   typo     a letter or two out (counted right, with a note)
    *   wrong
    */
-  function check(given, expected) {
+  var ELEMENTS = ' H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og ';
+  /* Symbols that are also ordinary words: only a symbol when the card asks for that element. */
+  var WORD_SYMBOLS = { He: 'helium', Be: 'beryllium', In: 'indium', As: 'arsenic', At: 'astatine', No: 'nobelium', I: 'iodine', Es: 'einsteinium', Am: 'americium',
+    La: 'lanthanum', Se: 'selenium', Si: 'silicon', Ho: 'holmium', Pa: 'protactinium', Re: 'rhenium', Os: 'osmium' };
+  /** True for Ne, NaCl or H2O; not for DNA, a name or a sentence. */
+  function isChemical(s, prompt) {
+    if (!/^(?:[A-Z][a-z]?\d*)+$/.test(s)) return false;
+    var parts = s.match(/[A-Z][a-z]?/g);
+    if (!parts.every(function (p) { return ELEMENTS.indexOf(' ' + p + ' ') !== -1; })) return false;
+    if (s.length === parts[0].length) {
+      if (s.length === 1 && s !== 'I') return false;   // one letter cannot be mixed up with another symbol
+      return !WORD_SYMBOLS[s] || String(prompt || '').toLowerCase().indexOf(WORD_SYMBOLS[s]) !== -1;
+    }
+    return parts.length > 1 && /\d|[a-z]/.test(s) || /\d/.test(s);
+  }
+  function check(given, expected, prompt) {
     var g = norm(given, true), gA = norm(given, false);
     if (!gA) return { verdict: 'wrong', ok: false };
+    // Co is cobalt and CO is carbon monoxide: in a symbol the capitals are the answer.
+    var sym = String(expected || '').trim();
+    if (isChemical(sym, prompt)) {
+      var typed = String(given).replace(/\s+/g, '');
+      if (typed === sym) return { verdict: 'correct', ok: true };
+      return typed.toLowerCase() === sym.toLowerCase()
+        ? { verdict: 'case', ok: false, note: 'Capitals matter in symbols: ' + sym } : { verdict: 'wrong', ok: false };
+    }
     var best = { verdict: 'wrong', ok: false };
     alternatives(expected).some(function (alt) {
       var e = norm(alt, true), eA = norm(alt, false);
@@ -307,6 +331,20 @@
     { id: 'semicolon', label: ';', re: /;/ },
   ];
 
+  var DASH = SEPS[1].re;
+  /** "x^2 - 3x - 4 = 0 - roots": while what comes next still reads as maths, the dash was a minus. */
+  function mathsDash(line, first) {
+    var m = first, from = 0, all = /\s+[-–—]\s+/g, hits = [], h;
+    while ((h = all.exec(line))) { hits.push(h); all.lastIndex = h.index + h[0].length - 1; }
+    for (var i = 0; i < hits.length - 1; i++) {
+      var before = line.slice(from, hits[i].index), after = line.slice(hits[i].index + hits[i][0].length, hits[i + 1].index);
+      var maths = function (t) { return /^[\s\d.,+*/^=()²³√πa-z×÷–—-]*$/i.test(t) && !/[a-z]{4,}/i.test(t) && /[\d^=²³]|^\s*[a-z]\s*$/i.test(t); };
+      if (!maths(before) || !maths(after)) break;
+      m = hits[i + 1];
+    }
+    return m;
+  }
+
   /** The separator most lines agree on, or null. */
   function detectSep(lines) {
     var best = null, bestN = 0;
@@ -320,6 +358,8 @@
   /**
    * Paste from Quizlet (Export: tab between, new line between), a CSV, or a
    * list like "mitochondria - makes ATP". Returns [{term, def}].
+   * The list also carries `loose`: the lines with nothing between a term and a
+   * definition, so the preview can point at them.
    * opts.between: 'auto' | sep id | a custom string
    * opts.cards: 'newline' (default) | 'semicolon' | 'blank' | custom string
    */
@@ -368,17 +408,21 @@
     }
     // A line with no separator is the rest of the previous definition (a
     // definition with line breaks in it), not a card of its own.
-    var cards = [];
+    var cards = [], loose = [];
     chunks.forEach(function (c) {
       var m = c.match(re);
       if (!m) {
+        loose.push({ line: c, joined: !!(cards.length && cardSep === 'newline') });
         if (cards.length && cardSep === 'newline') cards[cards.length - 1].def += ' ' + c;
         return;
       }
+      if (re === DASH) m = mathsDash(c, m);
       var at = m.index;
-      cards.push({ term: c.slice(0, at).replace(/^[•*\-\d.)\s]+/, '').trim(), def: c.slice(at + m[0].length).trim() });
+      cards.push({ term: c.slice(0, at).replace(/^(?:[•*]\s*|[-–]\s+|\d+[.)]\s+)+/, '').trim(), def: c.slice(at + m[0].length).trim() });
     });
-    return cards.filter(function (c) { return c.term && c.def; });
+    cards = cards.filter(function (c) { return c.term && c.def; });
+    cards.loose = loose;
+    return cards;
   }
 
   /* ── Tests and games ────────────────────────────────────────────────── */

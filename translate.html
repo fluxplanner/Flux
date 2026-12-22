@@ -66,8 +66,10 @@
 </style>
 <script src="public/js/flux-theme-carry.js?v=c2d84cfb"></script>
 <script src="public/js/flux-purple-day.js?v=b8cd878a"></script>
+<style>/* Off-screen until focused, so keyboard users can jump past the header. */.flux-skip{position:absolute;left:12px;top:-60px;z-index:10000;padding:10px 16px;border-radius:10px;background:#0b0f1a;color:#fff;font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 0 0 2px #38bdf8}.flux-skip:focus{top:12px}</style>
 </head>
 <body>
+<a class="flux-skip" href="#ftHost">Skip to content</a>
   <header class="top">
     <a class="brand" href="translate.html" aria-label="Flux Lingo">
       <img class="brand-mark" src="public/flux-planner-logo.png" alt="" width="30" height="30">
@@ -76,7 +78,7 @@
     <span class="grow"></span>
     <div data-flux-hub="translate"></div>
   </header>
-  <main id="ftHost" aria-label="Flux Lingo"></main>
+  <main id="ftHost" tabindex="-1" aria-label="Flux Lingo"></main>
 
   <!-- Plain script tags, not the app bundles: this page has to stand alone. -->
   <script src="public/data/products.js?v=db932f79"></script>
@@ -87,7 +89,7 @@
   <script src="public/js/flux-conj-lexicon.js?v=b7d77aab"></script>
   <script src="public/js/flux-lang-practice.js?v=7493c2e2"></script>
   <script src="public/js/flux-dictionary.js?v=6b21107e"></script>
-  <script src="public/js/flux-lingo.js?v=7e6ac44d"></script>
+  <script src="public/js/flux-lingo.js?v=8aa66c19"></script>
   <script>
     (function () {
       var host = document.getElementById('ftHost');

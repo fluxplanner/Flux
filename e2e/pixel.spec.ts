@@ -124,7 +124,7 @@ test.describe('Flux Pixel', () => {
   test('the example opens and exports a PNG and an SVG', async ({ page }) => {
     await page.goto('/pixel.html');
     await page.locator('[data-example]').click();
-    await expect(page.locator('#pxItems [data-id]')).toHaveCount(10);
+    await expect(page.locator('#pxItems [data-id]')).toHaveCount(16);
     const [png] = await Promise.all([page.waitForEvent('download'), page.locator('[data-act="png"]').click()]);
     expect(png.suggestedFilename()).toBe('Example-heating-water.png');
     const [svg] = await Promise.all([page.waitForEvent('download'), page.locator('[data-act="svg"]').click()]);

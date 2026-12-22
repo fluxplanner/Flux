@@ -178,8 +178,8 @@ function welcomeStep() {
 
       <p class="welcome-note">
         ${raw(icon('lock', 14))}
-        <span>Everything stays on this device. No account needed. Signed in to Flux,
-        it syncs your devices through your Flux account. Synara is not a medical device.</span>
+        <span>No account needed: without one, everything stays on this device. If you are
+        signed in to Flux, a copy is also saved in your Flux account. Synara is not a medical device.</span>
       </p>
       ${raw(document.documentElement.dataset.host === 'flux' ? `
         <p class="welcome-links">

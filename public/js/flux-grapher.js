@@ -164,6 +164,13 @@
     return Number(pm ? pm[0] : I.cleanNumber(t));
   }
 
+  /** True for text in a data cell that is not a reading. A ± cell may also be a percentage. */
+  function badCell(v, col) {
+    let t = String(v == null ? '' : v).trim();
+    if (col && col.role === 'unc') t = t.replace(/^±\s*/, '').replace(/\s*%$/, '');
+    return t !== '' && !Number.isFinite(num(t));
+  }
+
   /** Readable, without pretending to precision the readings do not have. */
   function fmt(v) {
     if (!Number.isFinite(v)) return '—';
@@ -1883,8 +1890,9 @@
             + ' value="' + esc(calcText(v)) + '" title="' + (u > 0 ? '± ' + esc(fmtCoord(u, 1)) : '') + '"'
             + ' aria-label="' + esc(this.colLabel(t, c)) + ', row ' + (r + 1) + ', calculated"></td>';
         }
+        const bad = badCell(row[ci], c);
         return '<td' + (c.role === 'unc' ? ' class="is-unc"' : '') + '>'
-          + '<input type="text" inputmode="decimal" class="flg-cell" data-cell="' + r + ':' + ci + '" value="' + esc(row[ci]) + '"'
+          + '<input type="text" inputmode="decimal" class="flg-cell' + (bad ? ' is-bad" aria-invalid="true" title="Not a number, so it is left out of the graph' : '') + '" data-cell="' + r + ':' + ci + '" value="' + esc(row[ci]) + '"'
           + (c.role === 'unc' ? ' placeholder="±"' : '')
           + ' aria-label="' + esc(this.colLabel(t, c)) + ', row ' + (r + 1) + '"></td>';
       }).join('')
@@ -2657,6 +2665,11 @@
         if (!tb.rows[r]) return;
         if (tb.cols[c] && tb.cols[c].role === 'calc') return;
         tb.rows[r][c] = t.value;
+        // A cell that is not a number is left out of the graph, so say so.
+        const wrong = badCell(t.value, tb.cols[c]);
+        t.classList.toggle('is-bad', wrong);
+        if (wrong) { t.setAttribute('aria-invalid', 'true'); t.title = 'Not a number, so it is left out of the graph'; }
+        else { t.removeAttribute('aria-invalid'); t.removeAttribute('title'); }
         // The offer to scan or open a file is for an empty table.
         if (t.value.trim() !== '') {
           const offer = t.closest('.flg-item') && t.closest('.flg-item').querySelector('.flg-timport');
@@ -2740,6 +2753,10 @@
       const t = e.target, d = t.dataset || {};
       const tb = self.itemOf(t);
       if (!tb) return;
+      if (d.cell) {
+        if (t.classList.contains('is-bad')) toast('“' + t.value.trim().slice(0, 20) + '” is not a number, so it is left out of the graph.', 'warning');
+        return;
+      }
       if (d.xcol) tb.xCol = t.value;
       else if (d.ycol) tb.yCol = t.value;
       else if (d.cof) {
@@ -4836,6 +4853,7 @@
   Grapher.prototype.markSaved = function (cloud) {
     if (cloud && cloud.id) this.cloud = { id: cloud.id, title: str(cloud.title, 120) };
     this.dirty = false;
+    this._savedDoc = JSON.stringify(this.doc);
     this.persistLocal();
     this.emit('saved');
   };
@@ -4852,15 +4870,17 @@
     return true;
   };
 
-  Grapher.prototype.isDirty = function () { return this.dirty; };
+  /** Unsaved work means the graph differs from the saved copy, not that something was clicked since. */
+  Grapher.prototype.isDirty = function () { return this.dirty && JSON.stringify(this.doc) !== this._savedDoc; };
 
   Grapher.prototype.snapshot = function () {
-    return { doc: JSON.parse(JSON.stringify(this.doc)), cloud: this.cloud, dirty: this.dirty };
+    return { doc: JSON.parse(JSON.stringify(this.doc)), cloud: this.cloud, dirty: this.isDirty(), saved: this._savedDoc };
   };
   Grapher.prototype.restore = function (s) {
     if (!s) return;
     this.loadDoc(s.doc, s.cloud);
     this.dirty = !!s.dirty;
+    this._savedDoc = s.saved;
   };
 
   Grapher.prototype.destroy = function () {

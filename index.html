@@ -125,7 +125,7 @@
 <link rel="preload" href="public/fonts/jetbrains-mono-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Flux CSS — 139 per-page stylesheets bundled into one minified file in exact cascade order (see scripts/web-bundle-manifest.json "css"; rebuild: npm run build:web). Google Fonts stays a separate <link> above. -->
 <!-- NB: Flux Pulse layout intentionally NOT loaded (pulse-layout.css + pulse-perf.css removed — caused lag). -->
-<link rel="stylesheet" href="public/bundles/flux.608fd05b.css">
+<link rel="stylesheet" href="public/bundles/flux.f6276479.css">
 <!-- Scroll story on the sign-in screen (kept out of the bundle: landing pages load it too). -->
 <link rel="stylesheet" href="public/css/flux-scroll-story.css?v=cb163716">
 <!-- The bundle already hides #app, but if it fails to load without JS the
@@ -269,8 +269,8 @@
               <!-- Name, not email. Nothing is emailed and no address is kept;
                    app.js folds this into a synthesised account key. type=text
                    rather than email so a phone does not demand an @ sign. -->
-              <label class="lx-field" for="loginUsername">Name
-                <input type="text" id="loginUsername" name="loginUsername" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your name">
+              <label class="lx-field" for="loginUsername">Username
+                <input type="text" id="loginUsername" name="loginUsername" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your username">
               </label>
               <label class="lx-field" for="loginPassword">Password
                 <input type="password" id="loginPassword" name="loginPassword" autocomplete="current-password" placeholder="••••••••">
@@ -465,8 +465,8 @@
           <div class="login-feature-card" data-color="16,217,160">
             <div class="login-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z M12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></div>
             <div class="login-feature-info">
-              <div class="login-feature-name">Timetable import</div>
-              <div class="login-feature-desc">Snap or upload your timetable — Flux reads it and fills in your classes and periods.</div>
+              <div class="login-feature-name">Bell schedule built in</div>
+              <div class="login-feature-desc">Load your school’s periods and times in one tap, then name your classes.</div>
             </div>
           </div>
           <div class="login-feature-card" data-color="232,121,249">
@@ -1013,7 +1013,7 @@
   </g>
   <text x="0" y="46" font-family="'JetBrains Mono',monospace" font-size="10" letter-spacing="0.16em" fill="var(--flux-wordmark-sub, #c5d4e8)" opacity="0.94">Planner</text>
 </svg></span>
-      <button class="sidebar-toggle" onclick="toggleSidebar()" title="Collapse sidebar">☰</button>
+      <button class="sidebar-toggle" onclick="toggleSidebar()" title="Collapse sidebar" aria-label="Collapse sidebar">☰</button>
     </div>
     <div class="sidebar-nav">
       <div class="nav-group">
@@ -1110,7 +1110,7 @@
   </g>
   <text x="0" y="46" font-family="'JetBrains Mono',monospace" font-size="10" letter-spacing="0.16em" fill="var(--flux-wordmark-sub, #c5d4e8)" opacity="0.94">Planner</text>
 </svg></span>
-      <button class="mob-drawer-close" onclick="closeDrawer()">✕</button>
+      <button class="mob-drawer-close" onclick="closeDrawer()" aria-label="Close menu">✕</button>
     </div>
     <div class="mob-drawer-nav">
       <div class="nav-group">
@@ -1664,7 +1664,7 @@
     <!-- ─── SCHOOL INFO ─── -->
     <div id="school" class="panel flux-page">
       <header class="flux-page-header flux-page-header--lead">
-        <p class="flux-page-sub">Your classes, schedule import, and locker details.</p>
+        <p class="flux-page-sub">Your classes and bell schedule. Your locker and student ID are in Profile.</p>
       </header>
       <div class="flux-stack">
       <div class="card">
@@ -1727,14 +1727,14 @@
           <label style="font-size:.7rem;color:var(--muted);flex-shrink:0">Class Color</label>
           <input type="color" id="classColor" value="#3b82f6" style="width:44px;height:36px;margin:0;padding:2px;border-radius:8px;cursor:pointer;border:1px solid var(--border2)">
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            <div style="width:24px;height:24px;border-radius:6px;background:#3b82f6;cursor:pointer;border:2px solid transparent" onclick="document.getElementById('classColor').value='#3b82f6'"></div>
-            <div style="width:24px;height:24px;border-radius:6px;background:#f43f5e;cursor:pointer" onclick="document.getElementById('classColor').value='#f43f5e'"></div>
-            <div style="width:24px;height:24px;border-radius:6px;background:#10d9a0;cursor:pointer" onclick="document.getElementById('classColor').value='#10d9a0'"></div>
-            <div style="width:24px;height:24px;border-radius:6px;background:#fbbf24;cursor:pointer" onclick="document.getElementById('classColor').value='#fbbf24'"></div>
-            <div style="width:24px;height:24px;border-radius:6px;background:#a78bfa;cursor:pointer" onclick="document.getElementById('classColor').value='#a78bfa'"></div>
-            <div style="width:24px;height:24px;border-radius:6px;background:#fb923c;cursor:pointer" onclick="document.getElementById('classColor').value='#fb923c'"></div>
-            <div style="width:24px;height:24px;border-radius:6px;background:#e879f9;cursor:pointer" onclick="document.getElementById('classColor').value='#e879f9'"></div>
-            <div style="width:24px;height:24px;border-radius:6px;background:#22d3ee;cursor:pointer" onclick="document.getElementById('classColor').value='#22d3ee'"></div>
+            <div style="width:24px;height:24px;border-radius:6px;background:#3b82f6;cursor:pointer;border:2px solid transparent" onclick="document.getElementById('classColor').value='#3b82f6'" role="button" tabindex="0" title="Blue" aria-label="Blue"></div>
+            <div style="width:24px;height:24px;border-radius:6px;background:#f43f5e;cursor:pointer" onclick="document.getElementById('classColor').value='#f43f5e'" role="button" tabindex="0" title="Rose" aria-label="Rose"></div>
+            <div style="width:24px;height:24px;border-radius:6px;background:#10d9a0;cursor:pointer" onclick="document.getElementById('classColor').value='#10d9a0'" role="button" tabindex="0" title="Green" aria-label="Green"></div>
+            <div style="width:24px;height:24px;border-radius:6px;background:#fbbf24;cursor:pointer" onclick="document.getElementById('classColor').value='#fbbf24'" role="button" tabindex="0" title="Gold" aria-label="Gold"></div>
+            <div style="width:24px;height:24px;border-radius:6px;background:#a78bfa;cursor:pointer" onclick="document.getElementById('classColor').value='#a78bfa'" role="button" tabindex="0" title="Lavender" aria-label="Lavender"></div>
+            <div style="width:24px;height:24px;border-radius:6px;background:#fb923c;cursor:pointer" onclick="document.getElementById('classColor').value='#fb923c'" role="button" tabindex="0" title="Orange" aria-label="Orange"></div>
+            <div style="width:24px;height:24px;border-radius:6px;background:#e879f9;cursor:pointer" onclick="document.getElementById('classColor').value='#e879f9'" role="button" tabindex="0" title="Pink" aria-label="Pink"></div>
+            <div style="width:24px;height:24px;border-radius:6px;background:#22d3ee;cursor:pointer" onclick="document.getElementById('classColor').value='#22d3ee'" role="button" tabindex="0" title="Cyan" aria-label="Cyan"></div>
           </div>
         </div>
       </div>
@@ -1852,8 +1852,8 @@
           </div>
         </div>
         <div class="t-setup" style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap;font-size:.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;align-items:center">
-          Work:<input type="number" id="customWork" value="25" min="1" max="90" style="width:44px;padding:3px 5px;margin:0 4px;font-size:.72rem;text-align:center" onchange="updateTLengths()">min
-          &nbsp;Short:<input type="number" id="customShort" value="5" min="1" max="30" style="width:44px;padding:3px 5px;margin:0 4px;font-size:.72rem;text-align:center" onchange="updateTLengths()">min
+          Work:<input type="number" id="customWork" aria-label="Focus length in minutes" value="25" min="1" max="90" style="width:44px;padding:3px 5px;margin:0 4px;font-size:.72rem;text-align:center" onchange="updateTLengths()">min
+          &nbsp;Short:<input type="number" id="customShort" aria-label="Short break length in minutes" value="5" min="1" max="30" style="width:44px;padding:3px 5px;margin:0 4px;font-size:.72rem;text-align:center" onchange="updateTLengths()">min
         </div>
         <div class="t-setup" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;align-items:center;max-width:420px;margin-left:auto;margin-right:auto">
           <span style="font-size:.65rem;color:var(--muted);font-family:'JetBrains Mono',monospace">Focus presets</span>
@@ -2114,7 +2114,7 @@
         <input type="hidden" id="extraEditId" value="">
         <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
           <div style="flex:1;min-width:160px"><label class="fx-hint">Activity name</label><input type="text" id="extraName" placeholder="e.g. Varsity Soccer, Debate Club..." style="margin:0"></div>
-          <div><label class="fx-hint">Hours/wk</label><input type="number" id="extraHours" placeholder="5" min="0" max="40" style="margin:0;width:64px"></div>
+          <div><label class="fx-hint" for="extraHours">Hours/wk</label><input type="number" id="extraHours" placeholder="5" min="0" max="80" style="margin:0;width:64px"></div>
           <!-- Per-activity colour. The badges beside each activity are coloured
                by TYPE, so three clubs all read the same shade and nothing tells
                them apart at a glance. Mirrors the class colour picker in the
@@ -2227,14 +2227,15 @@
         <div style="font-size:.78rem;color:var(--muted2);margin-bottom:4px">Stress level:</div>
         <input type="range" id="stressSlider" aria-label="Stress level, 1 to 10" min="1" max="10" value="3" oninput="setStress(this.value)" style="margin-bottom:0">
         <div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px;margin-bottom:10px"><span>Low</span><span id="stressVal">3</span><span>High</span></div>
-        <input type="number" id="sleepHours" aria-label="Hours slept last night" placeholder="Hours slept last night" min="0" max="14" step="0.5">
+        <input type="number" id="sleepHours" aria-label="Hours slept last night" placeholder="Hours slept last night" min="0" max="24" step="0.5">
         <button onclick="saveMoodEntry()" style="width:100%">Save Check-In</button>
         <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border2)">
           <div style="font-size:.78rem;font-weight:600;margin-bottom:6px">Journal line</div>
-          <div style="font-size:.72rem;color:var(--muted2);margin-bottom:8px">One sentence for today — saved per day on this device.</div>
+          <div style="font-size:.72rem;color:var(--muted2);margin-bottom:8px">One sentence for today — kept in this browser only. It is not copied to your account or your other devices.</div>
           <input type="text" id="journalLine" aria-label="One line about today" placeholder="e.g. Grateful for clear skies" style="width:100%;margin-bottom:8px" maxlength="500">
           <button type="button" onclick="saveJournalLine()" style="width:100%" class="btn-sec">Save line</button>
         </div>
+        <div id="moodSupport" role="status"></div>
         <div id="burnoutAlert" style="display:none;margin-top:10px;padding:10px 14px;background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.3);border-radius:8px;font-size:.82rem;color:var(--red)">Burnout warning: high stress + low sleep. Take it easy today.</div>
       </div>
       <div class="card"><h3>Mood History</h3><div id="moodHistory" style="display:flex;gap:4px;flex-wrap:wrap"></div><div style="font-size:.72rem;color:var(--muted);margin-top:8px" id="moodInsight"></div></div>
@@ -2481,18 +2482,18 @@
         <div class="card">
           <h3>Accent Color</h3>
           <div class="swatches" id="swatches" style="margin-bottom:12px">
-            <div class="swatch" style="background:#00bfff" onclick="setAccent('#00bfff','0,191,255',this)" title="Flux (default)"></div>
-            <div class="swatch" style="background:#5865f2" onclick="setAccent('#5865f2','88,101,242',this)" title="Blurple"></div>
-            <div class="swatch" style="background:#6366f1" onclick="setAccent('#6366f1','99,102,241',this)"></div>
-            <div class="swatch" style="background:#3b82f6" onclick="setAccent('#3b82f6','59,130,246',this)"></div>
-            <div class="swatch" style="background:#a78bfa" onclick="setAccent('#a78bfa','167,139,250',this)"></div>
-            <div class="swatch" style="background:#10d9a0" onclick="setAccent('#10d9a0','16,217,160',this)"></div>
-            <div class="swatch" style="background:#f43f5e" onclick="setAccent('#f43f5e','244,63,94',this)"></div>
-            <div class="swatch" style="background:#fbbf24" onclick="setAccent('#fbbf24','251,191,36',this)"></div>
-            <div class="swatch" style="background:#fb923c" onclick="setAccent('#fb923c','251,146,60',this)"></div>
-            <div class="swatch" style="background:#e879f9" onclick="setAccent('#e879f9','232,121,249',this)"></div>
-            <div class="swatch" style="background:#22c55e" onclick="setAccent('#22c55e','34,197,94',this)"></div>
-            <div class="swatch" style="background:#f59e0b" onclick="setAccent('#f59e0b','245,158,11',this)"></div>
+            <div class="swatch" style="background:#00bfff" onclick="setAccent('#00bfff','0,191,255',this)" role="button" tabindex="0" title="Flux blue (default)" aria-label="Flux blue (default)"></div>
+            <div class="swatch" style="background:#5865f2" onclick="setAccent('#5865f2','88,101,242',this)" role="button" tabindex="0" title="Blurple" aria-label="Blurple"></div>
+            <div class="swatch" style="background:#6366f1" onclick="setAccent('#6366f1','99,102,241',this)" role="button" tabindex="0" title="Indigo" aria-label="Indigo"></div>
+            <div class="swatch" style="background:#3b82f6" onclick="setAccent('#3b82f6','59,130,246',this)" role="button" tabindex="0" title="Blue" aria-label="Blue"></div>
+            <div class="swatch" style="background:#a78bfa" onclick="setAccent('#a78bfa','167,139,250',this)" role="button" tabindex="0" title="Lavender" aria-label="Lavender"></div>
+            <div class="swatch" style="background:#10d9a0" onclick="setAccent('#10d9a0','16,217,160',this)" role="button" tabindex="0" title="Green" aria-label="Green"></div>
+            <div class="swatch" style="background:#f43f5e" onclick="setAccent('#f43f5e','244,63,94',this)" role="button" tabindex="0" title="Rose" aria-label="Rose"></div>
+            <div class="swatch" style="background:#fbbf24" onclick="setAccent('#fbbf24','251,191,36',this)" role="button" tabindex="0" title="Gold" aria-label="Gold"></div>
+            <div class="swatch" style="background:#fb923c" onclick="setAccent('#fb923c','251,146,60',this)" role="button" tabindex="0" title="Orange" aria-label="Orange"></div>
+            <div class="swatch" style="background:#e879f9" onclick="setAccent('#e879f9','232,121,249',this)" role="button" tabindex="0" title="Pink" aria-label="Pink"></div>
+            <div class="swatch" style="background:#22c55e" onclick="setAccent('#22c55e','34,197,94',this)" role="button" tabindex="0" title="Bright green" aria-label="Bright green"></div>
+            <div class="swatch" style="background:#f59e0b" onclick="setAccent('#f59e0b','245,158,11',this)" role="button" tabindex="0" title="Amber" aria-label="Amber"></div>
           </div>
           <div style="display:flex;gap:8px;align-items:center">
             <input type="color" id="customColor" aria-label="Custom accent colour" value="#00bfff" style="flex:0 0 44px;width:44px;height:38px;margin:0;padding:2px;border-radius:8px;cursor:pointer">
@@ -2522,11 +2523,11 @@
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between">
               <div><div style="font-size:.85rem;font-weight:600">Red / Danger</div><div class="fx-hint">Overdue, high priority</div></div>
-              <input type="color" id="cc-red" aria-label="Warning colour" style="width:44px;height:34px;margin:0;padding:2px;border-radius:8px;cursor:pointer;border:1px solid var(--border2)" onchange="applyCustomVar('--red',this.value)">
+              <input type="color" id="cc-red" aria-label="Red / Danger colour" style="width:44px;height:34px;margin:0;padding:2px;border-radius:8px;cursor:pointer;border:1px solid var(--border2)" onchange="applyCustomVar('--red',this.value)">
             </div>
             <div style="display:flex;align-items:center;justify-content:space-between">
               <div><div style="font-size:.85rem;font-weight:600">Gold / Warning</div><div class="fx-hint">Badges, goals</div></div>
-              <input type="color" id="cc-gold" aria-label="Highlight colour" style="width:44px;height:34px;margin:0;padding:2px;border-radius:8px;cursor:pointer;border:1px solid var(--border2)" onchange="applyCustomVar('--gold',this.value)">
+              <input type="color" id="cc-gold" aria-label="Gold / Warning colour" style="width:44px;height:34px;margin:0;padding:2px;border-radius:8px;cursor:pointer;border:1px solid var(--border2)" onchange="applyCustomVar('--gold',this.value)">
             </div>
           </div>
           <button onclick="resetCustomColors()" class="btn-sec" style="width:100%;margin-top:14px;font-size:.78rem">↺ Reset colors</button>
@@ -2661,11 +2662,6 @@
           <h3>Your roles</h3>
           <div id="fluxMyRoles" aria-live="polite"></div>
         </div>
-        <div class="card" id="studentEducatorUpgradeCard" style="display:none">
-          <h3>School workspace</h3>
-          <p style="font-size:.78rem;color:var(--muted2);line-height:1.55;margin:0 0 12px">Your account is set up as a <strong>student</strong>. If you also use Flux as <strong>faculty or staff</strong>, enable the school workspace to unlock <strong>Work mode</strong> (teacher dashboard, classes, and tools). You can switch to a personal view anytime with <strong>Work / Personal</strong> at the top.</p>
-          <button type="button" onclick="startUpgradeToSchoolWorkspace()" style="width:100%;padding:12px 16px;border-radius:12px;background:var(--accent);border:none;color:#0a0d18;font-weight:800;font-size:.88rem;cursor:pointer;font-family:inherit">Enable school &amp; work mode</button>
-        </div>
         <div id="subscriptionSection" style="display:none">
           <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 0 8px;font-family:'JetBrains Mono',monospace">Subscription</div>
           <div id="subscriptionStatusCard" class="card" style="padding:14px">
@@ -2726,13 +2722,13 @@
             <span style="font-size:1.3rem" aria-hidden="true"></span>
             <h3 style="margin:0">Your privacy</h3>
           </div>
-          <p style="font-size:.82rem;color:var(--text2);line-height:1.7;margin:0 0 12px">Flux is private by design. Your tasks, notes, grades, mood entries, and everything else you put in stay <strong>yours</strong>.</p>
+          <p style="font-size:.82rem;color:var(--text2);line-height:1.7;margin:0 0 12px">Your tasks, notes, grades, mood entries and everything else you put in stay <strong>yours</strong>.</p>
           <ul style="margin:0;padding-left:1.15rem;font-size:.8rem;color:var(--muted2);line-height:1.75">
-            <li><strong>Never sold</strong> or used for advertising — ever.</li>
-            <li><strong>Not shared with your school</strong>, teachers, or counselors unless you choose to (e.g. joining a class).</li>
-            <li><strong>Not visible to Flux’s developer.</strong> Cloud data is protected by per-user row-level security, so your account’s data isn’t readable from other accounts — including the founder’s.</li>
-            <li><strong>Yours to delete.</strong> Clear everything anytime from the Danger Zone above; it’s removed from this device and the cloud.</li>
-            <li><strong>AI context is opt-in.</strong> Flux AI only sees what you send it. Details in the Privacy Policy.</li>
+            <li><strong>Never sold</strong> or used for advertising.</li>
+            <li><strong>Not shared with your school</strong>, teachers or counselors unless you choose to, for example by joining a class or turning on sharing with your counselor.</li>
+            <li><strong>Kept apart from other accounts.</strong> The database only lets your own account read your planner. Flux’s owner runs that database and could reach it to fix a fault or follow the law.</li>
+            <li><strong>Yours to delete.</strong> Delete my data, on this page, removes your planner from this device and from your account.</li>
+            <li><strong>AI sees what you ask it about.</strong> When you use an AI feature, your question goes to an outside AI company with the notes or planner details it needs to answer. Details in the Privacy Policy.</li>
           </ul>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
             <a href="privacy.html" target="_blank" rel="noopener" class="btn-sec" style="padding:6px 14px;font-size:.78rem;text-decoration:none;display:inline-block">Read the full Privacy Policy →</a>
@@ -2744,7 +2740,7 @@
              installed (Chrome/Edge fire beforeinstallprompt) or the device is an
              iPhone/iPad, where installing is Share → Add to Home Screen.
              Wired up in public/js/app.js next to the service worker. -->
-        <div class="card" id="fluxInstallCard" style="display:none">
+        <div class="card" id="fluxInstallSettingsCard" style="display:none">
           <h3>Install Flux</h3>
           <div class="srow" style="border:none">
             <div><div class="slabel">Get Flux as an app</div><div class="ssub" id="fluxInstallSub">Opens in its own window, with its own icon — no browser tabs.</div></div>
@@ -2980,7 +2976,7 @@
       <div style="display:none"><label class="modal-micro-label" for="taskEstTime">Est. time (min)</label><input type="number" id="taskEstTime" placeholder="Minutes" min="5" max="480" style="width:100%;margin:0"></div>
       <div style="flex:1;min-width:120px"><label class="modal-micro-label" for="taskDifficulty">Difficulty (1–5)</label><input type="number" id="taskDifficulty" placeholder="1–5" min="1" max="5" style="width:100%;margin:0"></div>
     </div>
-    <div class="mrow"><label>Notes</label><textarea id="taskNotes" placeholder="Notes (optional)..." style="min-height:52px;margin:0"></textarea></div>
+    <div class="mrow"><label for="taskNotes">Notes</label><textarea id="taskNotes" placeholder="Notes (optional)..." style="min-height:52px;margin:0"></textarea></div>
     <label style="display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--muted2);cursor:pointer;padding:4px 0;margin-bottom:8px">
       <input type="checkbox" id="taskSRS" style="width:14px;height:14px;margin:0;flex-shrink:0">
       Spaced Repetition — auto-schedule review tasks at 1, 7 &amp; 30 days
@@ -2988,7 +2984,7 @@
     <div class="irow modal-labeled-row" style="margin-bottom:8px">
       <div style="flex:1"><label class="modal-micro-label" for="taskRecurringType">Repeat</label><select id="taskRecurringType" style="margin:0;width:100%"><option value="none">No repeat</option><option value="weekly">Weekly</option><option value="biweekly">Biweekly</option><option value="monthly">Monthly</option></select></div>
     </div>
-    <div class="mrow" style="margin-bottom:8px"><label>Waiting on (optional)</label><input type="text" id="taskWaitingOn" placeholder="e.g. teacher reply, group member" style="margin:0"></div>
+    <div class="mrow" style="margin-bottom:8px"><label for="taskWaitingOn">Waiting on (optional)</label><input type="text" id="taskWaitingOn" placeholder="e.g. teacher reply, group member" style="margin:0"></div>
       </div>
     </details>
     <label style="display:none"><input type="checkbox" id="taskRecurringWeekly"></label>
@@ -3000,19 +2996,19 @@
 <div id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" style="display:none" class="modal-overlay" onclick="if(event.target===this)closeEdit()">
   <div class="modal-card">
     <div class="modal-title" id="editModalTitle">Edit Task</div>
-    <div class="mrow"><label>Task</label><input type="text" id="editText"></div>
+    <div class="mrow"><label for="editText">Task</label><input type="text" id="editText"></div>
     <!-- Same split as New task: the common fields up front, the rest behind
          "More options", which opens by itself when the task already uses one. -->
     <div class="nt-pair" style="margin-bottom:4px">
-      <div class="mrow"><label>Due Date</label><input type="date" id="editDue" data-fdp-quick></div>
-      <div class="mrow"><label>Type</label><select id="editType"><option value="hw">Homework</option><option value="test">Test</option><option value="quiz">Quiz</option><option value="project">Project</option><option value="essay">Essay</option><option value="lab">Lab</option><option value="reading">Reading</option><option value="other">Other</option></select></div>
+      <div class="mrow"><label for="editDue">Due Date</label><input type="date" id="editDue" data-fdp-quick></div>
+      <div class="mrow"><label for="editType">Type</label><select id="editType"><option value="hw">Homework</option><option value="test">Test</option><option value="quiz">Quiz</option><option value="project">Project</option><option value="essay">Essay</option><option value="lab">Lab</option><option value="reading">Reading</option><option value="other">Other</option></select></div>
     </div>
     <div class="nt-pair">
-      <div class="mrow"><label>Subject</label><select id="editSubject"><option value="">No subject</option></select></div>
-      <div class="mrow"><label>Priority</label><select id="editPriority"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></div>
+      <div class="mrow"><label for="editSubject">Subject</label><select id="editSubject"><option value="">No subject</option></select></div>
+      <div class="mrow"><label for="editPriority">Priority</label><select id="editPriority"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></div>
     </div>
     <div class="mrow plan-entry"><button type="button" class="btn-sec" onclick="planItOutFromEdit()">Plan it out</button><span>Spread the work over the days before it’s due, a little each day.</span></div>
-    <div class="mrow"><label>Sub-tasks (one per line)</label>
+    <div class="mrow"><label for="editSubtasks">Sub-tasks (one per line)</label>
       <div class="ed-subtasks" style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
         <textarea id="editSubtasks" style="min-height:70px;flex:1;min-width:200px;margin:0" placeholder="Sub-task 1&#10;Sub-task 2"></textarea>
         <button type="button" class="btn-sec" onclick="completeAllSubtasksInEdit()" style="font-size:.72rem;padding:8px 12px;flex-shrink:0;white-space:nowrap" title="Mark all subtasks complete">Mark all done</button>
@@ -3023,13 +3019,14 @@
     <details class="nt-more" id="editMoreOptions">
       <summary>More options <span>notes, time, repeat…</span></summary>
       <div class="nt-more-body">
-    <div class="mrow"><label>Notes</label><textarea id="editNotes" style="min-height:60px"></textarea></div>
+    <div class="mrow"><label for="editNotes">Notes</label><textarea id="editNotes" style="min-height:60px"></textarea></div>
     <div class="nt-pair">
-      <div class="mrow" style="display:none"><label>Est. Minutes</label><input type="number" id="editEstTime" min="5" max="480"></div>
-      <div class="mrow"><label>Difficulty (1–5)</label><input type="number" id="editDifficulty" min="1" max="5"></div>
+      <div class="mrow"><label for="editTime">Due time</label><input type="time" id="editTime"></div>
+      <div class="mrow" style="display:none"><label for="editEstTime">Est. Minutes</label><input type="number" id="editEstTime" min="5" max="480"></div>
+      <div class="mrow"><label for="editDifficulty">Difficulty (1–5)</label><input type="number" id="editDifficulty" min="1" max="5"></div>
     </div>
-    <div class="mrow"><label>Waiting on</label><input type="text" id="editWaitingOn" placeholder="Optional" style="margin:0"></div>
-    <div class="mrow"><label>Blocked By</label><div id="editDeps" style="max-height:140px;overflow-y:auto"></div></div>
+    <div class="mrow"><label for="editWaitingOn">Waiting on</label><input type="text" id="editWaitingOn" placeholder="Optional" style="margin:0"></div>
+    <div class="mrow"><span class="modal-micro-label" id="editDepsLbl">Blocked By</span><div id="editDeps" role="group" aria-labelledby="editDepsLbl" style="max-height:140px;overflow-y:auto"></div></div>
     <div class="mrow" style="margin-bottom:8px"><label class="modal-micro-label" for="editRecurringType">Repeat</label><select id="editRecurringType" style="margin:0;width:100%"><option value="none">No repeat</option><option value="weekly">Weekly</option><option value="biweekly">Biweekly</option><option value="monthly">Monthly</option></select></div>
     <!-- Moved here from the 🏫/🌐 pill on the task card. The card is down to four
          buttons, and this is a property of the task, so it belongs with the rest. -->
@@ -3063,9 +3060,9 @@
 <div id="toastLive" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 <!-- Load scripts: motion catalog (Anime.js v4 + 21st-style CSS pairs), then main animations -->
 <!-- Bundled: 197 per-file scripts collapsed into 3 (see scripts/build-web-bundles.mjs + web-bundle-manifest.json; run npm run build:web to rebuild) -->
-<script type="module" src="public/bundles/flux-vendor.93e9fdea.js"></script>
-<script defer src="public/bundles/flux-core.00da28a8.js"></script>
-<script defer src="public/bundles/flux-features.66236b6e.js"></script>
+<script type="module" src="public/bundles/flux-vendor.c8811171.js"></script>
+<script defer src="public/bundles/flux-core.5f7a1857.js"></script>
+<script defer src="public/bundles/flux-features.b3faa721.js"></script>
 <!-- flux-pulse-layout.js + flux-pulse-perf.js REMOVED (Pulse layout retired) -->
 
 <!-- Feedback modal (vanilla; Radix/shadcn-style dialog pattern) -->
@@ -3164,12 +3161,10 @@
     <button type="button" class="more-sheet-row" onclick="closeMobileSheet();window.fluxOpenQuickAdd&&fluxOpenQuickAdd()">
       <span class="more-sheet-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
       <span class="lbl">Quick add</span>
-      <span style="opacity:.5;font-size:.8rem">space</span>
-    </button>
+          </button>
     <button type="button" class="more-sheet-row" onclick="closeMobileSheet();window.openCommandPalette&&openCommandPalette()">
       <span class="more-sheet-icon" style="font-size:1.15rem">⌘</span>
       <span class="lbl">Command palette</span>
-      <span style="opacity:.5;font-size:.8rem">⌘K</span>
     </button>
     <button type="button" class="more-sheet-row" onclick="closeMobileSheet();window.toggleTheme&&toggleTheme()">
       <span class="more-sheet-icon" style="font-size:1.15rem"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>

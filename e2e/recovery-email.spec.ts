@@ -144,7 +144,7 @@ test('Settings: saving a recovery email needs the current password and shows it 
   await expect(page.locator('#recRemoveBtn')).toHaveCount(0);
 });
 
-test('an account with no email is asked for one on open, and cannot skip it', async ({ page }) => {
+test('an account with no email is asked for one on open', async ({ page }) => {
   let saved = '';
   const calls = await mockRecovery(page, (c) => {
     if (c.action === 'status') return { body: { ok: true, email: saved, verified: false, canSend: true } };
@@ -157,8 +157,6 @@ test('an account with no email is asked for one on open, and cannot skip it', as
   await page.evaluate(() => (window as any).FluxRecovery.promptIfMissing((window as any).currentUser.id));
   const modal = page.locator('#fluxRecoveryModal');
   await expect(modal).toContainText('Add an email to your account', { timeout: 20000 });
-  // No "later" or close button: the only way out is to add one.
-  await expect(modal.locator('button')).toHaveCount(1);
 
   await page.fill('#frcEmail', 'not-an-email');
   await page.fill('#frcPw', 'Current-Pass-9');
@@ -170,6 +168,22 @@ test('an account with no email is asked for one on open, and cannot skip it', as
   await page.click('#frcSave');
   await expect(modal).toContainText('We sent a link to jane@example.com');
   expect(calls.find((c) => c.action === 'set_email')).toMatchObject({ email: 'jane@example.com', password: 'Current-Pass-9' });
+});
+
+test('Later closes the email question and it stays closed for a week', async ({ page }) => {
+  await mockRecovery(page, () => ({ body: { ok: true, email: '', verified: false, canSend: true } }));
+  const open = async () => {
+    await page.goto('/?e2e=1&scenario=teacher-workflow');
+    await page.waitForFunction(() => !!(window as any).FluxRecovery && !!(window as any).currentUser?.id, null, { timeout: 20000 });
+    await page.evaluate(() => (window as any).FluxRecovery.promptIfMissing((window as any).currentUser.id));
+  };
+  const modal = page.locator('#fluxRecoveryModal');
+  await open();
+  await page.locator('#frcLater').click({ timeout: 20000 });
+  await expect(modal).toHaveCount(0);
+  await open();
+  await page.waitForTimeout(5000);
+  await expect(modal).toHaveCount(0);
 });
 
 test('an account that already has an email is not asked', async ({ page }) => {

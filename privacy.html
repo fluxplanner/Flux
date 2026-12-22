@@ -40,7 +40,7 @@
   <a href="./" class="back">← Back to Flux Planner</a>
   <div class="logo">Flux Planner</div>
   <h1>Privacy Policy</h1>
-  <div class="updated">Last updated: November 2026</div>
+  <div class="updated">Last updated: December 2026</div>
 
   <div class="card">
     <p>Flux Planner is a student and educator productivity tool by <strong>Azfer Mohammed</strong>. This policy explains what data we collect, how we use it, and how we protect it — for students, teachers, counselors, and staff.</p>
@@ -76,7 +76,7 @@
 
   <h2>3. Where Data Is Stored</h2>
   <ul>
-    <li><strong>Supabase</strong> — planner and educator data in PostgreSQL with row-level security. The database enforces that you can only read your own rows; the developer cannot browse your planner through the app. Exceptions are the ones you create yourself, such as joining a teacher's class or opting in to share wellbeing signals with a counselor</li>
+    <li><strong>Supabase</strong> — planner and educator data in PostgreSQL with row-level security. The database rules let your account read only your own planner. Exceptions are the ones you create yourself, such as joining a teacher's class or opting in to share wellbeing signals with a counselor. Flux's owner runs that database and, like any service operator, can reach the data with administrator access; that access is used only to fix faults or when the law requires it</li>
     <li><strong>Your device</strong> — localStorage and sessionStorage cache for offline use and staff widget layout</li>
     <li><strong>AI providers</strong> — Groq (default chat), Anthropic (Claude, used for some AI features), Google Gemini (vision), and any model you connect yourself with your own key. Whatever you send to Flux AI is passed to the provider handling that request, and that provider's own policy applies to it</li>
     <li><strong>Claude MCP</strong> — OAuth tokens are stored hashed server-side; only allowlisted planner keys are readable/writable via the connector</li>

@@ -155,6 +155,7 @@
         if (ov && ov.closed) return { state: 'holiday', sentence: ov.note || 'School is closed today.' };
       }
     } catch (_) {}
+    try { if (window.fluxIsNoSchoolDay?.(dateStr)) return { state: 'holiday', sentence: 'No school today.' }; } catch (_) {}
     let isRest = false;
     try { isRest = typeof isBreak === 'function' && isBreak(dateStr); } catch (_) {}
     let isEducator = false;

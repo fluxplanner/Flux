@@ -264,6 +264,8 @@
 .ft-msg ul { margin: 0 0 8px; padding-left: 1.2em; }
 .ft-msg--me { justify-self: end; background: var(--ft-accent-soft); border: 1px solid var(--ft-accent-line); }
 .ft-msg--ai { justify-self: start; background: var(--ft-surface-2); border: 1px solid var(--ft-line); }
+.ft-msg--support { justify-self: stretch; max-width: none; background: var(--ft-accent-soft); border: 1px solid var(--ft-accent-line); }
+.ft-msg--support a { color: inherit; font-weight: 700; text-decoration: underline; }
 .ft-msg--err { justify-self: stretch; max-width: none; padding: 0; }
 .ft-msg-who { display: flex; align-items: center; gap: 6px; color: var(--ft-accent); font-size: .74rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .ft-msg-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }

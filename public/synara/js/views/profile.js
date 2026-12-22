@@ -456,7 +456,7 @@ function dataCard(state) {
       <div class="disclaimer">
         ${raw(icon('info', 16))}
         <span>
-          <strong>Your record stays on this device.</strong> No account needed, and
+          <strong>Your record is saved on this device.</strong> No account needed, and
           no analytics.${sync.available() ? ' Signed in to Flux, an encrypted copy and its key are kept in your Flux account unless you turn Sync off, so any device you sign in to can open it. Only you can reach it through Flux, but Flux’s own staff and systems could read it.' : ''}
           Clearing your browser's data deletes what's here, and it won't move to a new
           phone on its own, so download a backup now and then. The font comes from

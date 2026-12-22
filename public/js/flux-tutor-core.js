@@ -2087,11 +2087,11 @@
       q.scheme = [schemePoint(s)];
     } else if (command === 'Outline') {
       if (!support.length) return null;
-      q.prompt = person ? 'Outline the work of ' + name + '.' : 'Outline ' + name + '.';
+      q.prompt = person ? 'Outline the work of ' + name + '.' : 'Outline what is meant by “' + name + '” and give one fact about it.';
       q.scheme = [def, schemePoint(support[0])];
     } else if (command === 'Describe') {
       if (support.length < 2) return null;
-      q.prompt = person ? 'Describe the work of ' + name + '.' : 'Describe ' + name + '.';
+      q.prompt = person ? 'Describe the work of ' + name + '.' : 'Describe what is meant by “' + name + '”, with two facts about it.';
       q.scheme = [def].concat(support.slice(0, 2).map(schemePoint));
     } else if (command === 'Explain') {
       const why = support.filter((s) => CAUSE_RE.test(s.text) || EXPLAIN_RE.test(s.text));

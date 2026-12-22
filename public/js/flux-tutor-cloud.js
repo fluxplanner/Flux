@@ -39,6 +39,16 @@
     for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return ('0000000' + h.toString(16)).slice(-8) + ':' + text.length;
   }
+  /* The cloud keeps jsonb, which hands keys back in its own order, so a
+     fingerprint has to ignore the order. Comparing plain JSON made every sync
+     take back what it had just sent, save it, and sync again: the page redrew
+     itself every few seconds for as long as it was open. */
+  function ordered(v) {
+    if (Array.isArray(v)) return v.map(ordered);
+    if (!v || typeof v !== 'object') return v;
+    return Object.keys(v).sort().reduce((o, k) => { o[k] = ordered(v[k]); return o; }, {});
+  }
+  function hashOf(v) { return hash(JSON.stringify(ordered(v))); }
   function setStatus(state, message) {
     status = { state, at: new Date().toISOString(), message: message || '' };
     listeners.forEach((fn) => { try { fn(status); } catch (_) { /* listener */ } });
@@ -125,16 +135,16 @@
         try { await del(tok, id); delete state[id]; } catch (_) { /* next time */ }
         continue;
       }
-      const rh = hash(JSON.stringify(r.data));
+      const rh = hashOf(r.data);
       const seen = state[id];
-      if (seen && seen.h === rh && seen.at === r.updated_at) continue;
+      if (seen && seen.at === r.updated_at) continue;   // nothing new in the cloud since the last look
       if (!localIds.has(id) && seen) {
         // Synced before and gone from this device: deleted for good here.
         try { await del(tok, id); delete state[id]; } catch (_) { /* next time */ }
         continue;
       }
       const local = localIds.has(id) ? await store.get(id) : null;
-      const lh = local ? hash(JSON.stringify(local)) : '';
+      const lh = local ? hashOf(local) : '';
       if (local && lh === rh) { state[id] = { h: rh, at: r.updated_at }; continue; }
       const localChanged = local && (!seen || seen.h !== lh);
       if (localChanged) {
@@ -145,7 +155,7 @@
       const res = await store.save(r.data, { touch: false, force: true });
       if (res && res.ok) {
         const now2 = await store.get(id);
-        state[id] = { h: now2 ? hash(JSON.stringify(now2)) : rh, at: r.updated_at };
+        state[id] = { h: now2 ? hashOf(now2) : rh, at: r.updated_at };
         touched.add(id);
         localIds.add(id);
         pulled++;
@@ -157,10 +167,9 @@
       if (touched.has(m.id)) continue;
       const set = await store.get(m.id);
       if (!set) continue;
-      const text = JSON.stringify(set);
-      const h = hash(text);
+      const h = hashOf(set);
       if (state[m.id] && state[m.id].h === h) continue;
-      if (text.length > MAX_BYTES) { state[m.id] = { h, at: '', tooBig: true }; continue; }
+      if (JSON.stringify(set).length > MAX_BYTES) { state[m.id] = { h, at: '', tooBig: true }; continue; }
       try {
         const out = await rest(tok, TABLE + '?on_conflict=user_id,item_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=representation', body: [{ item_id: m.id, kind: 'set', data: set }] });
         state[m.id] = { h, at: out && out[0] ? out[0].updated_at : '' };
@@ -173,9 +182,9 @@
     const lp = readLs(PROFILE_KEY, null);
     const merged = mergeProfile(lp, pr && pr.data);
     if (merged) {
-      const mh = hash(JSON.stringify(merged));
-      if (!lp || hash(JSON.stringify(lp)) !== mh) { writeLs(PROFILE_KEY, merged); pulled++; }
-      if (!pr || hash(JSON.stringify(pr.data)) !== mh) {
+      const mh = hashOf(merged);
+      if (!lp || hashOf(lp) !== mh) { writeLs(PROFILE_KEY, merged); pulled++; }
+      if (!pr || hashOf(pr.data) !== mh) {
         try {
           await rest(tok, TABLE + '?on_conflict=user_id,item_id', { method: 'POST', prefer: 'resolution=merge-duplicates', body: [{ item_id: 'profile', kind: 'profile', data: merged }] });
           pushed++;

@@ -49,7 +49,7 @@ test.describe('Name + password sign-in', () => {
     /* type=email would make a phone keyboard demand an @ sign for a value that
        must never contain one. */
     expect(form.type, 'a name field must not be type=email').toBe('text');
-    expect(form.label).toBe('Name');
+    expect(form.label).toBe('Username');
     expect(form.hasOldEmailField, 'the old email field is still there').toBe(false);
     /* Google sign-in would match the old identity and could restore the
        pre-conversion address, silently undoing the switch to names. */

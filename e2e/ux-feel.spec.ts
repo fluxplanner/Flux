@@ -41,6 +41,9 @@ test('ticking a task sends out one ring, and none with motion off', async ({ pag
 });
 
 test('Edit starts at its task row, ends in place, and saving pulses the row', async ({ page }) => {
+  // From midday the "due in the next 12 hours" card pushes the rows below a
+  // 720px screen, and a row that is off screen does not pulse.
+  await page.setViewportSize({ width: 1280, height: 1100 });
   await seed(page);
   const start = await page.evaluate(() => {
     const row = document.querySelector('#taskList [data-task-id="1002"]')!.getBoundingClientRect();

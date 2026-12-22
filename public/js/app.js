@@ -915,7 +915,9 @@ if('serviceWorker' in navigator){
   const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   function show(mode){
-    const card=document.getElementById('fluxInstallCard');
+    // Not #fluxInstallCard: that is the phone pop-up (flux-install-prompt.js),
+    // which never appeared while this card had its id.
+    const card=document.getElementById('fluxInstallSettingsCard');
     if(!card)return;
     if(mode==='hide'){card.style.display='none';return;}
     card.style.display='';
@@ -1178,6 +1180,16 @@ async function breakItDown(taskId){
    asks the questions and turns each session into a task on its day, tied to
    its parent by planOf, so it shows in Today and on the calendar like any
    other. Planning again replaces the sessions not done yet and keeps the rest. */
+/** Counted from the sessions that still exist, so deleting one renumbers the rest. */
+function fluxPlanStepLabel(t){
+  const ps=fluxPlanPieces(t.planOf).filter(x=>!x.weekBlock).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.planPart||0)-(b.planPart||0));
+  return`Step ${ps.findIndex(x=>String(x.id)===String(t.id))+1} of ${ps.length}`;
+}
+/** Open tasks as a student counts them: a planned session belongs to its task. */
+function fluxOpenTaskCount(){
+  const open=tasks.filter(t=>t&&!t.done),ids=new Set(open.map(t=>String(t.id)));
+  return open.filter(t=>t.planOf==null||!ids.has(String(t.planOf))).length;
+}
 function fluxPlanPieces(id){return tasks.filter(x=>x.planOf!=null&&String(x.planOf)===String(id));}
 function fluxPlanTask(id){return tasks.find(x=>String(x.id)===String(id));}
 function fluxPlanValues(t){
@@ -1204,7 +1216,7 @@ function fluxPlanCompute(t,vals){
   const busy=(d)=>tasks.filter(x=>!x.done&&x.date===d&&String(x.id)!==String(t.id)&&!own.has(String(x.id)))
     .reduce((s,x)=>s+(x.planOf!=null?(x.estTime||0):15),0);
   return P.plan({totalMin:Math.max(0,vals.total-doneMin),start:vals.start,due:t.date,maxPerDay:vals.max,skipWeekends:vals.skipWk,
-    skip:(d)=>{try{return typeof isBreak==='function'&&isBreak(d);}catch(_){return false;}},busy,steps:P.stepsFor(t.type,t.subtasks)});
+    skip:(d)=>isBreak(d)||fluxIsNoSchoolDay(d),busy,steps:P.stepsFor(t.type,t.subtasks)});
 }
 function fluxPlanPreview(t){
   const box=document.getElementById('planPreview'),go=document.getElementById('planGo');
@@ -1222,7 +1234,8 @@ function fluxPlanPreview(t){
   const most=Math.max(...r.sessions.map(s=>s.minutes));
   box.innerHTML='<ol class="plan-list">'+r.sessions.map(s=>`<li><span class="plan-day">${esc(day(s.date))}</span><span class="plan-min">${s.minutes} min</span><span class="plan-what">${esc(s.label)}</span></li>`).join('')+'</ol>'
     +`<div class="plan-sum">${r.sessions.length} session${r.sessions.length===1?'':'s'} · done by ${esc(day(lastDay))}${lastDay<t.date?', the day before it’s due':''}</div>`
-    +(r.tight?`<div class="plan-warn">Tight: some days need up to ${most} minutes. Start sooner, raise “Most a day”${vals.skipWk?', or work on weekends':''}.</div>`:'');
+    +(r.tight?`<div class="plan-warn">Tight: some days need up to ${most} minutes. Start sooner, raise “Most a day”${vals.skipWk?', or work on weekends':''}.</div>`:'')
+    +(r.sessions.some(s=>fluxIsNoSchoolDay(s.date))?'<div class="plan-warn">There are no school days left before this is due, so some of these are on days off.</div>':'');
   if(go){go.disabled=false;go.textContent=`Add ${r.sessions.length} session${r.sessions.length===1?'':'s'} to my planner`;}
 }
 function closePlanItOut(){const m=document.getElementById('planItOutModal');if(m)m.remove();}
@@ -1286,7 +1299,8 @@ function confirmPlanItOut(id){
   const first=r.sessions[0];
   showToast(`Added ${r.sessions.length} session${r.sessions.length===1?'':'s'}. The first is ${first.date===todayStr()?'today':fmtFluxDate(first.date,'weekday')}.`,'success');
 }
-function planItOutFromEdit(){const id=editingId;saveEdit();openPlanItOut(id);}
+/* Edit task stays open underneath, so closing the plan returns to it. */
+function planItOutFromEdit(){const id=editingId;if(saveEdit(true)!==false)openPlanItOut(id);}
 window.openPlanItOut=openPlanItOut;window.closePlanItOut=closePlanItOut;window.planItOutFromEdit=planItOutFromEdit;
 
 /* Plan my week (flux-week-plan-ui.js) keeps its study blocks as tasks the same
@@ -1715,6 +1729,7 @@ function saveJournalLine(){
   const line=inp.value.trim();if(!line)return;
   const j=load('flux_journal_lines',{});
   j[todayStr()]=line;save('flux_journal_lines',j);
+  if(window.FluxSupport?.concerning(line))fluxShowMoodSupport('That sounds really hard, and you deserve help with it right now.');
   showToast('Saved','success');
 }
 function loadJournalLineUI(){
@@ -1932,7 +1947,7 @@ function flushTasksOffRestDays(){
   }
   return n;
 }
-const PANEL_TITLES={dashboard:'Dashboard',calendar:'Calendar',school:'School Info',notes:'Notebook',notebook:'Notebook',timer:'Time',canvas:'Connect',google:'Google',profile:'Profile',goals:'College Prep',mood:'Mood',ai:'Flux AI',toolbox:'Study Tools',references:'Study Tools',settings:'Settings',teacherDashboard:'Teacher Dashboard',counselorDashboard:'Counselor Dashboard',counselorWorkspace:'Caseload tools',adminDashboard:'School',lessonHub:'Lesson Hub',teacherResources:'Resources',counselorMeetings:'Meetings',adminOps:'Operations',staffWorkboard:'Workboard',staffHub:'Work hub',staffMessages:'Messages',staffTasks:'Tasks',staffMeetingNotes:'Meeting notes',staffPD:'Development',staffWellbeing:'Wellbeing',staffResources:'Resources',staffPersonalHub:'Personal hub',schoolFeedPanel:'School feed',parentPortal:'Family'};
+const PANEL_TITLES={dashboard:'Dashboard',calendar:'Calendar',school:'School Info',notes:'Notebook',notebook:'Notebook',timer:'Time',canvas:'Connect',google:'Connect',readingLog:'Reading Log',profile:'Profile',goals:'College Prep',mood:'Mood',ai:'Flux AI',toolbox:'Study Tools',references:'Study Tools',settings:'Settings',teacherDashboard:'Teacher Dashboard',counselorDashboard:'Counselor Dashboard',counselorWorkspace:'Caseload tools',adminDashboard:'School',lessonHub:'Lesson Hub',teacherResources:'Resources',counselorMeetings:'Meetings',adminOps:'Operations',staffWorkboard:'Workboard',staffHub:'Work hub',staffMessages:'Messages',staffTasks:'Tasks',staffMeetingNotes:'Meeting notes',staffPD:'Development',staffWellbeing:'Wellbeing',staffResources:'Resources',staffPersonalHub:'Personal hub',schoolFeedPanel:'School feed',parentPortal:'Family'};
 
 // ══ Time / format helpers (used by educator dashboards + onboarding) ══
 function getTimeGreeting(){
@@ -2970,7 +2985,6 @@ function updateModeSwitchUI(){
     bar.style.display='none';
     try{applyRoleUI();}catch(_){}
     try{applyModeToNav(false);}catch(_){}
-    try{syncStudentEducatorUpgradeCard();}catch(_){}
     return;
   }
   bar.style.display='flex';
@@ -3032,7 +3046,6 @@ function updateModeSwitchUI(){
   }else{
     fluxNavHome('dashboard');
   }
-  try{syncStudentEducatorUpgradeCard();}catch(_){}
   try{if(typeof checkForActiveAnnouncements==='function')void checkForActiveAnnouncements();}catch(_){}
   try{if(window.FluxSchoolEmergency?.refresh)void FluxSchoolEmergency.refresh();}catch(_){}
 }
@@ -3055,8 +3068,18 @@ function fluxParseLocalYMD(s){
   return x;
 }
 function fluxIsWeekend(d){const w=d.getDay();return w===0||w===6;}
+/** A day the loaded school calendar marks as "No school" (flux-school-calendars.js).
+ *  Kept apart from isBreak(): rest days move the tasks due on them, and a real
+ *  due date during a break must not move. */
+function fluxIsNoSchoolDay(dateStr){
+  return load('flux_events',[]).some(e=>e&&e.date===dateStr&&e.src&&/^no school/i.test(e.title||''));
+}
+window.fluxIsNoSchoolDay=fluxIsNoSchoolDay;
 /** Cycle label for a calendar day, or '' — uses flux_cycle_config or legacy AB_MAP. */
 function getCycleDayLabel(dateStr){
+  // A closed day still uses up its slot in the rotation (that is how IAE's
+  // printed calendar works), but nobody has an "A day" at home: no label.
+  if(fluxIsNoSchoolDay(dateStr))return'';
   const cfg=load('flux_cycle_config',null);
   if(cfg&&cfg.enabled&&cfg.pattern&&cfg.anchorDate){
     const pat=cfg.pattern.map(x=>String(x).trim()).filter(Boolean);
@@ -3126,11 +3149,20 @@ function formatCalTimeShort(t){
   const hr=h%12||12;
   return mins==='00'?`${hr}${ap}`:`${hr}:${mins}${ap}`;
 }
+/** The day a weekly activity was added: it does not appear before that. Rules
+ *  made in the app have a Date.now() id; imported ones have no start. */
+function fluxWeeklyRuleStart(r){
+  const ms=Number(r&&r.id);
+  return ms>1.5e12&&ms<5e12?fluxLocalYMD(new Date(ms)):'';
+}
 function weeklyVirtualEventsForDate(dateStr){
   const d=fluxParseLocalYMD(dateStr);
   if(!d)return[];
   const wd=d.getDay();
-  return getWeeklyRules().filter(r=>r.enabled!==false&&Array.isArray(r.weekdays)&&r.weekdays.includes(wd)).map(r=>({
+  const closed=fluxIsNoSchoolDay(dateStr);
+  return getWeeklyRules().filter(r=>r.enabled!==false&&Array.isArray(r.weekdays)&&r.weekdays.includes(wd)
+    // A school activity does not meet on a no-school day; one outside school still can.
+    &&!(closed&&fluxEventScope(r)==='school')&&dateStr>=fluxWeeklyRuleStart(r)).map(r=>({
     id:'w_'+r.id,
     ruleId:r.id,
     title:r.title,
@@ -3690,128 +3722,6 @@ const precise=n=>Number(n).toFixed(4);
 // FluxEsc (core/flux-esc.js) also escapes quotes — the old copy here didn't.
 const esc=window.FluxEsc.html;
 window.esc=esc; // 144 cross-module reads expected this on window
-/** Settings → Account: lets student-role accounts become educators so Work/Personal mode appears. */
-function syncStudentEducatorUpgradeCard(){
-  const card=document.getElementById('studentEducatorUpgradeCard');
-  if(!card)return;
-  let imp=false;
-  try{imp=!!(window.FluxImpersonate&&FluxImpersonate.active&&FluxImpersonate.active());}catch(_){}
-  const u=(typeof currentUser!=='undefined'&&currentUser)||window.currentUser;
-  const show=!!u&&typeof FluxRole!=='undefined'&&FluxRole.current==='student'&&!imp;
-  card.style.display=show?'block':'none';
-}
-window.syncStudentEducatorUpgradeCard=syncStudentEducatorUpgradeCard;
-
-/** Self-serve when the signed-in email is not in FluxStaffDirectory. */
-function showPersonalEducatorSelfSignupModal(){
-  return new Promise((resolve)=>{
-    if(document.getElementById('personalEducatorSelfModal')){resolve(null);return;}
-    const u=(typeof currentUser!=='undefined'&&currentUser)||window.currentUser;
-    const p=typeof load==='function'?load('profile',{}):{};
-    const defaultName=String(p.name||fluxLoadStoredString('flux_user_name','')||u?.user_metadata?.full_name||'').trim();
-    const ov=document.createElement('div');
-    ov.id='personalEducatorSelfModal';
-    ov.style.cssText='position:fixed;inset:0;background:rgba(5,8,16,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:9990;display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto';
-    ov.innerHTML=`
-      <div style="max-width:480px;width:100%;background:var(--card);border:1px solid var(--border2);border-radius:22px;padding:26px;box-shadow:0 24px 80px rgba(0,0,0,.55)">
-        <h2 style="margin:0 0 8px;font-size:1.25rem;font-weight:900" class="flux-color-title">Enable school workspace</h2>
-        <p style="font-size:.82rem;color:var(--muted2);margin:0 0 18px;line-height:1.55">You’re quick-added as a student. If you use Flux as <strong>faculty or staff</strong> too, save your role here. We’ll turn on <strong>Work mode</strong> (teacher tools). You can switch to <strong>Personal</strong> anytime in the bar at the top.</p>
-        <label style="display:block;font-size:.72rem;color:var(--muted);margin-bottom:4px">Role</label>
-        <select id="pesRole" style="width:100%;padding:10px;font-size:.9rem;border-radius:10px;background:var(--card2);border:1px solid var(--border2);color:var(--text);margin-bottom:12px">
-          <option value="teacher">Teacher</option>
-          <option value="counselor">Counselor</option>
-          <option value="staff">Staff / Admin</option>
-        </select>
-        <label style="display:block;font-size:.72rem;color:var(--muted);margin-bottom:4px">Name</label>
-        <input id="pesName" type="text" style="width:100%;padding:10px;font-size:.9rem;border-radius:10px;background:var(--card2);border:1px solid var(--border2);color:var(--text);margin-bottom:12px;box-sizing:border-box" value="${esc(defaultName)}" placeholder="e.g. Ms. Lee">
-        <label style="display:block;font-size:.72rem;color:var(--muted);margin-bottom:4px" id="pesSubjLabel">Subject (optional)</label>
-        <input id="pesSubject" type="text" style="width:100%;padding:10px;font-size:.9rem;border-radius:10px;background:var(--card2);border:1px solid var(--border2);color:var(--text);margin-bottom:16px;box-sizing:border-box" placeholder="e.g. Biology">
-        <div id="pesErr" style="display:none;font-size:.78rem;color:var(--red);margin-bottom:12px"></div>
-        <div style="display:flex;gap:10px">
-          <button type="button" id="pesCancel" style="flex:0 0 auto;padding:12px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--border2);color:var(--muted2);font-weight:700;cursor:pointer">Cancel</button>
-          <button type="button" id="pesGo" style="flex:1;padding:12px;border-radius:12px;background:var(--accent);color:#0a0d18;font-weight:800;border:none;cursor:pointer">Save &amp; enable</button>
-        </div>
-      </div>`;
-    document.body.appendChild(ov);
-    const roleSel=document.getElementById('pesRole');
-    const subjLabel=document.getElementById('pesSubjLabel');
-    const subjIn=document.getElementById('pesSubject');
-    function subjRow(){
-      const r=roleSel?.value||'teacher';
-      const show=r==='teacher';
-      if(subjLabel)subjLabel.style.display=show?'block':'none';
-      if(subjIn)subjIn.style.display=show?'block':'none';
-    }
-    roleSel?.addEventListener('change',subjRow);
-    subjRow();
-    const close=(v)=>{ov.remove();resolve(v);};
-    document.getElementById('pesCancel')?.addEventListener('click',()=>close(null));
-    document.getElementById('pesGo')?.addEventListener('click',()=>{
-      const role=roleSel?.value||'teacher';
-      const name=(document.getElementById('pesName')?.value||'').trim();
-      const subject=(document.getElementById('pesSubject')?.value||'').trim();
-      const errEl=document.getElementById('pesErr');
-      if(!name){if(errEl){errEl.textContent='Please enter your name.';errEl.style.display='block';}return;}
-      if(errEl)errEl.style.display='none';
-      close({role,name,subject:role==='teacher'?subject:'',email:String(u?.email||'').toLowerCase().trim()});
-    });
-  });
-}
-
-async function commitEducatorRoleFromUpgrade(det){
-  const u=(typeof currentUser!=='undefined'&&currentUser)||window.currentUser;
-  const sb=typeof getSB==='function'?getSB():null;
-  if(!u||!sb||!det||!det.role)return;
-  const displayName=det.name||det.display_name||u.user_metadata?.full_name||u.email?.split('@')[0]||null;
-  const {error}=await sb.from('user_roles').upsert({
-    user_id:u.id,
-    role:det.role,
-    display_name:displayName,
-    subject:det.subject||null,
-    school:(window.FluxSchool?.IAE?.name||'International Academy East'),
-    updated_at:new Date().toISOString(),
-  });
-  if(error){
-    if(typeof showToast==='function')showToast('Could not update account: '+error.message,'error');
-    return;
-  }
-  if(det.role==='counselor'){
-    try{await ensureCounselorRecord(sb,'counselor');}catch(_){}
-  }
-  try{await FluxRole.load();}catch(_){}
-  window._userRole=FluxRole.current;
-  try{await fluxRouteAfterAuth('verification');}catch(_){}
-  try{syncStudentEducatorUpgradeCard();}catch(_){}
-  if(typeof showToast==='function')showToast('School workspace on. Use Work / Personal at the top anytime.','success');
-}
-
-async function startUpgradeToSchoolWorkspace(){
-  try{
-    const u=(typeof currentUser!=='undefined'&&currentUser)||window.currentUser;
-    if(!u){if(typeof showToast==='function')showToast('Sign in first.','info');return;}
-    try{await FluxRole.load();}catch(_){}
-    if(FluxRole.current!=='student'){
-      if(typeof showToast==='function')showToast('You already have educator access. Use Work / Personal at the top.','info');
-      return;
-    }
-    const email=String(u.email||'').toLowerCase().trim();
-    const dirRec=window.FluxStaffDirectory?.findByEmail?.(email)||null;
-    let det=null;
-    if(dirRec){
-      if(typeof showToast==='function')showToast('Confirm your staff directory entry…','info');
-      det=await showStaffDetailsForm();
-    }else{
-      det=await showPersonalEducatorSelfSignupModal();
-    }
-    if(!det||!det.role)return;
-    await commitEducatorRoleFromUpgrade(det);
-  }catch(e){
-    console.warn('[Flux] startUpgradeToSchoolWorkspace',e);
-    if(typeof showToast==='function')showToast('Something went wrong. Try again.','error');
-  }
-}
-window.startUpgradeToSchoolWorkspace=startUpgradeToSchoolWorkspace;
-
 const strip=html=>esc(String(html??'').replace(/<[^>]*>?/g,'')).slice(0,120);
 // Canonical "today" for every surface (23 modules delegate to window.todayStr).
 // Must be LOCAL and live: toISOString() rolls over at UTC midnight, which put
@@ -3998,6 +3908,9 @@ function nav(id,btn,navOpt){
     }
   }catch(e){}
   syncPanelScrollLayout();
+  // On a phone the brand is the only text in the top bar, so it names the page.
+  const mobTitle=document.querySelector('.topbar-mob-brand-text');
+  if(mobTitle)mobTitle.textContent=id==='dashboard'?'Flux':(PANEL_TITLES[id]||'Flux');
   const tTitle=document.getElementById('topbarTitle');
   if(tTitle){
     if(id==='canvas')tTitle.textContent=PANEL_TITLES.canvas||'Canvas';
@@ -4509,8 +4422,38 @@ function closeDrawer(){document.getElementById('drawerOverlay').classList.remove
 
 // ══ TASKS ══
 function calcUrgency(task){const now=new Date();now.setHours(0,0,0,0);const days=task.date?Math.max(0,Math.floor((new Date(task.date+'T00:00:00')-now)/86400000)):99;const pMap={high:3,med:2,low:1};return(pMap[task.priority]||2)*(task.difficulty||3)/Math.max(days,0.5);}
+/** Say what is wrong with a field, right under it, and put the cursor there.
+ *  Clears itself on the next edit. Always returns false: `return fluxFieldError(…)`. */
+function fluxFieldError(field,msg){
+  const el=typeof field==='string'?document.getElementById(field):field;
+  if(!el){showToast(msg,'warning');return false;}
+  const more=el.closest('details');if(more)more.open=true;
+  const id=(el.id||'field')+'-error';
+  let box=document.getElementById(id);
+  if(!box){
+    box=document.createElement('div');box.id=id;box.className='flux-field-error';box.setAttribute('role','alert');
+    // Below the whole row when the field shares it with a button or a second field.
+    const at=el.parentElement&&el.parentElement.style.display==='flex'?el.parentElement:el;
+    at.insertAdjacentElement('afterend',box);
+  }
+  box.textContent=msg;
+  el.setAttribute('aria-invalid','true');el.setAttribute('aria-describedby',id);
+  const clear=()=>{box.remove();el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');};
+  el.addEventListener('input',clear,{once:true});el.addEventListener('change',clear,{once:true});
+  try{el.focus();}catch(_){}
+  return false;
+}
+/** A number field: its value, `empty` when blank, or false after showing the message. */
+function fluxNumberField(id,min,max,empty,msg){
+  const el=document.getElementById(id);
+  if(!el||(el.value===''&&!el.validity?.badInput))return empty;
+  const n=Number(el.value);
+  return el.validity?.badInput||!isFinite(n)||n<min||n>max?fluxFieldError(el,msg):n;
+}
+window.fluxFieldError=fluxFieldError;window.fluxNumberField=fluxNumberField;
 function addTask(){
-  const rawName=document.getElementById('taskName').value.trim();if(!rawName)return;
+  const rawName=document.getElementById('taskName').value.trim();if(!rawName)return fluxFieldError('taskName','Give the task a title first.');
+  const difficulty=fluxNumberField('taskDifficulty',1,5,3,'Difficulty goes from 1 (easy) to 5 (hard).');if(difficulty===false)return false;
   // Fill the fields from the title once more (a pasted title fires no input
   // event), then save the name without the date / time / priority words.
   const parsedTitle=ntReadTitle();
@@ -4518,7 +4461,7 @@ function addTask(){
   const wo=(document.getElementById('taskWaitingOn')?.value||'').trim();
   const _recTypeAdd=(document.getElementById('taskRecurringType')?.value)||'none';
   const staffPersonal=fluxIsStaffPersonalMode();
-  const task={id:Date.now(),name,date:document.getElementById('taskDate').value,subject:staffPersonal?'':(document.getElementById('taskSubject')?.value||''),priority:document.getElementById('taskPriority').value,type:document.getElementById('taskType').value,estTime:parseInt(document.getElementById('taskEstTime').value)||0,difficulty:parseInt(document.getElementById('taskDifficulty').value)||3,notes:document.getElementById('taskNotes').value.trim(),time:document.getElementById('taskTime')?.value||'',subtasks:[],done:false,rescheduled:0,createdAt:Date.now(),srsEnabled:document.getElementById('taskSRS')?.checked||false,recurringType:_recTypeAdd!=='none'?_recTypeAdd:undefined,recurringWeekly:_recTypeAdd==='weekly'||!!document.getElementById('taskRecurringWeekly')?.checked,waitingOn:wo||undefined,scope:staffPersonal?'outside':'school'};
+  const task={id:Date.now(),name,date:document.getElementById('taskDate').value,subject:staffPersonal?'':(document.getElementById('taskSubject')?.value||''),priority:document.getElementById('taskPriority').value,type:document.getElementById('taskType').value,estTime:parseInt(document.getElementById('taskEstTime').value)||0,difficulty:Math.round(difficulty),notes:document.getElementById('taskNotes').value.trim(),time:document.getElementById('taskTime')?.value||'',subtasks:[],done:false,rescheduled:0,createdAt:Date.now(),srsEnabled:document.getElementById('taskSRS')?.checked||false,recurringType:_recTypeAdd!=='none'?_recTypeAdd:undefined,recurringWeekly:_recTypeAdd==='weekly'||!!document.getElementById('taskRecurringWeekly')?.checked,waitingOn:wo||undefined,scope:staffPersonal?'outside':'school'};
   if(FLUX_FLAGS.PAYMENTS_ENABLED&&FLUX_FLAGS.ENFORCE_TASK_LIMITS){
     const activeTasks=tasks.filter(t=>!t.done).length;
     const maxTasks=FLUX_PLANS[_entitlement.plan]?.maxActiveTasks??Infinity;
@@ -4699,7 +4642,7 @@ function updateTopbarStats(){
   // to beat every responsive rule, so the pill could not be hidden on phones.
   const [state,text]=overdue.length?['overdue',overdue.length+' overdue']
     :today.length?['today',today.length+' due today']
-    :active.length?['open',active.length+' tasks']:['done','✓ All done'];
+    :active.length?['open',fluxOpenTaskCount()+(fluxOpenTaskCount()===1?' task':' tasks')]:['done','✓ All done'];
   pill.hidden=false;pill.style.display='';
   pill.dataset.state=state;pill.textContent=text;
   if(before&&pill.textContent!==before){try{window.FluxMotionMore?.bump(pill);}catch(_){}}
@@ -4822,7 +4765,7 @@ function renderFlatDashHead(){
   }catch(_){}
   const date=d0.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
   const html=`<div><h2 class="fx-head-date">${esc(date)}</h2><p class="fx-head-sub">${esc(sub)}</p></div>`
-    +`<div class="fx-head-stats"><div class="fx-stat"><b>${open.length}</b><small>open</small></div>`
+    +`<div class="fx-head-stats"><div class="fx-stat"><b>${fluxOpenTaskCount()}</b><small>open</small></div>`
     +`<div class="fx-stat${overdue?' is-bad':''}"><b>${overdue}</b><small>overdue</small></div>${countdown}</div>`;
   if(head.dataset.fx!==html){head.innerHTML=html;head.dataset.fx=html;}
 }
@@ -4946,7 +4889,13 @@ async function autoSplitEditSubtasks(ev){
   if(btn){btn.disabled=true;btn.textContent='Thinking…';}
   try{
     const r=await fluxSuggestSteps({name:title,type:document.getElementById('editType')?.value||'',notes:document.getElementById('editNotes')?.value||''});
-    ta.value=r.steps.join('\n');
+    // Added under what is already typed, never in place of it.
+    // Asking again with nothing edited swaps the last suggestion for the new one.
+    const last=ta._fluxSuggested;
+    const mine=last&&last.after===ta.value?last.mine:ta.value.split('\n').map(s=>s.trim()).filter(Boolean);
+    const have=new Set(mine.map(s=>s.toLowerCase()));
+    ta.value=mine.concat(r.steps.filter(s=>!have.has(String(s).trim().toLowerCase()))).join('\n');
+    ta._fluxSuggested={mine,after:ta.value};
     if(typeof showToast==='function')showToast(r.ai?'Steps suggested. Edit them as you like.':'Here are the usual steps for this kind of task.','success');
   }finally{
     if(btn){btn.disabled=false;btn.textContent=label||'Suggest steps';}
@@ -4979,7 +4928,7 @@ function fluxRenderDashMob(){
   const overdue=activeTasks.filter(t=>t.date&&t.date<todayIso).length;
   const high=activeTasks.filter(t=>t.priority==='high').length;
   const setN=(id,n)=>{ const el=document.getElementById(id); if(el)el.textContent=String(n); };
-  setN('dashMobStatTasks',activeTasks.length);
+  setN('dashMobStatTasks',fluxOpenTaskCount());
   setN('dashMobStatDone',doneToday);
   setN('dashMobStatOverdue',overdue);
   setN('dashMobStatHigh',high);
@@ -5426,9 +5375,9 @@ ${bulk}
 <div class="task-tags task-meta-line">
 ${sub?`<span class="task-chip task-chip-subject">${sub.icon?sub.icon+' ':''}${sub.short}</span>`:''}
 ${priChip}
-${ds?`<span class="task-chip task-chip-due ${isOver?'overdue':''}${isToday?' due-today':''}" onclick="event.stopPropagation();openInlineDatePicker(${t.id},this)" title="Click to change date" style="cursor:pointer">${ds}${isNP?' '+restEmoji:''}</span>`:`<span class="task-chip task-chip-nodate" onclick="event.stopPropagation();openInlineDatePicker(${t.id},this)" title="Add due date" style="cursor:pointer;opacity:.42">+ date</span>`}
+${ds?`<span class="task-chip task-chip-due ${isOver?'overdue':''}${isToday?' due-today':''}" onclick="event.stopPropagation();openInlineDatePicker(${t.id},this)" title="Click to change date" style="cursor:pointer">${ds}${t.time&&!t.weekBlock?' · '+esc(fmtTime(t.time)):''}${isNP?' '+restEmoji:''}</span>`:`<span class="task-chip task-chip-nodate" onclick="event.stopPropagation();openInlineDatePicker(${t.id},this)" title="Add due date" style="cursor:pointer;opacity:.42">+ date</span>`}
 ${waitChip}${recChip}${snz}
-${t.planOf!=null&&t.planParts&&!t.weekBlock?`<span class="task-chip task-chip-plan" title="Part of a plan: open it to change the days" onclick="event.stopPropagation();openPlanItOut(${fluxIdArg(t.planOf)})" style="cursor:pointer">Step ${t.planPart} of ${t.planParts}</span>`:''}${fluxWeekPlanChip(t)}${t.plan&&!t.done?(()=>{const ps=tasks.filter(x=>x.planOf!=null&&String(x.planOf)===String(t.id));return ps.length?`<span class="task-chip task-chip-plan" title="Open the plan" onclick="event.stopPropagation();openPlanItOut(${fluxIdArg(t.id)})" style="cursor:pointer">Planned · ${ps.filter(x=>x.done).length}/${ps.length}</span>`:'';})():''}
+${t.planOf!=null&&t.planParts&&!t.weekBlock?`<span class="task-chip task-chip-plan" title="Part of a plan: open it to change the days" onclick="event.stopPropagation();openPlanItOut(${fluxIdArg(t.planOf)})" style="cursor:pointer">${fluxPlanStepLabel(t)}</span>`:''}${fluxWeekPlanChip(t)}${t.plan&&!t.done?(()=>{const ps=tasks.filter(x=>x.planOf!=null&&String(x.planOf)===String(t.id));return ps.length?`<span class="task-chip task-chip-plan" title="Open the plan" onclick="event.stopPropagation();openPlanItOut(${fluxIdArg(t.id)})" style="cursor:pointer">Planned · ${ps.filter(x=>x.done).length}/${ps.length}</span>`:'';})():''}
 ${(t.fluxTags||[]).length?(t.fluxTags||[]).map(tg=>`<span class="task-chip" style="background:rgba(var(--purple-rgb),.1);border-color:rgba(var(--purple-rgb),.22);font-size:.6rem">${esc(tg)}</span>`).join(''):''}
 <span class="task-chip" style="background:rgba(255,255,255,.02);color:var(--muted);border:1px solid rgba(255,255,255,.04)">${ti.l}</span>
 </div>
@@ -5449,9 +5398,9 @@ ${stBar}${frictionBadge}${srsBadge}
      Keep this at three. Anything new belongs in the Edit modal or the
      right-click menu, not here. -->
 <div class="task-actions">
-${!t.done&&!_taskBulkMode?`<button type="button" class="task-action-btn" onclick="event.stopPropagation();startTimerFromTask(${t.id})" title="Start focus timer">⏱</button>`:''}
-<button class="task-action-btn" onclick="openEdit(${t.id})" title="Edit">✎</button>
-<button class="task-action-btn" onclick="deleteTask(${t.id})" title="Delete">✕</button>
+${!t.done&&!_taskBulkMode?`<button type="button" class="task-action-btn" onclick="event.stopPropagation();startTimerFromTask(${t.id})" title="Start focus timer" aria-label="Start a focus timer for ${escapeAttr(t.name||'task')}">⏱</button>`:''}
+<button class="task-action-btn" onclick="openEdit(${t.id})" title="Edit" aria-label="Edit ${escapeAttr(t.name||'task')}">✎</button>
+<button class="task-action-btn" onclick="deleteTask(${t.id})" title="Delete" aria-label="Delete ${escapeAttr(t.name||'task')}">✕</button>
 </div>
 </div>`;
   };
@@ -5975,7 +5924,7 @@ function setEnergy(v){
   save('flux_energy',n);
   const emojis=['','😴','😕','😐','😊','🚀'];const labels=['','Very Low','Low','Neutral','Good','Peak'];const el=document.getElementById('energyEmoji');if(el)el.textContent=emojis[n];const lb=document.getElementById('energyLabel');if(lb)lb.textContent=labels[n];renderSmartSug();
 }
-function openEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editingId=id;document.getElementById('editText').value=t.name;{const es=document.getElementById('editSubject');if(t.subject&&es&&![...es.options].some(o=>o.value===t.subject)){const o=document.createElement('option');o.value=t.subject;o.textContent=t.subject;es.appendChild(o);}if(es)es.value=t.subject||'';}document.getElementById('editPriority').value=t.priority||'med';document.getElementById('editType').value=t.type||'hw';document.getElementById('editDue').value=t.date||'';document.getElementById('editEstTime').value=t.estTime||'';document.getElementById('editDifficulty').value=t.difficulty||3;document.getElementById('editSubtasks').value=(t.subtasks||[]).map(s=>s.text).join('\n');document.getElementById('editNotes').value=t.notes||'';const er=document.getElementById('editRecurringWeekly');if(er)er.checked=!!t.recurringWeekly;const ert=document.getElementById('editRecurringType');if(ert)ert.value=t.recurringType||(t.recurringWeekly?'weekly':'none');const ew=document.getElementById('editWaitingOn');if(ew)ew.value=t.waitingOn||'';const escopeSel=document.getElementById('editScope');if(escopeSel)escopeSel.value=t.scope==='outside'?'outside':'school';const emo=document.getElementById('editMoreOptions');if(emo)emo.open=!!(t.notes||t.waitingOn||(t.recurringType&&t.recurringType!=='none')||t.recurringWeekly||t.scope==='outside'||(t.blockedBy&&t.blockedBy.length));
+function openEdit(id){const t=tasks.find(x=>x.id===id);if(!t)return;editingId=id;document.getElementById('editText').value=t.name;{const es=document.getElementById('editSubject');if(t.subject&&es&&![...es.options].some(o=>o.value===t.subject)){const o=document.createElement('option');o.value=t.subject;o.textContent=t.subject;es.appendChild(o);}if(es)es.value=t.subject||'';}document.getElementById('editPriority').value=t.priority||'med';document.getElementById('editType').value=t.type||'hw';document.getElementById('editDue').value=t.date||'';document.getElementById('editTime').value=t.time||'';document.getElementById('editEstTime').value=t.estTime||'';document.getElementById('editDifficulty').value=t.difficulty||3;document.getElementById('editSubtasks').value=(t.subtasks||[]).map(s=>s.text).join('\n');document.getElementById('editNotes').value=t.notes||'';const er=document.getElementById('editRecurringWeekly');if(er)er.checked=!!t.recurringWeekly;const ert=document.getElementById('editRecurringType');if(ert)ert.value=t.recurringType||(t.recurringWeekly?'weekly':'none');const ew=document.getElementById('editWaitingOn');if(ew)ew.value=t.waitingOn||'';const escopeSel=document.getElementById('editScope');if(escopeSel)escopeSel.value=t.scope==='outside'?'outside':'school';const emo=document.getElementById('editMoreOptions');if(emo)emo.open=!!(t.time||t.notes||t.waitingOn||(t.recurringType&&t.recurringType!=='none')||t.recurringWeekly||t.scope==='outside'||(t.blockedBy&&t.blockedBy.length));
   const depEl=document.getElementById('editDeps');
   if(depEl){
     const current=(t.blockedBy||[]).map(bid=>tasks.find(x=>x.id===bid)).filter(Boolean);
@@ -6008,7 +5957,8 @@ function completeAllSubtasksInEdit(){
   document.getElementById('editSubtasks').value=lines.join('\n');
   showToast('All subtasks marked complete','success');
 }
-function saveEdit(){const t=tasks.find(x=>x.id===editingId);if(!t)return;const oldDate=t.date;const staffPersonal=fluxIsStaffPersonalMode();t.name=document.getElementById('editText').value.trim()||t.name;t.subject=staffPersonal?'':(document.getElementById('editSubject')?.value||'');t.priority=document.getElementById('editPriority').value;t.type=document.getElementById('editType').value;t.date=document.getElementById('editDue').value;t.estTime=parseInt(document.getElementById('editEstTime').value)||0;t.difficulty=parseInt(document.getElementById('editDifficulty').value)||3;t.notes=document.getElementById('editNotes').value.trim();const _recTypeEdit=(document.getElementById('editRecurringType')?.value)||'none';t.recurringType=_recTypeEdit!=='none'?_recTypeEdit:undefined;t.recurringWeekly=_recTypeEdit==='weekly'||!!document.getElementById('editRecurringWeekly')?.checked;try{if(window.FluxRecurring?.bindTask)FluxRecurring.bindTask(t);}catch(_){}const wo=(document.getElementById('editWaitingOn')?.value||'').trim();t.waitingOn=wo||undefined;const _scopeSel=document.getElementById('editScope');if(_scopeSel)t.scope=_scopeSel.value==='outside'?'outside':'school';const stLines=document.getElementById('editSubtasks').value.split('\n').map(s=>s.trim()).filter(Boolean);t.subtasks=stLines.map((s,i)=>({text:s,done:t.subtasks?.[i]?.done||false}));if(window.FluxFriction?.enabled?.()&&typeof FluxFriction.recordDateChange==='function'){FluxFriction.recordDateChange(t,oldDate,t.date);}else if(oldDate&&t.date!==oldDate)t.rescheduled=(t.rescheduled||0)+1;t.urgencyScore=calcUrgency(t);save('tasks',tasks);closeEdit();renderStats();renderTasks();renderCalendar();renderCountdown();try{window.FluxMotionMore?.pulseTask(t.id);}catch(_){}syncKey('tasks',tasks);setTimeout(()=>checkFrictionIntervention(t),500);}
+/** `keepOpen` saves without closing (Plan it out opens on top). Returns false when a field needs fixing. */
+function saveEdit(keepOpen){const t=tasks.find(x=>x.id===editingId);if(!t)return;if(!document.getElementById('editText').value.trim())return fluxFieldError('editText','A task needs a title.');const difficulty=fluxNumberField('editDifficulty',1,5,3,'Difficulty goes from 1 (easy) to 5 (hard).');if(difficulty===false)return false;const oldDate=t.date;const staffPersonal=fluxIsStaffPersonalMode();t.name=document.getElementById('editText').value.trim()||t.name;t.subject=staffPersonal?'':(document.getElementById('editSubject')?.value||'');t.priority=document.getElementById('editPriority').value;t.type=document.getElementById('editType').value;t.date=document.getElementById('editDue').value;t.estTime=parseInt(document.getElementById('editEstTime').value)||0;t.time=document.getElementById('editTime').value;t.difficulty=Math.round(difficulty);t.notes=document.getElementById('editNotes').value.trim();const _recTypeEdit=(document.getElementById('editRecurringType')?.value)||'none';t.recurringType=_recTypeEdit!=='none'?_recTypeEdit:undefined;t.recurringWeekly=_recTypeEdit==='weekly'||!!document.getElementById('editRecurringWeekly')?.checked;try{if(window.FluxRecurring?.bindTask)FluxRecurring.bindTask(t);}catch(_){}const wo=(document.getElementById('editWaitingOn')?.value||'').trim();t.waitingOn=wo||undefined;const _scopeSel=document.getElementById('editScope');if(_scopeSel)t.scope=_scopeSel.value==='outside'?'outside':'school';const stLines=document.getElementById('editSubtasks').value.split('\n').map(s=>s.trim()).filter(Boolean);t.subtasks=stLines.map((s,i)=>({text:s,done:t.subtasks?.[i]?.done||false}));if(window.FluxFriction?.enabled?.()&&typeof FluxFriction.recordDateChange==='function'){FluxFriction.recordDateChange(t,oldDate,t.date);}else if(oldDate&&t.date!==oldDate)t.rescheduled=(t.rescheduled||0)+1;t.urgencyScore=calcUrgency(t);save('tasks',tasks);if(keepOpen!==true)closeEdit();renderStats();renderTasks();renderCalendar();renderCountdown();try{window.FluxMotionMore?.pulseTask(t.id);}catch(_){}syncKey('tasks',tasks);setTimeout(()=>checkFrictionIntervention(t),500);}
 function spawnConfetti(){if(!fluxTaskMotionOn())return;const colors=['#00C2FF','#7C5CFF','#22FF88','#4ddbff','#fbbf24','#a78bfa'];for(let i=0;i<22;i++){const p=document.createElement('div');p.className='confetti-piece';p.style.left=Math.random()*100+'vw';p.style.animationDelay=Math.random()*.5+'s';p.style.background=colors[Math.floor(Math.random()*colors.length)];document.body.appendChild(p);setTimeout(()=>p.remove(),1500);}}
 
 // ══ CALENDAR ══
@@ -6746,7 +6696,8 @@ function addClass(){
   const timeStart=document.getElementById('classTimeStart').value;
   const timeEnd=document.getElementById('classTimeEnd').value;
   const color=document.getElementById('classColor')?.value||'';
-  if(!name)return;
+  if(!name)return fluxFieldError('className','Type the class name first.');
+  if(timeStart&&timeEnd&&timeEnd<=timeStart)return fluxFieldError('classTimeEnd','The class has to end after it starts.');
   if(FLUX_FLAGS.PAYMENTS_ENABLED&&FLUX_FLAGS.ENFORCE_TASK_LIMITS){
     const maxClasses=FLUX_PLANS[_entitlement.plan]?.maxClasses??Infinity;
     if(classes.length>=maxClasses&&maxClasses!==Infinity){
@@ -6978,7 +6929,7 @@ function renderSchool(){
   try{if(window.FluxSynara)window.FluxSynara.decorateSchool();}catch(_){}
   const cl=document.getElementById('classesList');
   if(!cl)return;
-  if(!classes.length){cl.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-title">No classes yet</div><div class="empty-sub">Add classes below or import from a photo</div></div>';}
+  if(!classes.length){cl.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-title">No classes yet</div><div class="empty-sub">Load your school’s bell schedule above, or add classes below</div></div>';}
   else{
     const COLORS=['#3b82f6','#f43f5e','#10d9a0','#fbbf24','#a78bfa','#fb923c','#e879f9','#22d3ee'];
     const colorMap={};
@@ -7044,16 +6995,17 @@ function editClass(id){
     const m=document.createElement('div');
     m.id='editClassModal';
     m.className='modal-overlay';
+    m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','editClassTitle');
     m.onclick=function(e){if(e.target===this)this.style.display='none';};
     m.innerHTML=`<div class="modal-card">
-      <div class="modal-title">Edit Class</div>
+      <div class="modal-title" id="editClassTitle">Edit Class</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="mrow"><label>Period</label><input type="text" id="ecPeriod" placeholder="e.g. 4 or A4 or B4"></div>
-        <div class="mrow"><label>Color</label><input type="color" id="ecColor" style="width:100%;height:40px;margin:0;border-radius:8px;cursor:pointer;border:1px solid var(--border2)"></div>
-        <div class="mrow" style="grid-column:span 2"><label>Class Name</label><input type="text" id="ecName"></div>
-        <div class="mrow"><label>Teacher</label><input type="text" id="ecTeacher"></div>
-        <div class="mrow"><label>Room</label><input type="text" id="ecRoom"></div>
-        <div class="mrow"><label>Days</label><select id="ecDays">
+        <div class="mrow"><label for="ecPeriod">Period</label><input type="text" id="ecPeriod" placeholder="e.g. 4 or A4 or B4"></div>
+        <div class="mrow"><label for="ecColor">Color</label><input type="color" id="ecColor" style="width:100%;height:40px;margin:0;border-radius:8px;cursor:pointer;border:1px solid var(--border2)"></div>
+        <div class="mrow" style="grid-column:span 2"><label for="ecName">Class Name</label><input type="text" id="ecName"></div>
+        <div class="mrow"><label for="ecTeacher">Teacher</label><input type="text" id="ecTeacher"></div>
+        <div class="mrow"><label for="ecRoom">Room</label><input type="text" id="ecRoom"></div>
+        <div class="mrow"><label for="ecDays">Days</label><select id="ecDays">
           <option value="">Any day</option>
           <option value="Mon-Fri">Mon–Fri</option>
           <option value="A Day">A Day</option>
@@ -7066,7 +7018,7 @@ function editClass(id){
           <option value="Thu">Thursday</option>
           <option value="Fri">Friday</option>
         </select></div>
-        <div class="mrow"><label>Time</label><div style="display:flex;gap:4px;align-items:center"><input type="time" id="ecStart" style="flex:1;margin:0"><span style="color:var(--muted)">–</span><input type="time" id="ecEnd" style="flex:1;margin:0"></div></div>
+        <div class="mrow"><span class="modal-micro-label">Time</span><div style="display:flex;gap:4px;align-items:center"><input type="time" id="ecStart" aria-label="Start time" style="flex:1;margin:0"><span style="color:var(--muted)">–</span><input type="time" id="ecEnd" aria-label="End time" style="flex:1;margin:0"></div></div>
       </div>
       <div class="mactions"><button onclick="document.getElementById('editClassModal').style.display='none'" class="btn-sec">Cancel</button><button onclick="saveEditClass()">Save</button></div>
     </div>`;
@@ -7088,6 +7040,9 @@ function saveEditClass(){
   const id=document.getElementById('editClassModal').dataset.classId;
   const c=classes.find(x=>String(x.id)===String(id));
   if(!c)return;
+  if(!document.getElementById('ecName').value.trim())return fluxFieldError('ecName','A class needs a name.');
+  const from=document.getElementById('ecStart').value,to=document.getElementById('ecEnd').value;
+  if(from&&to&&to<=from)return fluxFieldError('ecEnd','The class has to end after it starts.');
   const rawP=document.getElementById('ecPeriod').value;
   const fbDays=document.getElementById('ecDays').value;
   const parsed=parseClassPeriodInput(rawP,fbDays);
@@ -7153,9 +7108,10 @@ function addExtra(){
   const editId = parseInt(document.getElementById('extraEditId')?.value);
   const name = document.getElementById('extraName')?.value.trim();
   const types = _selectedECTypes.size ? [..._selectedECTypes] : ['activity'];
-  const hours = parseInt(document.getElementById('extraHours')?.value) || 0;
   const desc = document.getElementById('extraDesc')?.value.trim() || '';
-  if(!name) return;
+  if(!name) return fluxFieldError('extraName','Name the activity first.');
+  const hours = fluxNumberField('extraHours',0,80,0,'Hours a week should be between 0 and 80.');
+  if(hours===false) return false;
   /* Chosen per activity, not per type. The badges are coloured by type, so
      three clubs all read the same shade and nothing tells them apart on the
      calendar. Falls back to the gold the EC calendar items already use, so
@@ -7234,8 +7190,8 @@ function renderExtrasList(){
         ${e.desc ? `<div style="font-size:.75rem;color:var(--muted2);margin-top:3px;line-height:1.4">${esc(e.desc)}</div>` : ''}
       </div>
       <button type="button" onclick="openEcCalendarScheduleModal(${e.id})" title="Add to calendar" aria-label="Add to calendar" style="background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.3);color:var(--gold);cursor:pointer;font-size:1rem;line-height:1;padding:4px 9px;border-radius:8px;flex-shrink:0;font-weight:600">📅</button>
-      <button onclick="editExtra(${e.id})" title="Edit" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.82rem;padding:4px;flex-shrink:0;opacity:.6;transition:opacity .15s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.6">✎</button>
-      <button onclick="removeExtra(${e.id})" title="Delete" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px;flex-shrink:0;opacity:.6;transition:opacity .15s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.6">✕</button>
+      <button onclick="editExtra(${e.id})" title="Edit" aria-label="Edit ${escapeAttr(e.name||'activity')}" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.82rem;padding:4px;flex-shrink:0;opacity:.6;transition:opacity .15s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.6">✎</button>
+      <button onclick="removeExtra(${e.id})" title="Delete" aria-label="Delete ${escapeAttr(e.name||'activity')}" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px;flex-shrink:0;opacity:.6;transition:opacity .15s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.6">✕</button>
     </div>`;
   }).join('');
   renderECTypeChips();
@@ -7326,7 +7282,7 @@ function renderSchoolsList(){
       <div style="flex:1;min-width:0"><span style="font-size:.88rem;font-weight:600">${esc(s.name)}</span>${sub}</div>
       <button type="button" onclick="cycleSchoolStatus(${s.id})" title="Click to move this application on" style="font-size:.6rem;font-weight:700;color:${st[2]};text-transform:uppercase;letter-spacing:.5px;background:${st[2]}18;padding:3px 9px;border-radius:10px;border:1px solid ${st[2]}33;cursor:pointer;box-shadow:none">${esc(st[1])}</button>
       <span style="font-size:.6rem;font-weight:700;color:${c};text-transform:uppercase;letter-spacing:.5px;background:${c}18;padding:2px 8px;border-radius:10px;border:1px solid ${c}33">${s.tier}</span>
-      <button onclick="removeSchool(${s.id})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px">✕</button>
+      <button onclick="removeSchool(${s.id})" aria-label="Remove ${escapeAttr(s.name||'school')}" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px">✕</button>
     </div>`;
   }).join('');
   initEcCollegeChatSelect();
@@ -7580,7 +7536,13 @@ function fluxPersistMood(patch){
   try{syncKey('moodHistory',moodHistory);}catch(_){}
   return entry;
 }
-function saveMoodEntry(){const mood=parseInt(String(load('flux_mood_today',3)),10)||3;const stress=parseInt(document.getElementById('stressSlider').value||'3',10);const sleep=parseFloat(document.getElementById('sleepHours').value||'7');fluxPersistMood({mood,stress,sleep});try{const h=document.getElementById('moodHistory');window.FluxMotionMore?.pop(h&&h.lastElementChild);}catch(_){}const b=event?.target;if(b){b.textContent='✓ Saved!';setTimeout(()=>b.textContent='Save Check-In',1500);}const ba=document.getElementById('burnoutAlert');if(ba)ba.style.display=(stress>=8&&sleep<6)?'block':'none';}
+function saveMoodEntry(){const mood=parseInt(String(load('flux_mood_today',3)),10)||3;const stress=parseInt(document.getElementById('stressSlider').value||'3',10);const sleep=fluxNumberField('sleepHours',0,24,7,'Hours slept should be between 0 and 24.');if(sleep===false)return false;fluxPersistMood({mood,stress,sleep});try{const h=document.getElementById('moodHistory');window.FluxMotionMore?.pop(h&&h.lastElementChild);}catch(_){}const b=event?.target;if(b){b.textContent='✓ Saved!';setTimeout(()=>b.textContent='Save Check-In',1500);}const ba=document.getElementById('burnoutAlert');if(ba)ba.style.display=(stress>=8&&sleep<6)?'block':'none';
+  fluxShowMoodSupport((mood===1||(mood===2&&stress>=9))&&'Thanks for being honest about today. If it feels like too much, you can talk to someone right now.');}
+/** The crisis lines under the check-in; a falsy lead clears them. */
+function fluxShowMoodSupport(lead){
+  const el=document.getElementById('moodSupport');if(!el)return;
+  el.innerHTML=lead?FluxSupport.html(lead):'';
+}
 /* Same five faces as the buttons, in the same order — see the comment on the
    mood buttons in index.html for why step 1 is 😰. Previously 😞 and 😕 both
    resolved to `frown`, so two different days drew an identical face in a strip
@@ -7618,7 +7580,14 @@ function fluxTimerAdopt(){let s=null;try{s=JSON.parse(localStorage.getItem(FLUX_
 try{window.addEventListener('storage',e=>{if(e.key===FLUX_SUITE_TIMER_KEY&&window._fluxTimerAdopted)fluxTimerAdopt();});}catch(_){}
 let tDone=load('t_sessions',0),tMins=load('t_minutes',0),tStreak=load('t_streak',0),tLastDate=load('t_date','');
 const CIRC=2*Math.PI*88;
-function updateTLengths(){if(tRunning)return;TM.pomodoro.mins=parseInt(document.getElementById('customWork').value)||25;TM.short.mins=parseInt(document.getElementById('customShort').value)||5;if(tMode==='pomodoro'||tMode==='short'){tSecs=TM[tMode].mins*60;tTotal=tSecs;updateTDisplay();}}
+/* The box always shows the length that will run: 0 becomes 1, 500 becomes the most allowed. */
+function fluxTimerMins(id,fallback){
+  const el=document.getElementById(id),n=parseInt(el.value,10);
+  const v=isNaN(n)?fallback:Math.max(1,Math.min(+el.max,n));
+  if(String(v)!==el.value)el.value=String(v);
+  return v;
+}
+function updateTLengths(){if(tRunning)return;TM.pomodoro.mins=fluxTimerMins('customWork',25);TM.short.mins=fluxTimerMins('customShort',5);if(tMode==='pomodoro'||tMode==='short'){tSecs=TM[tMode].mins*60;tTotal=tSecs;updateTDisplay();}}
 function setTMode(mode,el){if(tRunning)return;fluxTimerClear();tMode=mode;tSecs=TM[mode].mins*60;tTotal=tSecs;document.querySelectorAll('#timer .tmode-btn').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');updateTDisplay();document.getElementById('tLbl').textContent=TM[mode].label;syncFluxPomoPill();}
 function toggleTimer(){tRunning?pauseTimer():startTimer();}
 function startTimer(endAt){if(tInterval){clearInterval(tInterval);tInterval=null;}tRunning=true;tEndAt=typeof endAt==='number'&&endAt>0?endAt:Date.now()+tSecs*1000;fluxTimerPersist();document.getElementById('timerBtn').innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg> Pause';try{window.FluxFocusMotion?.start();}catch(e){}updateTDisplay();syncFluxPomoPill();tInterval=setInterval(()=>{tSecs=fluxTimerLeft();updateTDisplay();if(tSecs<=0)timerDone();},1000);}
@@ -7832,6 +7801,7 @@ function saveProfile(){
      this form. That is why flux-opportunities.js has always matched
      scholarships against a blank GPA: the number was being written by the
      scores card and wiped by the next Save Profile. */
+  if(!document.getElementById('name').value.trim())return fluxFieldError('name','Type your name before saving.');
   const _prevName=(load('profile',{})||{}).name||'';
   const p={
     ...(load('profile',{})||{}),
@@ -7969,7 +7939,7 @@ function renderProfile(){
   if(confEl){
     const subjEntries=Object.entries(subjs);
     if(!subjEntries.length){confEl.innerHTML='<div style="color:var(--muted);font-size:.82rem">Add your classes in School Info to see confidence sliders.</div>';return;}
-    confEl.innerHTML=subjEntries.map(([k,s])=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:${s.color}"></div><span style="font-size:.82rem;font-weight:600">${esc(s.short)}</span></div><span style="font-size:.75rem;font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:700" id="cv-${k}">${confidences[k]||5}/10</span></div><input type="range" min="1" max="10" value="${confidences[k]||5}" oninput="document.getElementById('cv-${k}').textContent=this.value+'/10';confidences['${k}']=parseInt(this.value)" style="width:100%"></div>`).join('');
+    confEl.innerHTML=subjEntries.map(([k,s])=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:${s.color}"></div><span style="font-size:.82rem;font-weight:600">${esc(s.short)}</span></div><span style="font-size:.75rem;font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:700" id="cv-${k}">${confidences[k]||5}/10</span></div><input type="range" min="1" max="10" aria-label="Confidence in ${escapeAttr(s.short)}, out of 10" value="${confidences[k]||5}" oninput="document.getElementById('cv-${k}').textContent=this.value+'/10';confidences['${k}']=parseInt(this.value)" style="width:100%"></div>`).join('');
   }
 
   studyDNA.forEach(d=>{const btn=document.getElementById('dna-'+d);if(btn)btn.classList.add('active');});
@@ -8060,6 +8030,8 @@ function applyTheme(key){
   // The full-screen mesh canvas is the app's backdrop and cannot see CSS
   // variable changes. Without this it kept painting the previous theme.
   try{document.dispatchEvent(new CustomEvent('flux-theme-change',{detail:{theme:key}}));}catch(_){}
+  // The Advanced colour boxes show the theme's own values, so they follow it.
+  try{fluxSyncAccentSwatches();}catch(_){}
 }
 function themeDark(){applyTheme('dark');}
 function themeCrimson(){applyTheme('ember');}
@@ -8366,7 +8338,6 @@ function switchStab(id,el){
     try{if(window.FluxClaudeConnect?.renderSettingsCard)FluxClaudeConnect.renderSettingsCard();}catch(_){}
   }
   if(id==='account'&&typeof renderSubscriptionCard==='function')renderSubscriptionCard();
-  if(id==='account')try{syncStudentEducatorUpgradeCard();}catch(_){}
 }
 // Extracurriculars sub-sections. Deliberately not switchStab: that one hard-codes
 // `#settings` and `spane-` + id, and widening it to any panel would have let a
@@ -11993,7 +11964,8 @@ function fluxUpgradeCalendarA11y(){
 window.fluxUpgradeCalendarA11y=fluxUpgradeCalendarA11y;
 
 function fluxUpgradeSwatchA11y(){
-  fluxUpgradeClickable(document.querySelectorAll('.swatch'),{
+  // The class-colour squares on School Info are the same control in another place.
+  fluxUpgradeClickable(document.querySelectorAll('.swatch,[role="button"][onclick*="classColor"]'),{
     label:el=>{
       const m=/setAccent\('(#[0-9a-fA-F]{6})'/.exec(el.getAttribute('onclick')||'');
       return m?'Accent colour '+m[1]:'Accent colour';
@@ -16410,7 +16382,7 @@ function renderSavedViewsDropdown(){
     <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border)">
       <button onclick="loadSavedView(${v.id})" style="flex:1;text-align:left;background:none;border:none;color:var(--text);font-size:.82rem;cursor:pointer">${esc(v.name)}</button>
       <span style="font-size:.6rem;color:var(--muted);font-family:'JetBrains Mono',monospace">${v.view}</span>
-      <button onclick="deleteSavedView(${v.id})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.85rem">✕</button>
+      <button onclick="deleteSavedView(${v.id})" aria-label="Delete saved view" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.85rem">✕</button>
     </div>`).join('');
 }
 
@@ -16491,7 +16463,7 @@ function fluxTourSteps(){
       tab('dashboard','Dashboard','Your tasks for today and the days ahead. Tick one off, or swipe it right on a phone; Undo brings it back. Plan my week, above your tasks, fits study blocks around your classes.'),
       tab('calendar','Calendar','Tasks, classes and no-school days on one month. Pick a day to add something, or count down to it: the countdown then sits in the top bar.'),
       tab('timer','Time','Pomodoro focus sessions with a budget for each subject, plus a clock, stopwatch, countdown and alarms.'),
-      tab('school','School Info','Your classes, bell schedule and locker. Upload a photo or PDF of your timetable and Flux fills in your periods.'),
+      tab('school','School Info','Your classes and bell schedule. Load your school’s periods and times in one tap, then name your classes.'),
       tab('toolbox','Study tools','Tools for 16 subjects, sorted into units: a periodic table, an equation balancer, formula sheets, a verb drill and a full graphing calculator. Search finds a tool from a few words, even with a typo. The row at the top opens the other Flux apps.'),
       tab('readingLog','Reading log','Log what you read each day for English class, keep quotes, set a weekly goal and print a log to hand in.'),
       tab('canvas','Connect','Canvas, Schoology and Moodle in one place. Connect Canvas to pick assignments, or paste your Schoology or Moodle calendar link once and your work keeps arriving as tasks.'),

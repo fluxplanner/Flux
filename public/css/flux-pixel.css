@@ -30,7 +30,7 @@
 .px-link:hover { text-decoration: underline; }
 .px-danger { color: #f87171; }
 .px-chip { min-height: 30px; padding: 4px 11px; border: 1px solid var(--border2); border-radius: 999px; background: none; color: var(--muted2); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
-.px-chip.is-on { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.px-chip.is-on { color: #04140d; border-color: var(--accent); background: var(--accent); }
 
 /* ── Gallery ─────────────────────────────────────────────────────────── */
 

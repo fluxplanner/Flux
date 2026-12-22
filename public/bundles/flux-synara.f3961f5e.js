@@ -65,8 +65,8 @@
 
       <p class="welcome-note">
         ${r(d("lock",14))}
-        <span>Everything stays on this device. No account needed. Signed in to Flux,
-        it syncs your devices through your Flux account. Synara is not a medical device.</span>
+        <span>No account needed: without one, everything stays on this device. If you are
+        signed in to Flux, a copy is also saved in your Flux account. Synara is not a medical device.</span>
       </p>
       ${r(document.documentElement.dataset.host==="flux"?`
         <p class="welcome-links">
@@ -1270,7 +1270,7 @@
       <div class="disclaimer">
         ${r(d("info",16))}
         <span>
-          <strong>Your record stays on this device.</strong> No account needed, and
+          <strong>Your record is saved on this device.</strong> No account needed, and
           no analytics.${it()?" Signed in to Flux, an encrypted copy and its key are kept in your Flux account unless you turn Sync off, so any device you sign in to can open it. Only you can reach it through Flux, but Flux\u2019s own staff and systems could read it.":""}
           Clearing your browser's data deletes what's here, and it won't move to a new
           phone on its own, so download a backup now and then. The font comes from

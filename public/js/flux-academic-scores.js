@@ -63,12 +63,25 @@
   }
   function actSection(v) { return clampInt(v, 1, 36); }
 
+  /* What the student typed is refused when it is out of range, with a message
+     on the field. (The clamps below only tidy what comes out of storage: a 900
+     used to be saved as an 800 with "SAT sitting added".) */
+  function gpaMax(scale) { return String(scale) === '100' ? 110 : (parseFloat(scale) || 4) + 1.5; }
+  function typed(id, lo, hi, msg) {
+    var el = document.getElementById(id);
+    if (!el || (el.value === '' && !(el.validity && el.validity.badInput))) return true;
+    var n = Number(el.value);
+    if (!(el.validity && el.validity.badInput) && isFinite(n) && n >= lo && n <= hi) return true;
+    if (window.fluxFieldError) window.fluxFieldError(el, msg); else toast(msg, 'error');
+    return false;
+  }
+
   function cleanGpa(v, scale) {
     var n = parseFloat(v);
     if (!isFinite(n) || n < 0) return '';
     // Weighted scales go above the unweighted maximum, so the ceiling is the
     // student's own scale plus the usual headroom, not a flat 4.0.
-    var max = (parseFloat(scale) || 4) + 1.5;
+    var max = gpaMax(scale);
     return String(Math.min(n, max).toFixed(2)).replace(/\.?0+$/, '') || '0';
   }
 
@@ -411,6 +424,8 @@
     var act = btn.getAttribute('data-fas-act');
     if (act === 'save-gpa') {
       var scale = val('fasGpaScale');
+      if (!typed('fasGpaU', 0, parseFloat(scale) || 4, 'An unweighted GPA on this scale goes from 0 to ' + (parseFloat(scale) || 4) + '.')) return;
+      if (!typed('fasGpaW', 0, gpaMax(scale), 'A weighted GPA on this scale goes from 0 to ' + gpaMax(scale) + '.')) return;
       state.gpa = { scale: ['4.0', '5.0', '7', '100'].indexOf(scale) >= 0 ? scale : '4.0',
         unweighted: cleanGpa(val('fasGpaU'), scale), weighted: cleanGpa(val('fasGpaW'), scale) };
       persist(); render(); toast('GPA saved');
@@ -418,6 +433,9 @@
     }
 
     if (act === 'add-sat') {
+      var satMsg = 'SAT section scores go from 200 to 800.';
+      if (!typed('fasSatEbrw', 200, 800, satMsg) || !typed('fasSatMath', 200, 800, satMsg)
+        || !typed('fasSatTarget', 400, 1600, 'SAT totals go from 400 to 1600.')) return;
       var ebrw = satSection(val('fasSatEbrw')), math = satSection(val('fasSatMath'));
       state.targets.sat = satTotalOrBlank(val('fasSatTarget'));
       if (ebrw == null && math == null) {
@@ -430,6 +448,9 @@
     }
 
     if (act === 'add-act') {
+      if (['fasActEng', 'fasActMath', 'fasActRead', 'fasActSci', 'fasActTarget'].some(function (id) {
+        return !typed(id, 1, 36, 'ACT scores go from 1 to 36.');
+      })) return;
       var s = { id: rid(), date: isoOrBlank(val('fasActDate')),
         english: actSection(val('fasActEng')), math: actSection(val('fasActMath')),
         reading: actSection(val('fasActRead')), science: actSection(val('fasActSci')) };
@@ -448,6 +469,7 @@
       var name = String(val('fasExamName') || '').trim().slice(0, 60);
       var score = examScore(val('fasExamScore'), board);
       if (!name) { toast('Name the subject first', 'error'); return; }
+      if (!typed('fasExamScore', 1, BOARDS[board].max, BOARDS[board].label + ' scores go from 1 to ' + BOARDS[board].max + '.')) return;
       if (score == null) { toast('Score must be 1–' + BOARDS[board].max + ' for ' + BOARDS[board].label, 'error'); return; }
       state.exams.unshift({ id: rid(), board: board, name: name, score: score, year: yearOrBlank(val('fasExamYear')) });
       // Newest year first, then by score, so the strongest results lead.

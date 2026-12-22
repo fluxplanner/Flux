@@ -411,7 +411,7 @@
   font-size: .74rem !important;
 }
 :is(#app, #grapherHost) .flg .flg-cexpr:focus { outline: none; border-color: #a78bfa; background: rgba(167, 139, 250, .14); }
-:is(#app, #grapherHost) .flg .flg-cexpr.is-bad { border-color: rgba(251, 191, 36, .8); background: rgba(251, 191, 36, .08); }
+:is(#app, #grapherHost) .flg :is(.flg-cexpr, .flg-cell).is-bad { border-color: rgba(251, 191, 36, .8); background: rgba(251, 191, 36, .08); }
 :is(#app, #grapherHost) .flg .flg-cell.is-calc { background: rgba(167, 139, 250, .07); color: #d4c8ff; cursor: default; }
 [data-theme='light'] :is(#app, #grapherHost) .flg .flg-cell.is-calc { color: #5b3fd6; }
 .flg-pm--calc { color: #a78bfa; }

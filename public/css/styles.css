@@ -550,6 +550,9 @@ body.flux-canvas-ai-split .main-content > #ai.panel.flux-ai-split-visible{
 .mob-drawer-overlay.open{display:block;animation:fadeIn var(--t-base) var(--ease)}
 .mob-drawer{position:fixed;left:0;top:0;bottom:0;width:272px;background:linear-gradient(195deg,rgba(22,30,48,.75) 0%,rgba(10,14,24,.65) 100%);backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);border-right:1px solid rgba(255,255,255,.08);box-shadow:inset -1px 0 0 rgba(255,255,255,.05),8px 0 48px rgba(0,0,0,.35);z-index:var(--flux-z-mob-drawer);transform:translateX(-100%);transition:transform var(--t-slow) var(--ease);display:flex;flex-direction:column}
 .mob-drawer.open{transform:translateX(0)}
+/* Slid off the edge is still readable to a screen reader and reachable by Tab.
+   Hidden waits for the slide to finish; showing does not. */
+.mob-drawer:not(.open),.more-sheet:not(.open){visibility:hidden;transition:transform .3s var(--ease),visibility 0s linear .3s!important}
 .mob-drawer-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:20px 18px;border-bottom:1px solid var(--border)}
 .mob-drawer-logo{font-size:1.1rem;font-weight:800;background:linear-gradient(90deg,var(--text),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .mob-drawer-logo:has(svg){
@@ -6005,3 +6008,19 @@ body{
 .fx-caption{font-size:.72rem;color:var(--muted)}
 .fx-soft{color:var(--muted);font-weight:400}
 .fx-note{font-size:.78rem;color:var(--muted2);line-height:1.65;margin:8px 0 0}
+
+/* A form message, right under the field it is about (fluxFieldError in app.js). */
+.flux-field-error{margin:6px 0 10px;font-size:.78rem;line-height:1.4;font-weight:600;color:var(--red);flex-basis:100%}
+[aria-invalid="true"]{border-color:var(--red)!important}
+
+/* Light theme: the Synced chip was near-white text on white. */
+[data-theme="light"] #syncIndicator.sync-badge.topbar-sync-pill.synced,
+[data-theme="light"] #syncIndicator.sync-badge.topbar-sync-pill.sync-badge--quiet,
+[data-theme="light"] .sync-badge.synced{color:#14532d;background:rgba(26,127,55,.12);border-color:rgba(26,127,55,.35)}
+
+/* Where to get help (core/flux-support.js), shown under a hard mood check-in. */
+.flux-support{margin-top:14px;padding:16px 18px;border-radius:14px;border:1px solid rgba(var(--accent-rgb),.35);background:rgba(var(--accent-rgb),.07);font-size:.88rem;line-height:1.6;color:var(--text)}
+.flux-support :is(p,ul){margin:0 0 10px}
+.flux-support ul{padding-left:1.2rem}
+.flux-support li{margin:4px 0}
+.flux-support a{color:inherit;font-weight:700;text-decoration:underline}

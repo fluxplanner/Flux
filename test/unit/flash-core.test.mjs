@@ -310,3 +310,28 @@ test('after moving to another set inside Quizlet, the stale page data is not mis
   assert.deepEqual(plain(Q.cards(qzPage(), '999999')), { cards: [], skipped: 0 }, 'the bookmark falls back to the visible terms instead');
   assert.equal(Q.message({ error: 'no-cards' }).includes('could not find'), true);
 });
+
+test('a minus sign inside a sum is not taken for the separator', () => {
+  const cards = F.parseImport('x^2 - 3x - 4 = 0 - roots\nmitochondria - makes ATP - the powerhouse\n2 - two');
+  assert.deepEqual(plain(cards.map((c) => [c.term, c.def])), [
+    ['x^2 - 3x - 4 = 0', 'roots'], ['mitochondria', 'makes ATP - the powerhouse'], ['2', 'two']]);
+});
+
+test('lines that could not be split are reported, not hidden', () => {
+  const cards = F.parseImport('perro - dog\ngato - cat\njust some words\ncasa - house');
+  assert.equal(cards.length, 3);
+  assert.deepEqual(plain(cards.loose), [{ line: 'just some words', joined: true }]);
+});
+
+test('chemical symbols need the right capitals', () => {
+  assert.equal(F.check('Ne', 'Ne', 'Neon').ok, true);
+  assert.equal(F.check('ne', 'Ne', 'Neon').ok, false);
+  assert.equal(F.check('co', 'Co', 'Cobalt').verdict, 'case');
+  assert.equal(F.check('he', 'He', 'Helium').ok, false);
+  assert.equal(F.check('nacl', 'NaCl', 'salt').ok, false);
+  assert.equal(F.check('h2o', 'H2O', 'water').ok, false);
+  // Ordinary words that happen to be symbols, and ordinary answers, stay relaxed.
+  assert.equal(F.check('no', 'No', 'Is a virus alive?').ok, true);
+  assert.equal(F.check('dna', 'DNA', 'genetic material').ok, true);
+  assert.equal(F.check('aluminium', 'Aluminum', 'Al').ok, true);
+});

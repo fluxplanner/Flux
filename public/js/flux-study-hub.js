@@ -906,7 +906,7 @@
     return `<div class="fsh-panel"><div class="fsh-tools-grid">
       <div class="fsh-tool fsh-card"><h3>⚖ Equation balancer</h3><p class="sub">Type a skeleton equation — separate sides with <b>=</b>, <b>→</b> or <b>-</b>. Solves instantly.</p>
         <div class="fsh-chips-row">${['H2 + O2 = H2O','CH4 + O2 = CO2 + H2O','Fe + O2 = Fe2O3','Al + HCl = AlCl3 + H2'].map((q) => `<button type="button" class="fsh-cat-chip" data-bal="${esc(q)}">${subFmt(q)}</button>`).join('')}</div>
-        <div class="fsh-field"><input id="fshBalIn" class="fsh-input" value="${esc(balInput)}" spellcheck="false"><button type="button" class="fsh-btn ghost mini" data-act="ins-arrow" aria-label="Insert reaction arrow">＋ →</button><button type="button" class="fsh-btn" data-act="balance">Balance</button></div>
+        <div class="fsh-field"><input id="fshBalIn" class="fsh-input" aria-label="Equation to balance" value="${esc(balInput)}" spellcheck="false"><button type="button" class="fsh-btn ghost mini" data-act="ins-arrow" aria-label="Insert reaction arrow">＋ →</button><button type="button" class="fsh-btn" data-act="balance">Balance</button></div>
         <div class="fsh-note">Can't type →? Just use “=” or “-”. The ＋→ button inserts one too.</div>
         <div class="fsh-eq-out" id="fshBalOut">${balOut()}</div></div>
     </div></div>`;
@@ -1427,8 +1427,13 @@
   const CHEM_SEARCH = [
     ['chem:table', '⊞', 'Periodic Table', 'periodic table elements groups categories'],
     ['chem:atom', '◎', '3D Atom Model', '3d atom model bohr electron shells orbit nucleus'],
-    ['chem:tools', '⚗', 'Chem Calculators', 'balance balancer equation molar mass ph gas law dilution calculator'],
-    ['chem:ions', '±', 'Ions & Solubility', 'ions polyatomic solubility table constants'],
+    ['chem:balance', '⚖', 'Equation balancer', 'balance balancer chemical equation calculator'],
+    ['chem:molar', '⚗', 'Molar mass', 'molar mass molecular weight mr grams per mole calculator'],
+    ['chem:phdil', '💧', 'pH & dilution', 'ph poh acid base dilution calculator'],
+    ['chem:gas', '🎈', 'Gas laws', 'gas law ideal pressure volume temperature calculator'],
+    ['chem:ions', '±', 'Ions', 'ions polyatomic charges'],
+    ['chem:solubility', '🧂', 'Solubility', 'solubility table precipitate'],
+    ['chem:constants', '📐', 'Constants', 'constants avogadro gas constant'],
     ['chem:worksheet', '📝', 'Worksheet Maker', 'worksheet practice problems generator print quiz redox'],
   ];
   /* Search the way students type. Every word has to turn up somewhere in the
@@ -1452,7 +1457,7 @@
       if (w.startsWith(qw)) return 2;
       const stem = Math.min(qw.length, w.length) - 2;
       if (stem >= 4 && qw.slice(0, stem) === w.slice(0, stem) && Math.abs(qw.length - w.length) <= 3) best = 1;
-      else if (qw.length >= 5 && slipOne(qw, w)) best = 1;
+      else if (qw.length >= 5 && qw[0] === w[0] && slipOne(qw, w)) best = 1;
       else if (qw.length >= 3 && w.indexOf(qw) > 0) best = Math.max(best, 1);
     }
     return best;
@@ -1483,7 +1488,7 @@
     $('fshStage').innerHTML = `<div class="fsh-panel"><div class="fsh-section-head"><span class="fsh-sh-ico">⌕</span><span><h2>Results for "${esc(searchQ)}"</h2><p>${toolHits.length} tools · ${subHits.length} subjects · ${elHits.length} elements</p></span></div>
       ${subHits.length ? `<div class="fsh-chips-row" style="margin-bottom:16px">${subHits.map((s) => `<button type="button" class="fsh-qchip" data-act="open-sub" data-sid="${s.id}"><span class="qi">${s.ico}</span>${esc(s.name)} →</button>`).join('')}</div>` : ''}
       ${elHits.length ? `<div class="fsh-grid" style="margin-bottom:18px">${elHits.map((e) => `<button type="button" class="fsh-res" data-act="open-el" data-n="${e.n}" style="text-align:left"><div class="fsh-res-head"><span class="fsh-res-logo fsh-el" data-cat="${e.cat}" style="background:var(--el-c)">${esc(e.s)}</span><span><span class="fsh-res-title">${esc(e.name)}</span><span class="fsh-res-host">Element ${e.n} · ${e.mass} u</span></span></div><span class="fsh-res-open">Open in periodic table →</span></button>`).join('')}</div>` : ''}
-      ${toolHits.length ? `<div class="fsh-grid">${toolHits.map((h) => `<button type="button" class="fsh-res" data-act="open-tool" data-sid="${h.sid}" data-tid="${h.t.id}" style="text-align:left"><div class="fsh-res-head"><span class="fsh-res-logo">${h.t.icon || '•'}</span><span><span class="fsh-res-title">${esc(h.t.name)}</span><span class="fsh-res-host">${esc(subjById(h.sid).name)}</span></span></div><span class="fsh-res-open">Open tool →</span></button>`).join('')}</div>` : ''}
+      ${toolHits.length ? `<div class="fsh-grid">${toolHits.map((h) => `<button type="button" class="fsh-res" data-act="open-tool" data-sid="${h.sid}" data-tid="${h.t.id}" style="text-align:left"><div class="fsh-res-head"><span class="fsh-res-logo">${h.t.icon || '•'}</span><span><span class="fsh-res-title">${esc(h.t.name)}</span><span class="fsh-res-host"> ${esc(subjById(h.sid).name)}</span></span></div><span class="fsh-res-open">Open tool →</span></button>`).join('')}</div>` : ''}
       ${none ? `<p style="color:var(--fsh-mut)">No matches — try a tool name ("balancer"), an element ("Fe"), or a subject ("physics").</p>` : ''}</div>`;
   }
 
