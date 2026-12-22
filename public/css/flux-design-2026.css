@@ -730,3 +730,20 @@ html[data-flux-texture] body[data-theme="light"] #app {
 /* The dashboard date became an h2 (#dashGreeting is the page's one h1); keep
    the size and spacing it had as an h1. */
 h2.fx-head-date { font-size: 2em; margin: .67em 0; }
+
+/* ── Fewer equal choices (Hick's law) ───────────────────────────────────────
+   Add task, Plan my week and Folders were three identical pills. Adding is the
+   one used all day, so it is the only filled one. */
+#app #dashAddTaskBtn {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent, #fff);
+}
+#app #dashAddTaskBtn:hover { filter: brightness(1.08); }
+#app :is(#dashPlanWeekBtn, #dashFoldersBtn):not([aria-pressed="true"]) {
+  background: transparent;
+  border-color: var(--border2);
+  color: var(--text);
+}
+/* Nothing to mark done until there are sub-tasks. */
+#editModal #editSubtasks:placeholder-shown + .btn-sec { display: none; }

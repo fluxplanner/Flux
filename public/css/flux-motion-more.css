@@ -64,6 +64,67 @@
   pointer-events: none;
 }
 
+/* Confirm: the ring that leaves a tick, or outlines a row just added or saved. */
+.check { position: relative; }
+.fmm-ring {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--green);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.fmm-ring--row { inset: 0; border-color: var(--accent); z-index: 2; }
+
+/* Icon swaps: the old icon, on its way out over the new one. */
+#timerBtn { position: relative; }
+.fmm-ghost { position: absolute; pointer-events: none; }
+
+/* More sheet pulled up past its end: its own colour continues underneath. */
+.more-sheet.more-sheet.open { box-shadow: 0 -24px 64px rgba(0,0,0,.6), 0 80px 0 0 #0a0e18; }
+[data-theme="light"] .more-sheet.more-sheet.open { box-shadow: 0 -24px 64px rgba(0,0,0,.18), 0 80px 0 0 #eef2fa; }
+
+/* An action still waiting on the network: a line runs along the button's foot. */
+.fmm-busy { cursor: progress; pointer-events: none; }
+.fmm-busy::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: currentColor;
+  opacity: .75;
+}
+
+/* Focus timer running: the ring keeps the stage, everything around it steps
+   back. Pointing at or tabbing into a part brings it straight back. */
+@media not (prefers-contrast: more) {
+  html.flux-focus-live:has(#timer.panel.active #timerFocusSection:not([style*="none"])) :is(#sidebar, .topbar, .bottom-nav, #timer .t-setup, #timerFocusSection .card:not(.t-stage)):not(:hover):not(:focus-within) {
+    opacity: .5;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.flux-reduce-motion):not([data-flux-perf="on"]):not([data-flux-lowend]) {
+    & :is(#timer .t-setup, #timerFocusSection .card:not(.t-stage)) { transition: opacity .4s ease; }
+    & .fmm-busy::after { transform-origin: 0 50%; animation: fmmBusy 1.4s ease-in-out infinite; }
+    /* "More options" and what the title was read as uncover behind a soft-edged mask. */
+    & :is(#dashAddTaskModal, #editModal) .nt-more[open] > .nt-more-body { animation: fmmUnmaskDown .36s ease-out; }
+    & #taskNameParsed:not([hidden]) { animation: fmmUnmaskRight .4s ease-out; }
+  }
+}
+@keyframes fmmBusy { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+/* The mask lives in the keyframes, so nothing is clipped once it has played. */
+@keyframes fmmUnmaskDown {
+  from { -webkit-mask: linear-gradient(#000 40%, transparent 60%) 0 100% / 100% 250% no-repeat; mask: linear-gradient(#000 40%, transparent 60%) 0 100% / 100% 250% no-repeat; }
+  to { -webkit-mask: linear-gradient(#000 40%, transparent 60%) 0 0 / 100% 250% no-repeat; mask: linear-gradient(#000 40%, transparent 60%) 0 0 / 100% 250% no-repeat; }
+}
+@keyframes fmmUnmaskRight {
+  from { -webkit-mask: linear-gradient(90deg, #000 40%, transparent 60%) 100% 0 / 250% 100% no-repeat; mask: linear-gradient(90deg, #000 40%, transparent 60%) 100% 0 / 250% 100% no-repeat; }
+  to { -webkit-mask: linear-gradient(90deg, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat; mask: linear-gradient(90deg, #000 40%, transparent 60%) 0 0 / 250% 100% no-repeat; }
+}
+
 @media print {
   .fmm-undo-timer, .fsn-prog { display: none !important; }
 }
