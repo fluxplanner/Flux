@@ -915,7 +915,9 @@ if('serviceWorker' in navigator){
   const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   function show(mode){
-    const card=document.getElementById('fluxInstallCard');
+    // Not #fluxInstallCard: that is the phone pop-up (flux-install-prompt.js),
+    // which never appeared while this card had its id.
+    const card=document.getElementById('fluxInstallSettingsCard');
     if(!card)return;
     if(mode==='hide'){card.style.display='none';return;}
     card.style.display='';
