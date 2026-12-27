@@ -75,7 +75,7 @@
     box-shadow: var(--ft-shadow);
   }
   body.ft-side-open .ft-side { transform: none; visibility: visible; transition: transform .22s ease; }
-  body.ft-side-open .ft-side-scrim { display: block; position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .45); }
+  body.ft-side-open .ft-side-scrim { display: block; position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, .6); }
 }
 @media (max-width: 560px) {
   .ft-top-pill--xp, .ft-brand-link .brand { display: none; }

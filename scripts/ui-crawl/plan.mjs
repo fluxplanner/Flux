@@ -24,6 +24,8 @@ await p.waitForTimeout(1000);
 await p.evaluate(() => window.nav('toolbox'));
 await p.waitForTimeout(900);
 
+if (await p.locator('#fshGroups').isHidden()) await p.locator('#fshMineToggle').click();
+
 const tools = [];
 const groups = await p.$$eval('#fshGroups .fsh-group', (els) => els.map((e) => e.dataset.group));
 const subs = [];

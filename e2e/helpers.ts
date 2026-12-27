@@ -444,3 +444,14 @@ export async function stubCloudRow(page: Page) {
     };
   });
 }
+
+/**
+ * Study Tools opens on the student's own subjects when their classes match.
+ * Specs about the subject areas want the full layout: open it.
+ */
+export async function showAllSubjects(page: Page): Promise<void> {
+  const toggle = page.locator('#fshMineToggle');
+  await toggle.waitFor({ state: 'attached' });
+  if (await page.locator('#fshGroups').isHidden()) await toggle.click();
+  await expect(page.locator('#fshGroups')).toBeVisible();
+}

@@ -654,16 +654,6 @@ html.flux-layout-pulse .ob-card::before{
   -webkit-mask-composite:xor;mask-composite:exclude;
   opacity:.7;
 }
-html.flux-layout-pulse .ob-progress .ob-dot{
-  height:4px;border-radius:3px;background:rgba(255,255,255,.08);max-width:60px;
-}
-html.flux-layout-pulse .ob-progress .ob-dot.active{
-  background:linear-gradient(90deg,var(--accent),var(--purple));
-  box-shadow:0 0 14px rgba(var(--accent-rgb),.55);
-}
-html.flux-layout-pulse .ob-progress .ob-dot.done{
-  background:rgba(var(--accent-rgb),.4);
-}
 html.flux-layout-pulse .ob-title{
   font-family:'Plus Jakarta Sans',system-ui,sans-serif;
   font-size:1.75rem;font-weight:800;letter-spacing:-.025em;

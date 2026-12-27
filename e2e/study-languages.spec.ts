@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoScenario } from './helpers';
+import { gotoScenario, showAllSubjects } from './helpers';
 
 /*
  * French, German and Spanish as subjects in their own right.
@@ -49,6 +49,7 @@ test.describe('French, German and Spanish are their own subjects', () => {
   test.beforeEach(async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as unknown as { nav: (t: string) => void }).nav('toolbox'));
+    await showAllSubjects(page);
     await expect(page.locator('.fsh-pill').first()).toBeVisible();
   });
 
