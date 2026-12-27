@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoScenario } from './helpers';
+import { gotoScenario, showAllSubjects } from './helpers';
 
 /*
  * Gov & Civics, and Psychology.
@@ -37,6 +37,7 @@ test.describe('Gov & Civics and Psychology are real subjects', () => {
   test.beforeEach(async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as unknown as { nav: (t: string) => void }).nav('toolbox'));
+    await showAllSubjects(page);
     await expect(page.locator('.fsh-pill').first()).toBeVisible();
   });
 

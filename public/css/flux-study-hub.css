@@ -97,6 +97,16 @@
 [data-theme="light"] .fsh-group-n { background:rgba(0,0,0,.08); }
 @media (max-width:768px) { .fsh-group-row { padding:0 16px; gap:6px; } .fsh-group { padding:9px 12px; font-size:12.5px; } }
 
+/* "Your subjects" and the way to the rest (applyMineBar). */
+.fsh-group-row[hidden], .fsh-mine[hidden] { display:none !important; }
+.fsh-mine { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 26px; margin:16px 0 0; min-height:44px; font-size:15px; font-weight:700; color:var(--fsh-ink); }
+.fsh-mine + .fsh-group-row { margin-top:4px; }
+.fsh-mine + [hidden] + .fsh-rail-wrap { margin-top:2px; }
+.fsh-mine-btn { min-height:44px; padding:0 4px; border:0; background:none; color:var(--fsh-accent); font:inherit; font-size:14px; cursor:pointer; }
+.fsh-mine-btn:hover { text-decoration:underline; }
+[data-theme="light"] .fsh-mine-btn { color:color-mix(in srgb, var(--fsh-accent) 45%, #0a0a0a); }
+@media (max-width:768px) { .fsh-mine { padding:0 16px; } }
+
 /* ── More Flux apps shelf (appsShelfHtml): the study apps on their own page ── */
 .fsh-apps { padding:0 26px; margin:16px 0 0; }
 .fsh-apps-h { margin:0 0 8px; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--fsh-mut); }

@@ -125,7 +125,7 @@
 <link rel="preload" href="public/fonts/jetbrains-mono-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Flux CSS — 139 per-page stylesheets bundled into one minified file in exact cascade order (see scripts/web-bundle-manifest.json "css"; rebuild: npm run build:web). Google Fonts stays a separate <link> above. -->
 <!-- NB: Flux Pulse layout intentionally NOT loaded (pulse-layout.css + pulse-perf.css removed — caused lag). -->
-<link rel="stylesheet" href="public/bundles/flux.608fd05b.css">
+<link rel="stylesheet" href="public/bundles/flux.e88aefde.css">
 <!-- Scroll story on the sign-in screen (kept out of the bundle: landing pages load it too). -->
 <link rel="stylesheet" href="public/css/flux-scroll-story.css?v=cb163716">
 <!-- The bundle already hides #app, but if it fails to load without JS the
@@ -688,7 +688,7 @@
     <div style="display:flex;justify-content:flex-end;width:100%;margin-bottom:6px">
       <button type="button" class="ob-btn-sec" id="obRedoGlobalCancel" style="display:none;padding:8px 14px;font-size:.78rem" onclick="cancelQuestionnaireRedo()">Cancel</button>
     </div>
-    <div class="ob-progress" id="obProgress"></div>
+    <div class="ob-progress" id="obProgress" role="list" aria-label="Setup steps"></div>
     <div class="ob-card">
 
       <!-- Step 1: Welcome + Role + Name -->
@@ -730,7 +730,7 @@
         </div>
         <div class="ob-privacy-note" id="obPrivacyNote">
           <span class="ob-privacy-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-          <span>Your planner is private to your account: it’s never sold or used for ads, and other students can’t see it — protected by per-user database security. Teachers only see what you choose to share with a class. <button type="button" class="ob-privacy-link" onclick="openPrivacyFromOnboarding(event)">How Flux protects your data →</button></span>
+          <span>Private to your account, never sold or used for ads. <button type="button" class="ob-privacy-link" onclick="openPrivacyFromOnboarding(event)">How Flux protects your data →</button></span>
         </div>
         <button class="ob-btn" onclick="obNext()">Continue →</button>
       </div>
@@ -2744,7 +2744,7 @@
              installed (Chrome/Edge fire beforeinstallprompt) or the device is an
              iPhone/iPad, where installing is Share → Add to Home Screen.
              Wired up in public/js/app.js next to the service worker. -->
-        <div class="card" id="fluxInstallCard" style="display:none">
+        <div class="card" id="fluxInstallSettingsCard" style="display:none">
           <h3>Install Flux</h3>
           <div class="srow" style="border:none">
             <div><div class="slabel">Get Flux as an app</div><div class="ssub" id="fluxInstallSub">Opens in its own window, with its own icon — no browser tabs.</div></div>
@@ -3064,8 +3064,8 @@
 <!-- Load scripts: motion catalog (Anime.js v4 + 21st-style CSS pairs), then main animations -->
 <!-- Bundled: 197 per-file scripts collapsed into 3 (see scripts/build-web-bundles.mjs + web-bundle-manifest.json; run npm run build:web to rebuild) -->
 <script type="module" src="public/bundles/flux-vendor.93e9fdea.js"></script>
-<script defer src="public/bundles/flux-core.00da28a8.js"></script>
-<script defer src="public/bundles/flux-features.66236b6e.js"></script>
+<script defer src="public/bundles/flux-core.d0f85595.js"></script>
+<script defer src="public/bundles/flux-features.44a67fe9.js"></script>
 <!-- flux-pulse-layout.js + flux-pulse-perf.js REMOVED (Pulse layout retired) -->
 
 <!-- Feedback modal (vanilla; Radix/shadcn-style dialog pattern) -->

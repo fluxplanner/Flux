@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoScenario, allStudyTools } from './helpers';
+import { gotoScenario, allStudyTools, showAllSubjects } from './helpers';
 
 /**
  * One formula sheet per subject, sectioned by unit.
@@ -22,6 +22,7 @@ test.describe('Formula sheet', () => {
     await page.setViewportSize({ width: 1400, height: 950 });
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as unknown as Win).nav('toolbox'));
+    await showAllSubjects(page);
     await expect(page.locator('#fshGroups')).toBeVisible();
     await page.waitForTimeout(700);
   });

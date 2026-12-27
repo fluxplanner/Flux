@@ -915,7 +915,9 @@ if('serviceWorker' in navigator){
   const standalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   function show(mode){
-    const card=document.getElementById('fluxInstallCard');
+    // Not #fluxInstallCard: that is the phone pop-up (flux-install-prompt.js),
+    // which never appeared while this card had its id.
+    const card=document.getElementById('fluxInstallSettingsCard');
     if(!card)return;
     if(mode==='hide'){card.style.display='none';return;}
     card.style.display='';
@@ -959,6 +961,16 @@ function getTodayClassesForSchedule(){
     return false;
   }).sort((a,b)=>(a.timeStart||'').localeCompare(b.timeStart||'')||(a.period||0)-(b.period||0));
 }
+/** Subject key of the class happening now, or one that ended in the last ten
+ *  minutes (homework is often written down on the way out). '' otherwise.
+ *  FluxNow knows the bell schedule, day cycles, weekends and closures. */
+function fluxCurrentClassSubject(now){
+  const at=t=>{const r=window.FluxNow?.resolveLive?.(new Date(t));return r&&r.state==='period'?r.cls:null;};
+  const t=(now||new Date()).getTime();
+  const c=at(t)||at(t-10*60000);
+  return c?'CLS'+(c.id||classes.indexOf(c)):'';
+}
+window.fluxCurrentClassSubject=fluxCurrentClassSubject;
 function isDashScheduleDetailExpanded(){
   return fluxLoadLegacy01('flux_dash_schedule_expanded');
 }
@@ -5530,6 +5542,8 @@ function openDashAddTaskModal(instant){
   populateSubjectSelects();
   const more=document.getElementById('taskMoreOptions');if(more)more.open=false;
   ntResetForm();
+  // Before the caller fills anything in, so a folder's + or a template wins.
+  try{window.Flux100?.applyAddTaskDefaults?.();}catch(e){}
   const card=m.querySelector('.modal-card');
   try{window.FluxAnim?.modalCancelClose?.(m,card);}catch(e){}
   m.style.display='flex';
@@ -11754,6 +11768,7 @@ function explainMyWeek(){
 // ══ ONBOARDING ══
 let obCurrentStep=1;
 const OB_TOTAL=6;
+const OB_STEP_NAMES=['You','Focus','School','Schedule','Study','Ready'];
 let obSelectedGrade='10';
 let obSelectedTrack='';
 // Term focus is multi-select: students/staff routinely have more than one.
@@ -11937,7 +11952,7 @@ function renderObProgress(){
   el.innerHTML=Array.from({length:OB_TOTAL},(_,i)=>{
     const n=i+1;
     const cls=n<obCurrentStep?'done':n===obCurrentStep?'active':'';
-    return`<div class="ob-dot ${cls}"></div>`;
+    return`<div class="ob-node ${cls}" role="listitem"${n===obCurrentStep?' aria-current="step"':''}><span class="ob-node-dot" aria-hidden="true">${n<obCurrentStep?'✓':n}</span><span class="ob-node-name">${OB_STEP_NAMES[i]}</span></div>`;
   }).join('');
 }
 /** Make clickable non-interactive elements (<div onclick=...>) keyboard-operable:
@@ -12008,6 +12023,7 @@ function showObStep(n){
   document.querySelectorAll('.ob-step').forEach(s=>s.classList.remove('active'));
   const s=document.getElementById('ob-step-'+n);if(s)s.classList.add('active');
   obCurrentStep=n;renderObProgress();
+  {const ob=document.getElementById('onboarding');if(ob)ob.scrollTop=0;}
   try{fluxMakeChipsAccessible(document.getElementById('onboarding'));}catch(_){}
   try{if(s&&window.FluxMotion?.stepTransition)FluxMotion.stepTransition(s,dir);}catch(_){}
   const redo=!!window._fluxOnboardingRedo;
