@@ -543,11 +543,14 @@
   }
 
   function applyAddTaskDefaults(){
-    const sub=safeLoad(STORAGE.LAST_SUBJ,'');
+    // The class you are sitting in beats the last subject used.
+    const live=typeof window.fluxCurrentClassSubject==='function'?window.fluxCurrentClassSubject():'';
+    const sub=live||safeLoad(STORAGE.LAST_SUBJ,'');
     const ty=safeLoad(STORAGE.LAST_TYPE,'hw');
     const ts=document.getElementById('taskSubject');
     const tt=document.getElementById('taskType');
-    if(ts&&sub)ts.value=sub;
+    // A deleted class (or a staff form) has no such option: leave the select alone.
+    if(ts&&sub&&[...ts.options].some(o=>o.value===sub))ts.value=sub;
     if(tt&&ty)tt.value=ty;
   }
 
@@ -581,18 +584,9 @@
       keyboardNavTasks(e);
       altPanelShortcuts(e);
     });
-    const ob=document.getElementById('dashAddTaskModal');
-    if(ob){
-      /* Only on opening: any later style change on the open modal used to
-         re-apply the defaults over the type and subject just picked. */
-      let wasOpen=ob.style.display==='flex';
-      const mo=new MutationObserver(()=>{
-        const open=ob.style.display==='flex';
-        if(open&&!wasOpen)applyAddTaskDefaults();
-        wasOpen=open;
-      });
-      mo.observe(ob,{attributes:true,attributeFilter:['style']});
-    }
+    /* The New task defaults are applied by openDashAddTaskModal() itself. A
+       MutationObserver used to do it, one tick after the form opened, which put
+       the last subject back over the folder or template you opened it from. */
     try{onTasksRendered();}catch(e){}
     maybeStartupEod();
     logActivity('init','flux100');

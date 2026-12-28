@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoScenario } from './helpers';
+import { gotoScenario, showAllSubjects } from './helpers';
 
 /**
  * The grapher inside the planner. Its two halves live in two places now:
@@ -17,6 +17,7 @@ async function openStudy(page: import('@playwright/test').Page, subject: 'math' 
   await page.setViewportSize({ width: 1440, height: 950 });
   await gotoScenario(page, 'student-semester');
   await page.evaluate(() => (window as any).nav('toolbox'));
+  await showAllSubjects(page);
   await page.waitForTimeout(600);
   await page.evaluate((s) => (window as any).fluxStudyHub.selectSubject(s), subject);
   await page.locator(`#fshChemTabs [data-tool="${subject === 'math' ? 'graph' : 'lab'}"]`).click();
@@ -44,6 +45,7 @@ test.describe('Grapher in the planner', () => {
     await page.setViewportSize({ width: 1440, height: 950 });
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as any).nav('toolbox'));
+    await showAllSubjects(page);
     await page.locator('#fshGroups .fsh-group[data-group="science"]').click();
     await expect(page.locator('#fshRail .fsh-pill[data-sub="labgraph"]')).toContainText('Science toolkit');
     await page.evaluate(() => (window as any).fluxStudyHub.selectSubject('labgraph'));

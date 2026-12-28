@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoScenario } from './helpers';
+import { gotoScenario, showAllSubjects } from './helpers';
 
 /*
  * The sliding highlight, outside Study Tools.
@@ -448,6 +448,7 @@ test.describe('the sliding highlight reaches the rest of the planner', () => {
       { timeout: 15000 },
     );
     await page.evaluate(() => (window as unknown as { nav: (t: string) => void }).nav('toolbox'));
+    await showAllSubjects(page);
     await expect(page.locator('#fshRail .fsh-pill').first()).toBeVisible();
 
     const res = await page.evaluate(async () => {

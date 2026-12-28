@@ -453,6 +453,55 @@
     const rest = SUBJECTS.filter((s) => !isFav(s.id));
     return fav.concat(rest);
   }
+  /* ── your subjects ─────────────────────────────────────────────────────────
+     A student takes five or six of these seventeen. When their class names
+     match, the page opens on those plus anything starred, and the six area
+     tabs wait behind "All subjects". No match (no classes yet, staff, a guest)
+     means the full layout, as before. state.all remembers the choice on this
+     device; it is not in the cloud slice. */
+  const CLASS_MATCH = [
+    [/chem/, ['chemistry']], [/physic|astronom/, ['physics']], [/biolog|\bbio\b|anatomy|life science/, ['biology']],
+    [/math|algebra|geometry|calc|statistic|trigonom/, ['math']],
+    [/computer|\bcs\b|\bcsp\b|coding|programming/, ['cs']],
+    [/histor|geograph|social studies|humanities|\bapush\b/, ['history']],
+    [/politic|government|\bgov\b|civics/, ['glopo']], [/psych/, ['psychology']], [/econ/, ['econ']],
+    [/english|literature|language arts|\blang\w* (?:and|&) lit|\bela\b/, ['english']],
+    [/french|fran[cç]ais/, ['french']], [/german|deutsch/, ['german']], [/spanish|espa[nñ]ol/, ['spanish']],
+    [/music|\bband\b|choir|orchestra/, ['music']],
+    [/visual art|\bart\b|drawing|painting|studio art|art history/, ['art']],
+  ];
+  function subjectsForClass(name) {
+    const n = String(name || '').toLowerCase();
+    const ids = CLASS_MATCH.filter(([re]) => re.test(n)).flatMap(([, to]) => to);
+    // "Integrated Science", "MYP Sciences": no one field, so all three.
+    if (!ids.length && /\bsciences?\b/.test(n)) return ['chemistry', 'physics', 'biology'];
+    return ids;
+  }
+  function mySubjectIds() {
+    let list = [];
+    try { list = Object.values(typeof window.getSubjects === 'function' ? window.getSubjects() : {}); } catch (e) {}
+    const ids = new Set(list.filter((s) => s && !s.club).flatMap((s) => subjectsForClass(s.name)));
+    return SUBJECTS.filter((s) => ids.has(s.id)).map((s) => s.id);
+  }
+  let _mine = [];
+  const onlyMine = () => _mine.length > 0 && !state.all;
+  /** Re-read the classes; true when they changed what counts as yours. */
+  function refreshMine() {
+    const next = mySubjectIds();
+    if (next.join() === _mine.join()) return false;
+    _mine = next;
+    return true;
+  }
+  function applyMineBar() {
+    const bar = $('fshMine'); if (!bar) return;
+    const only = onlyMine();
+    bar.hidden = !_mine.length;
+    $('fshMineLabel').textContent = only ? 'Your subjects' : 'All subjects';
+    const b = $('fshMineToggle');
+    b.textContent = only ? 'All subjects' : 'Just mine';
+    b.setAttribute('aria-expanded', only ? 'false' : 'true');
+    $('fshGroups').hidden = only;
+  }
   function pillHtml(s) {
     const on = isFav(s.id);
     return `<div class="fsh-pill-wrap${on ? ' faved' : ''}">`
@@ -518,10 +567,15 @@
       tmp.innerHTML = railGroupHtml(g.id);
       _railGroups.set(g.id, [...tmp.childNodes]);
     });
+    // The open subject joins them, so a search hit or link never looks lost.
+    const tmp = document.createElement('div');
+    tmp.innerHTML = orderedSubjects().filter((s) => _mine.includes(s.id) || isFav(s.id) || s.id === state.subject).map(pillHtml).join('');
+    _railGroups.set('mine', [...tmp.childNodes]);
     _railAttached = null;
   }
   function applyGroup() {
-    const active = state.group || groupOf(state.subject);
+    applyMineBar();
+    const active = onlyMine() ? 'mine' : state.group || groupOf(state.subject);
     const rail = $('fshRail');
     if (rail) {
       if (!_railGroups) buildRailGroups();
@@ -1522,7 +1576,8 @@
     /* Only when the umbrella actually changed, and now just an attribute flip
        — every umbrella's pills are already in the rail, CSS decides which set
        shows. */
-    if (groupChanged) applyGroup();
+    if (onlyMine()) { if (!document.querySelector(`#fshRail .fsh-pill[data-sub="${id}"]`)) renderRail(); }
+    else if (groupChanged) applyGroup();
     document.querySelectorAll('#fshRail .fsh-pill').forEach((p) => p.classList.toggle('active', p.dataset.sub === id));
     const a = document.querySelector('#fshRail .fsh-pill.active'); if (a && a.scrollIntoView) a.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
 
@@ -1566,6 +1621,7 @@
     if ($('toolbox')) $('toolbox').classList.add('fsh-active');
     host.innerHTML = `<div id="fshRoot" class="fsh"><div class="fsh-hero"><div class="fsh-hero-text"><h1>Study Tools</h1><p>Interactive tools for all ${SUBJECTS.length} subjects, sorted into the units you're taught: calculators, simulations, references and practice, all in one place.</p></div><div class="fsh-search"><span class="fsh-search-ico">⌕</span><input id="fshSearch" type="search" placeholder="Search tools, subjects & elements…" autocomplete="off"><button type="button" class="fsh-search-clear" id="fshSearchClear" hidden aria-label="Clear">×</button><span class="fsh-search-key" aria-hidden="true">/</span></div></div>
       ${appsShelfHtml()}
+      <div class="fsh-mine" id="fshMine" hidden><span id="fshMineLabel">Your subjects</span><button type="button" class="fsh-mine-btn" id="fshMineToggle" aria-controls="fshGroups"></button></div>
       <div class="fsh-group-row" id="fshGroups" role="tablist" aria-label="Subject areas">${groupRowHtml()}</div>
       <div class="fsh-rail-wrap"><div class="fsh-rail" id="fshRail"></div></div>
       <div class="fsh-stage" id="fshStage"></div></div>`;
@@ -1580,6 +1636,7 @@
       if (f) { e.stopPropagation(); toggleFav(f.dataset.fav); return; }
       const p = e.target.closest('.fsh-pill'); if (p) selectSubject(p.dataset.sub);
     });
+    $('fshMineToggle').addEventListener('click', () => { state.all = onlyMine(); save(); renderRail(); });
     const groups = $('fshGroups');
     if (groups) groups.addEventListener('click', (e) => {
       const g = e.target.closest('.fsh-group'); if (g) selectGroup(g.dataset.group);
@@ -1845,7 +1902,14 @@
     if (_merged) return; const idx = buildLegacyIndex(); if (!idx) return; _merged = true;
     Object.keys(idx).forEach((sub) => { if (sub === 'chemistry') return; register(sub, idx[sub].map((chip) => ({ id: 'lg-' + chip.id, name: chip.label || chip.id, icon: chip.icon || '🧰', desc: 'classic ' + (chip.desc || chip.label || ''), render: (b, picked) => renderLegacyTool(b, chip, picked) }))); });
   }
-  function renderHub() { if (!$('fshRoot')) { if (!buildShell()) return; } mergeLegacyOnce(); renderStage(); }
+  function renderHub() {
+    const changed = refreshMine();
+    // Never opened before: start on one of theirs, not always Chemistry.
+    if (!stored && _mine.length && !_mine.includes(state.subject)) { state.subject = _mine[0]; state.group = groupOf(state.subject); }
+    if (!$('fshRoot')) { if (!buildShell()) return; } else if (changed) renderRail();
+    stored = stored || state;
+    mergeLegacyOnce(); renderStage();
+  }
   window.renderToolbox = renderHub;
   window.renderStudyTools = renderHub;
   /* ── cloud sync ──────────────────────────────────────────────────────────

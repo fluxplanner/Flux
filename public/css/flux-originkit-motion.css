@@ -128,14 +128,14 @@
 .flux-celebrate-in .flux-celebrate-label { transform: scale(1); }
 
 /* Onboarding progress dots re-render per step; pop the newly-active one. */
-.ob-dot.active { animation: flux-dot-pop .42s cubic-bezier(.2,.8,.3,1.4) both; }
+.ob-node.active .ob-node-dot { animation: flux-dot-pop .42s cubic-bezier(.2,.8,.3,1.4) both; }
 @keyframes flux-dot-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 
 /* Hard override: never animate against a stated reduced-motion preference,
    even if a class lingers from a mode switch. */
 @media (prefers-reduced-motion: reduce) {
   .flux-celebrate { display: none !important; }
-  .ob-dot.active { animation: none !important; }
+  .ob-node.active .ob-node-dot { animation: none !important; }
   .flux-ob-enter,
   .flux-ob-enter .ob-chip,
   .flux-ob-enter .ob-card,

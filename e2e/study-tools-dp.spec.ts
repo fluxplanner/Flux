@@ -1,11 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { gotoScenario, allStudyTools } from './helpers';
+import { gotoScenario, allStudyTools, showAllSubjects } from './helpers';
 
 test.describe('Study tools — DP expansion', () => {
   test('toolbox renders the native study-hub subject rail', async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as any).nav?.('toolbox'));
+    await showAllSubjects(page);
     await page.waitForTimeout(800);
+
+    await page.locator('#fshGroups .fsh-group[data-group="science"]').click();
 
     // The Study Hub rebuild replaced the legacy #stSubjectHost IB sections with a
     // native subject rail (#fshRoot/#fshRail). Assert by data-sub so the icon glyph
@@ -24,7 +27,7 @@ test.describe('Study tools — DP expansion', () => {
     }));
     expect(hubRendered, 'native study hub (#fshRoot) did not render').toBe(true);
     expect(groups).toEqual(['science', 'maths-tech', 'humanities', 'languages-arts', 'general', 'arts']);
-    // Opens on Science, so the rail shows Science and nothing else — including
+    // Science is the open area, so the rail shows Science and nothing else — including
     // Lab graphs, the Measurements grapher's own subject.
     expect(subjects).toEqual(['chemistry', 'physics', 'biology', 'labgraph']);
 
@@ -55,6 +58,7 @@ test.describe('Study tools — DP expansion', () => {
   test('psychology is its own subject, not a biology sub-tab', async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as any).nav?.('toolbox'));
+    await showAllSubjects(page);
     await page.waitForTimeout(800);
 
     const res = await page.evaluate(async () => {
@@ -81,6 +85,7 @@ test.describe('Study tools — DP expansion', () => {
   test('physics has a single formula sheet tab', async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as any).nav?.('toolbox'));
+    await showAllSubjects(page);
     await page.waitForTimeout(800);
 
     await page.evaluate(async () => {
@@ -97,6 +102,7 @@ test.describe('Study tools — DP expansion', () => {
   test('search finds chemistry built-in tabs and subjects; "/" focuses hub search only on Study tab', async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as any).nav?.('toolbox'));
+    await showAllSubjects(page);
     await page.waitForTimeout(800);
 
     const search = await page.evaluate(async () => {
@@ -222,6 +228,8 @@ test.describe('Study tools — favourite subjects sync', () => {
   test('starred subjects reach the cloud payload', async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as any).nav?.('toolbox'));
+    await showAllSubjects(page);
+    await page.locator('#fshGroups .fsh-group[data-group="science"]').click();
     await page.waitForTimeout(800);
 
     const res = await page.evaluate(() => {
@@ -242,6 +250,8 @@ test.describe('Study tools — favourite subjects sync', () => {
   test('a slice from another device re-sorts the rail', async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as any).nav?.('toolbox'));
+    await showAllSubjects(page);
+    await page.locator('#fshGroups .fsh-group[data-group="science"]').click();
     await page.waitForTimeout(800);
 
     const res = await page.evaluate(() => {
@@ -264,6 +274,8 @@ test.describe('Study tools — favourite subjects sync', () => {
   test('a half-written slice never unstars what you already had', async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as any).nav?.('toolbox'));
+    await showAllSubjects(page);
+    await page.locator('#fshGroups .fsh-group[data-group="science"]').click();
     await page.waitForTimeout(800);
 
     const res = await page.evaluate(() => {
@@ -291,6 +303,8 @@ test.describe('Study tools — favourite subjects sync', () => {
   test('an id with no subject behind it does not shift the divider', async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as any).nav?.('toolbox'));
+    await showAllSubjects(page);
+    await page.locator('#fshGroups .fsh-group[data-group="science"]').click();
     await page.waitForTimeout(800);
 
     // Renamed subjects and older app versions both produce ids that no longer
