@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><style>
+@font-face{font-family:Inter;src:url(inter-latin-var.woff2) format('woff2');font-weight:100 900}
+@font-face{font-family:'JetBrains Mono';src:url(jetbrains-mono-latin-var.woff2) format('woff2');font-weight:100 800}
+html,body{margin:0}
+.b{width:2560px;height:1440px;position:relative;overflow:hidden;background:#0b0f17;color:#f0f1f8;
+ font-family:Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.glow{position:absolute;inset:0;background:
+ radial-gradient(ellipse 900px 520px at 30% 55%,rgba(0,194,255,.20),transparent 70%),
+ radial-gradient(ellipse 900px 520px at 70% 45%,rgba(124,92,255,.24),transparent 70%)}
+.grid{position:absolute;inset:0;opacity:.07;background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px);background-size:80px 80px;
+ -webkit-mask:radial-gradient(ellipse at center,#000 20%,transparent 70%)}
+.grain{position:absolute;inset:0;opacity:.12;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.z{position:relative;display:flex;align-items:center;gap:90px}
+.logo{width:620px;height:256px;flex:none}
+.col{display:flex;flex-direction:column}
+.name{font-weight:900;font-size:200px;line-height:.95;letter-spacing:-8px}
+h1{margin:28px 0 0;font-weight:800;font-size:78px;line-height:1.1;letter-spacing:-2.5px;color:#c8cad8}
+h1 em{font-style:normal;background:linear-gradient(90deg,#00C2FF,#7C5CFF);-webkit-background-clip:text;color:transparent}
+.tag{margin-top:40px;font-family:'JetBrains Mono',monospace;font-size:30px;letter-spacing:5px;color:#b6bfca;text-transform:uppercase}
+.tag b{color:#00C2FF;font-weight:500}
+</style></head><body><div class="b"><div class="glow"></div><div class="grid"></div><div class="grain"></div>
+<div class="z">
+ <svg class="logo" viewBox="-270 -90 436 180"><defs><linearGradient id="g" x1="0%" x2="100%"><stop offset="0%" stop-color="#00C2FF" stop-opacity=".15"/><stop offset="40%" stop-color="#00C2FF"/><stop offset="60%" stop-color="#7C5CFF"/><stop offset="100%" stop-color="#7C5CFF" stop-opacity=".15"/></linearGradient></defs>
+ <path d="M0,0 C18,-52 148,-52 148,0 C148,52 18,52 0,0 C-52,-110 -252,-110 -252,0 C-252,110 -52,110 0,0 Z" fill="none" stroke="url(#g)" stroke-width="16" stroke-linecap="round"/></svg>
+ <div class="col">
+  <div class="name">Flux Planner</div>
+  <h1>Every class. Every deadline. <em>One app.</em></h1>
+  <div class="tag"><b>//</b> your whole school life, in flow</div>
+ </div>
+</div></div></body></html></body></html>
