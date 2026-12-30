@@ -766,28 +766,27 @@
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   /** `latest`, with the fields changed between `base` and `mine` written over it. */
   function carry(base, mine, latest) {
-    var out = Object.assign({}, latest);
+    // Maps, not out[k] = ...: decks can come from a share link, so names and ids are not ours to trust.
+    var out = new Map(Object.entries(latest));
     Object.keys(Object.assign({}, base, mine)).forEach(function (k) {
       if (same(base[k], mine[k])) return;
-      if (mine[k] === undefined) delete out[k]; else out[k] = mine[k];
+      if (mine[k] === undefined) out.delete(k); else out.set(k, mine[k]);
     });
-    return out;
+    return Object.fromEntries(out);
   }
   function byId(cards) {
-    var m = Object.create(null);
-    (cards || []).forEach(function (c) { m[c.id] = c; });
-    return m;
+    return new Map((cards || []).map(function (c) { return [c.id, c]; }));
   }
   function carryDeck(base, mine, latest) {
     var B = byId(base.cards), M = byId(mine.cards), L = byId(latest.cards), cards = [];
     latest.cards.forEach(function (c) {
-      if (M[c.id]) cards.push(B[c.id] ? carry(B[c.id], M[c.id], c) : M[c.id]);
-      else if (!B[c.id]) cards.push(c);
+      if (M.has(c.id)) cards.push(B.has(c.id) ? carry(B.get(c.id), M.get(c.id), c) : M.get(c.id));
+      else if (!B.has(c.id)) cards.push(c);
     });
     // Mine that the other tab does not have: new here, or rewritten here since it was deleted there.
     mine.cards.forEach(function (c) {
-      var b = B[c.id];
-      if (!L[c.id] && (!b || b.term !== c.term || b.def !== c.def)) cards.push(c);
+      var b = B.get(c.id);
+      if (!L.has(c.id) && (!b || b.term !== c.term || b.def !== c.def)) cards.push(c);
     });
     var out = carry(base, mine, latest);
     out.cards = cards;
@@ -800,7 +799,7 @@
       Object.keys(to).forEach(function (k) { if (!(k in from)) delete to[k]; });
       return Object.assign(to, from);
     }
-    var cards = now.cards.map(function (c) { return M[c.id] ? fill(M[c.id], c) : c; });
+    var cards = now.cards.map(function (c) { return M.has(c.id) ? fill(M.get(c.id), c) : c; });
     fill(deck, now).cards = cards;
   }
   function getDeck(id) { return decks().filter(function (d) { return d.id === id; })[0] || null; }

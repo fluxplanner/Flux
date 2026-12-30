@@ -70,7 +70,7 @@ function fluxNamespacedKey(k){
   return pre?pre+k:k;
 }
 function _fluxLoadRaw(k,def){try{const v=localStorage.getItem(fluxNamespacedKey(k));return v?JSON.parse(v):def;}catch(e){return def;}}
-function _fluxSaveRaw(k,v){if(window.__fluxLeaving)return;try{localStorage.setItem(fluxNamespacedKey(k),JSON.stringify(v));}catch(e){console.warn('Storage full',e);}}
+function _fluxSaveRaw(k,v){try{localStorage.setItem(fluxNamespacedKey(k),JSON.stringify(v));}catch(e){console.warn('Storage full',e);}}
 /* Canvas access token. It is a password-equivalent for the student's Canvas
    account, so it gets rules no other key has: it expires 90 days after it was
    saved, "this session only" keeps it in sessionStorage (gone when the tab
@@ -123,6 +123,7 @@ const load=(k,def)=>{
   return o;
 };
 const save=(k,v)=>{
+  if(window.__fluxLeaving)return;   // storage was just cleared: a late save must not put the old data back
   try{if(window.FluxDebug&&typeof FluxDebug.traceStorage==='function')FluxDebug.traceStorage('save',k);}catch(e){}
   // Tasks and notes merge item by item on a cloud pull, so each write notes
   // which items changed (see fluxNoteListEdits by the sync code).
@@ -134,7 +135,7 @@ const save=(k,v)=>{
    base, what it last saved, its tombstones (flux-list-merge.js). It writes
    through the raw helpers, so its own writes never count as edits. */
 const fluxListSync=(window.FluxListMerge&&typeof FluxListMerge.createListSync==='function')
-  ?FluxListMerge.createListSync({get:k=>_fluxLoadRaw(k,null),set:(k,v)=>_fluxSaveRaw(k,v)})
+  ?FluxListMerge.createListSync({get:k=>_fluxLoadRaw(k,null),set:(k,v)=>{if(!window.__fluxLeaving)_fluxSaveRaw(k,v);}})
   :null;
 /** Prefs historically stored as raw '1'/'0' or via save() (JSON); respects namespacing. */
 function fluxLoadLegacy01(k){

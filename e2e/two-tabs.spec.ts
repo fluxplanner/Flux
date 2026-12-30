@@ -127,7 +127,8 @@ test.describe('Pixel in two tabs', () => {
     expect((await docs(other))[0].items).toHaveLength(3);
     await stroke(other, 300, 450);
     await other.locator('.px-top a[href="#/"]').click();
-    expect((await docs(other))[0].items).toHaveLength(4);
+    // The click changes the address; the drawing is saved when the page hears about that, a moment later.
+    await expect.poll(async () => (await docs(other))[0].items.length).toBe(4);
   });
 
   test('a drawing deleted in one tab does not come back from the other', async ({ page, context }) => {
