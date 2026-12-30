@@ -121,3 +121,29 @@ test('π next to a letter is π, not a slider called π', () => {
   assert.deepEqual([...f.params], []);
   close(f(1), 2 * Math.PI, '2πx at 1');
 });
+
+test('typed maths: log2, sec, csc, cot and the hyperbolics are functions, not letters', () => {
+  const read = (src, x) => { const f = E.compile(E.tidy(src), 'x', { params: true, scope: {} }); assert.deepEqual(f.params, [], src); return f(x); };
+  close(read('log2(x)', 8), 3, 'log2(8)');
+  close(read('log_2(x)', 8), 3, 'log_2(8)');
+  close(read('log_10(x)', 1000), 3, 'log_10(1000)');
+  close(read('sec(x)', 1), 1 / Math.cos(1), 'sec 1');
+  close(read('2csc x', 1), 2 / Math.sin(1), '2 csc 1');
+  close(read('cot(x)', 1), 1 / Math.tan(1), 'cot 1');
+  close(read('sgn(x)', -4), -1, 'sgn −4');
+  close(read('sinh(x)', 1), Math.sinh(1), 'sinh 1');
+  close(read('log2x', 50), 2, 'log2x is still log(2x)');
+});
+
+test('typed maths: bars, π and powers after a function name', () => {
+  const read = (src, x) => { const f = E.compile(E.tidy(src), 'x', { params: true, scope: {} }); assert.deepEqual(f.params, [], src); return f(x); };
+  close(read('ln|x|', -2), Math.log(2), 'ln|−2|');
+  close(read('2ln|x-1|+3', -1), 2 * Math.log(2) + 3, 'inside a sum');
+  close(read('x|x|', -2), -4, 'a letter before a bar still multiplies');
+  close(read('sin 2πx', 0.25), 1, 'sin 2πx');
+  close(read('sin π cos x', 1), Math.sin(Math.PI) * Math.cos(1), 'π then another function');
+  close(read('sin^2(x) + cos^2(x)', 0.7), 1, 'sin² + cos²');
+  close(read('3sin^2(2x+1)', 1), 3 * Math.sin(3) ** 2, 'a longer bracket');
+  close(read('sin^-1(x)', 0.5), Math.PI / 6, 'arcsine');
+  close(read('sin 2(x+1)', 1), Math.sin(4), 'a number before the bracket');
+});

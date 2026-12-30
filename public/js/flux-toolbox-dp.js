@@ -511,18 +511,18 @@
   /* ════════════════════════════ HISTORY — source analysis ════════════════════════════ */
   var HIST = {
     frameworks: [
-      { name: 'OPCVL (IB source eval)', def: 'Origin, Purpose, Content, Value, Limitation — evaluate a source\'s utility.', ex: 'Core of IB Paper 1 Q3.' },
+      { name: 'OPCVL (IB source eval)', def: 'Origin, Purpose, Content, Value, Limitation — evaluate a source\'s utility.', ex: 'Core of IB Paper 1 Q2.' },
       { name: 'SOAPSTone', def: 'Speaker, Occasion, Audience, Purpose, Subject, Tone.', ex: 'For speeches & documents.' },
       { name: 'Primary vs secondary', def: 'Primary = from the time/event; secondary = later interpretation.', ex: '' },
-      { name: 'Cross-referencing', def: 'Corroborate sources against each other; note agreement/contradiction.', ex: 'Paper 1 Q2.' },
+      { name: 'Cross-referencing', def: 'Corroborate sources against each other; note agreement/contradiction.', ex: 'Paper 1 Q3.' },
       { name: 'Continuity & change', def: 'Identify what persists vs what shifts over a period.', ex: '' },
       { name: 'Causation', def: 'Long-term vs short-term causes; trigger events; consequences.', ex: '' },
     ],
     paper1: [
       { name: 'Q1a — comprehension', def: 'What does the source say? 3 marks — make 3 distinct points.', ex: '' },
       { name: 'Q1b — message of source', def: 'Interpret a visual/cartoon — message + supporting detail.', ex: '' },
-      { name: 'Q2 — compare & contrast', def: 'Run-on comparison of two sources — similarities AND differences.', ex: '' },
-      { name: 'Q3 — value & limitation', def: 'Use OPCVL on one source.', ex: '' },
+      { name: 'Q2 — value & limitation', def: 'Use OPCVL on one source. 4 marks.', ex: '' },
+      { name: 'Q3 — compare & contrast', def: 'Run-on comparison of two sources — similarities AND differences. 6 marks.', ex: '' },
       { name: 'Q4 — mini-essay', def: 'Use ALL sources + own knowledge to answer a judgement question.', ex: '' },
     ],
     essay: [

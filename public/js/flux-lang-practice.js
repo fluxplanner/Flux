@@ -374,6 +374,8 @@
     return String(s || '')
       .toLowerCase()
       .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      // Letters NFD does not take apart; the filter below would drop them.
+      .replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/æ/g, 'ae')
       .replace(/[’']/g, "'")
       .replace(/[^a-z' ]/g, '')
       .replace(/\s+/g, ' ')
@@ -542,7 +544,11 @@
       + '<div class="flp-feedback" id="flpFb"></div>';
   }
 
+  // One answer per question: a second Enter while the feedback shows would score it again.
+  var answered = false, nextTimer = 0;
   function nextQuestion() {
+    clearTimeout(nextTimer);
+    answered = false;
     revealed = false;
     if (state.mode === 'drill') { current = pickDrill(); return; }
     var picked = pickWord();
@@ -607,16 +613,18 @@
       ? '<b>Correct</b>' + (note ? ' · ' + esc(note) : '')
       : '<b>Not quite</b> · ' + esc(right);
     // Long enough to read the answer, short enough not to feel like a penalty.
-    setTimeout(function () { nextQuestion(); paint(); }, ok && !note ? 550 : 1600);
+    clearTimeout(nextTimer);
+    nextTimer = setTimeout(function () { nextQuestion(); paint(); }, ok && !note ? 550 : 1600);
   }
 
   function answerTyped() {
     var inp = document.getElementById('flpIn');
-    if (!inp) return;
+    if (!inp || answered) return;
     var given = inp.value;
     if (!bare(given)) return;
+    if (state.mode === 'drill' && !current) return;
+    answered = true;
     if (state.mode === 'drill') {
-      if (!current) return;
       var v = judge(given, current.answer);
       score(null, v.ok);
       feedback(v.ok, current.pronoun + ' ' + current.answer, v.note || (v.ok ? current.note : ''));
@@ -629,6 +637,8 @@
   }
 
   function answerChoice(i) {
+    if (answered) return;
+    answered = true;
     var ok = i === current.correct;
     var answer = current.row[col(state.lang)];
     score(key(state.lang, current.theme.id, current.index), ok);
@@ -719,7 +729,7 @@
         state.stats.right = Math.max(state.stats.right, data.stats.right || 0);
         state.stats.best = Math.max(state.stats.best, data.stats.best || 0);
       }
-      if (data.lang === 'fr' || data.lang === 'es') state.lang = data.lang;
+      if (data.lang === 'fr' || data.lang === 'es' || data.lang === 'de') state.lang = data.lang;
       /* Verb drill: merged, never replaced — a round played on the phone and
          one played on the laptop both stay in the history. */
       if (data.verbs && typeof data.verbs === 'object') {

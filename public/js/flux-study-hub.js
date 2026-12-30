@@ -163,7 +163,7 @@
     if (R.length === 2 && P.length === 2) {
       const er = R.filter((s) => isEl(s.counts)).length, ep = P.filter((s) => isEl(s.counts)).length;
       if (er === 1 && ep === 1) return { k: 'Single replacement', d: 'An element displaces another' };
-      if (er === 0 && ep === 0) { if (hasH2O && /^H/.test(R[0].formula + R[1].formula)) return { k: 'Neutralization', d: 'Acid + base → salt + water' }; return { k: 'Double replacement', d: 'Ions swap partners' }; }
+      if (er === 0 && ep === 0) { if (hasH2O && R.some((s) => /^H(?!2O)/.test(s.formula))) return { k: 'Neutralization', d: 'Acid + base → salt + water' }; return { k: 'Double replacement', d: 'Ions swap partners' }; }
     }
     return { k: 'Redox / other', d: 'General balanced reaction' };
   }
@@ -196,12 +196,12 @@
     ['AlCl3 + NaOH = Al(OH)3 + NaCl','double','hard'],['Fe2(SO4)3 + NaOH = Fe(OH)3 + Na2SO4','double','hard'],['Ca(OH)2 + H3PO4 = Ca3(PO4)2 + H2O','double','hard'],
     ['Al + Fe2O3 = Al2O3 + Fe','single','hard'],['Fe2O3 + CO = Fe + CO2','redox','hard'],['NH3 + O2 = NO + H2O','redox','hard'],
     ['Cu + HNO3 = Cu(NO3)2 + NO2 + H2O','redox','hard'],['KMnO4 + HCl = KCl + MnCl2 + H2O + Cl2','redox','hard'],['FeS2 + O2 = Fe2O3 + SO2','redox','hard'],
-    ['H2 + N2 = NH3','synthesis','hard'],['Sb + O2 = Sb4O6','synthesis','hard'],['C2H4 + O2 = CO2 + H2O','combustion','hard'],
+    ['Sb + O2 = Sb4O6','synthesis','hard'],['C2H4 + O2 = CO2 + H2O','combustion','hard'],
   ];
   const TYPE_LABEL = { synthesis:'Synthesis', decomposition:'Decomposition', combustion:'Combustion', single:'Single replacement', double:'Double replacement', redox:'Redox' };
   const SOL_CATIONS = ['Na⁺/K⁺/NH₄⁺','Ca²⁺','Ba²⁺','Ag⁺','Pb²⁺','Cu²⁺/Fe³⁺'];
   const SOL_ANIONS = ['NO₃⁻','Cl⁻','SO₄²⁻','CO₃²⁻','OH⁻','S²⁻'];
-  const SOL_GRID = [['S','S','S','S','S','S'],['S','S','s','I','s','I'],['S','S','I','I','S','I'],['S','I','s','I','I','I'],['S','s','I','I','I','I'],['S','S','S','I','I','I']];
+  const SOL_GRID = [['S','S','S','S','S','S'],['S','S','s','I','s','S*'],['S','S','I','I','S','S*'],['S','I','s','I','I','I'],['S','s','I','I','I','I'],['S','S','S','I','I','I']];
   const IONS_CAT = [['H⁺','Hydrogen'],['Na⁺','Sodium'],['K⁺','Potassium'],['NH₄⁺','Ammonium'],['Ag⁺','Silver'],['Ca²⁺','Calcium'],['Mg²⁺','Magnesium'],['Ba²⁺','Barium'],['Zn²⁺','Zinc'],['Cu²⁺','Copper(II)'],['Fe²⁺','Iron(II)'],['Fe³⁺','Iron(III)'],['Al³⁺','Aluminium'],['Pb²⁺','Lead(II)']];
   const IONS_AN = [['OH⁻','Hydroxide'],['NO₃⁻','Nitrate'],['Cl⁻','Chloride'],['Br⁻','Bromide'],['HCO₃⁻','Hydrogencarbonate'],['CH₃COO⁻','Acetate'],['CO₃²⁻','Carbonate'],['SO₄²⁻','Sulfate'],['SO₃²⁻','Sulfite'],['O²⁻','Oxide'],['S²⁻','Sulfide'],['PO₄³⁻','Phosphate'],['MnO₄⁻','Permanganate'],['Cr₂O₇²⁻','Dichromate']];
   const CONSTANTS = [['Avogadro','6.022×10²³ mol⁻¹'],['Gas constant R','8.314 J·mol⁻¹·K⁻¹'],['Molar volume (STP)','22.7 L·mol⁻¹'],['Faraday','96 485 C·mol⁻¹'],['Std pressure','100 kPa'],['Kw (25 °C)','1.0×10⁻¹⁴'],['Planck h','6.626×10⁻³⁴ J·s'],['Speed of light','2.998×10⁸ m·s⁻¹']];
@@ -670,12 +670,22 @@
   addAITool({ name: 'balanceEquation', subject: 'chemistry', description: 'Balance a chemical equation. Arg: "H2 + O2 = H2O".', params: { equation: 'string' }, run: (a) => { const r = balance(typeof a === 'string' ? a : a.equation); const side = (sp, o) => sp.map((s, i) => (r.coeffs[o + i] > 1 ? r.coeffs[o + i] : '') + s.formula).join(' + '); return `${side(r.R, 0)} → ${side(r.P, r.R.length)}  [${r.type.k}]`; } });
   addAITool({ name: 'molarMass', subject: 'chemistry', description: 'Molar mass (g/mol) of a formula, e.g. "Ca(OH)2".', params: { formula: 'string' }, run: (a) => { const f = typeof a === 'string' ? a : a.formula; const c = parseFormula(f); let m = 0; for (const s in c) { const z = massOf(s); if (z == null) throw new Error('Unknown element ' + s); m += z * c[s]; } return +m.toFixed(3); } });
   addAITool({ name: 'elementInfo', subject: 'chemistry', description: 'Look up an element by symbol/name/number.', params: { query: 'string' }, run: (a) => { const q = String(typeof a === 'string' ? a : a.query).trim().toLowerCase(); const e = elements().find((x) => x.s.toLowerCase() === q || x.name.toLowerCase() === q || String(x.n) === q); if (!e) throw new Error('No element'); return { number: e.n, symbol: e.s, name: e.name, mass: e.mass, category: e.cat, config: e.ec }; } });
-  addAITool({ name: 'phCalc', subject: 'chemistry', description: 'pH from [H+] (mol/L). Arg: concentration.', params: { conc: 'number' }, run: (a) => { const c = parseFloat(typeof a === 'string' ? a : a.conc); if (!(c > 0)) throw new Error('Need [H+] > 0'); return +(-Math.log10(c)).toFixed(2); } });
+  addAITool({ name: 'phCalc', subject: 'chemistry', description: 'pH from [H+] (mol/L). Arg: concentration.', params: { conc: 'number' }, run: (a) => { const c = readBox(typeof a === 'string' ? a : a.conc); if (!(c > 0)) throw new Error('Need [H+] > 0'); return +(-Math.log10(c)).toFixed(2); } });
   addAITool({ name: 'gasLaw', subject: 'chemistry', description: 'Ideal gas: give 3 of P(kPa),V(L),n(mol),T(K) to find the 4th. Arg: "P=100 V=2 T=298".', params: { P: 'number', V: 'number', n: 'number', T: 'number' }, run: (a) => gasSolve(typeof a === 'string' ? parseKV(a) : a) });
 
   // ── helpers shared with chemistry tools ──────────────────────────────────
-  function parseKV(s) { const o = {}; String(s).split(/[\s,]+/).forEach((t) => { const m = t.split('='); if (m.length === 2) o[m[0].trim().toUpperCase()] = parseFloat(m[1]); }); return o; }
-  function gasSolve(o) { const R = 8.314; let { P, V, n, T } = o; const known = ['P', 'V', 'n', 'T'].filter((k) => o[k] != null && !isNaN(o[k])); if (known.length !== 3) throw new Error('Give exactly 3 of P,V,n,T'); if (P == null) P = (n * R * T) / V / 1000; else if (V == null) V = (n * R * T) / (P * 1000); else if (n == null) n = (P * 1000 * V) / (R * T); else T = (P * 1000 * V) / (n * R); return { P: +(P).toFixed(3) + ' kPa', V: +(V).toFixed(3) + ' L', n: +(n).toFixed(4) + ' mol', T: +(T).toFixed(2) + ' K' }; }
+  /* What a student typed in a number box, for every tool here: blank is null,
+     and text that is not entirely a number throws a message to show, so
+     "4.7k" is never quietly read as 4.7. */
+  function readBox(text) {
+    const raw = String(text == null ? '' : text).trim(); if (!raw) return null;
+    const v = window.FluxWorkingMath.readNumber(raw); if (!Number.isFinite(v)) throw new Error(`"${raw}" is not a number Flux can read.`);
+    return v;
+  }
+  /** Six significant figures, so 0.000106 A does not round away to 0. */
+  const sig = (x) => Number(x.toPrecision(6));
+  function parseKV(s) { const o = {}; String(s).split(/[\s,]+/).forEach((t) => { const m = t.split('='); if (m.length === 2) { const k = m[0].trim().toUpperCase(); o[k === 'N' ? 'n' : k] = readBox(m[1]); } }); return o; }
+  function gasSolve(o) { const R = 8.314; let { P, V, n, T } = o; const known = ['P', 'V', 'n', 'T'].filter((k) => o[k] != null && !isNaN(o[k])); if (known.length !== 3) throw new Error('Give exactly 3 of P,V,n,T'); if (known.some((k) => !(o[k] > 0))) throw new Error('P, V, n and T must all be more than zero (T is in kelvin)'); /* kPa × L is already joules. */ if (P == null) P = (n * R * T) / V; else if (V == null) V = (n * R * T) / P; else if (n == null) n = (P * V) / (R * T); else T = (P * V) / (n * R); return { P: sig(P) + ' kPa', V: sig(V) + ' L', n: sig(n) + ' mol', T: sig(T) + ' K' }; }
 
   // ════════════════════════════════════════════════════════════════════════
   //  CHEMISTRY FLAGSHIP
@@ -780,17 +790,31 @@
   function applyPtFilter() { const q = ptQuery.trim().toLowerCase(); document.querySelectorAll('#fshPtGrid .fsh-el').forEach((c) => { const e = elByN(+c.dataset.n); const ok = (ptCat === 'all' || e.cat === ptCat) && (!q || e.name.toLowerCase().includes(q) || e.s.toLowerCase() === q || String(e.n) === q); c.classList.toggle('dim', !ok); }); paintTrend(); }
 
   // atom
-  function shellFill(z) { const cap = [2, 8, 18, 32, 32, 18, 8], out = []; let rem = z; for (const c of cap) { if (rem <= 0) break; out.push(Math.min(c, rem)); rem -= c; } return out; }
+  /** Electrons in each shell, added up from the element's own configuration: K is [Ar] 4s¹, so 2, 8, 8, 1. */
+  function shellFill(z) {
+    const e = elByN(z), out = []; if (!e) return out;
+    const core = /\[(\w+)\]/.exec(e.ec), noble = core && elements().find((x) => x.s === core[1]);
+    if (noble) shellFill(noble.n).forEach((c) => out.push(c));
+    const digits = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+    for (const m of e.ec.matchAll(/(\d)[spdf]([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g)) {
+      const i = m[1] - 1; while (out.length <= i) out.push(0);
+      out[i] += +m[2].split('').map((c) => digits.indexOf(c)).join('');
+    }
+    return out;
+  }
   // interactive 3D atom — canvas, perspective, depth-sorted electron spheres, drag-orbit + scroll-zoom
   let atomRot = { yaw: 0, pitch: -1.15 }, atomZoom = 1, atomRAF = 0, atomDrag = null;
   const rotXp = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; };
   const rotYp = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; };
-  function atomSideHTML(e) {
+  function atomFactsHTML(e) {
     const shells = shellFill(e.n);
-    return `<div class="fsh-card"><div class="fsh-atom-picker"><button type="button" class="fsh-iconbtn" data-act="atom-prev" aria-label="Previous">‹</button><input id="fshAtomInput" type="text" value="${esc(e.s)}" aria-label="Element"><button type="button" class="fsh-iconbtn" data-act="atom-next" aria-label="Next">›</button></div>
-      <div style="margin-top:14px"><div style="font-size:22px;font-weight:740">${esc(e.name)} <span style="color:var(--fsh-mut);font-weight:500">· ${e.n}</span></div><div style="font-size:12.5px;color:var(--fsh-mut);margin-top:2px;text-transform:capitalize">${esc(e.cat.replace('-', ' '))} · ${e.mass} u</div></div>
+    return `<div style="margin-top:14px"><div style="font-size:22px;font-weight:740">${esc(e.name)} <span style="color:var(--fsh-mut);font-weight:500">· ${e.n}</span></div><div style="font-size:12.5px;color:var(--fsh-mut);margin-top:2px;text-transform:capitalize">${esc(e.cat.replace('-', ' '))} · ${e.mass} u</div></div>
       <div class="fsh-shellbars">${shells.map((c, i) => `<span class="fsh-shellbar">n${i + 1}: ${c}e⁻</span>`).join('')}</div>
-      <div style="margin-top:12px;font-size:13px;color:var(--fsh-ink-2)">Configuration<br><b style="font-family:monospace;font-size:14px">${esc(e.ec)}</b></div></div>
+      <div style="margin-top:12px;font-size:13px;color:var(--fsh-ink-2)">Configuration<br><b style="font-family:monospace;font-size:14px">${esc(e.ec)}</b></div>`;
+  }
+  function atomSideHTML(e) {
+    return `<div class="fsh-card"><div class="fsh-atom-picker"><button type="button" class="fsh-iconbtn" data-act="atom-prev" aria-label="Previous">‹</button><input id="fshAtomInput" type="text" value="${esc(e.s)}" aria-label="Element"><button type="button" class="fsh-iconbtn" data-act="atom-next" aria-label="Next">›</button></div>
+      <div id="fshAtomFacts">${atomFactsHTML(e)}</div></div>
     <div class="fsh-card" style="padding:16px 18px"><div class="fsh-atom-controls"><span style="font-size:12px;color:var(--fsh-mut)">Orbit speed</span><input id="fshAtomSpeed" class="fsh-range" type="range" min="0" max="3" step="0.1" value="${atomSpeed}"></div>
       <div class="fsh-atom-controls" style="margin-top:10px"><button type="button" class="fsh-btn ghost mini" data-act="atom-reset">⟳ Reset view</button><span class="fsh-note" style="margin:0">Drag to rotate · scroll to zoom</span></div></div>`;
   }
@@ -800,7 +824,8 @@
       <div class="fsh-atom-stage"><div id="fshAtomCanvas"></div><div class="fsh-atom-hint">Drag to rotate · scroll to zoom</div></div>
       <div class="fsh-atom-info" id="fshAtomSide">${atomSideHTML(e)}</div></div></div>`;
   }
-  function updateAtomInfo() { const side = $('fshAtomSide'); const e = elByN(atomN); if (side && e) side.innerHTML = atomSideHTML(e); }
+  // The box itself is left alone while someone is typing in it.
+  function updateAtomInfo() { const facts = $('fshAtomFacts'), box = $('fshAtomInput'), e = elByN(atomN); if (!facts || !e) return; facts.innerHTML = atomFactsHTML(e); if (box && box !== document.activeElement) box.value = e.s; }
   function mountAtom3D() {
     const wrap = $('fshAtomCanvas'); if (!wrap) return;
     const root = $('fshRoot');
@@ -989,8 +1014,8 @@
   function renderSolubilityTab() {
     return `<div class="fsh-panel"><div class="fsh-tools-grid">
       <div class="fsh-tool fsh-card"><h3>Solubility table</h3><p class="sub">Common ionic compounds in water (25 °C).</p>
-        <div class="fsh-sol-scroll"><table class="fsh-sol"><thead><tr><th></th>${SOL_ANIONS.map((a) => `<th>${a}</th>`).join('')}</tr></thead><tbody>${SOL_CATIONS.map((cat, i) => `<tr><th>${cat}</th>${SOL_GRID[i].map((s) => `<td data-s="${s}">${s === 's' ? 'sl' : s}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-        <div class="fsh-sol-legend"><span><i style="background:rgba(52,211,153,.5)"></i>Soluble</span><span><i style="background:rgba(251,191,36,.5)"></i>Slightly</span><span><i style="background:rgba(248,113,113,.5)"></i>Insoluble</span></div></div>
+        <div class="fsh-sol-scroll"><table class="fsh-sol"><thead><tr><th></th>${SOL_ANIONS.map((a) => `<th>${a}</th>`).join('')}</tr></thead><tbody>${SOL_CATIONS.map((cat, i) => `<tr><th>${cat}</th>${SOL_GRID[i].map((s) => `<td data-s="${s[0]}">${s === 's' ? 'sl' : s}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <div class="fsh-sol-legend"><span><i style="background:rgba(52,211,153,.5)"></i>Soluble</span><span><i style="background:rgba(251,191,36,.5)"></i>Slightly</span><span><i style="background:rgba(248,113,113,.5)"></i>Insoluble</span></div><div class="fsh-note" style="margin-top:8px">* Group 2 sulfides react with water as they dissolve, forming the hydroxide and hydrogen sulfide ions.</div></div>
     </div></div>`;
   }
   function renderConstantsTab() {
@@ -1656,7 +1681,7 @@
       document.addEventListener('keydown', (e) => {
         if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
         const t = e.target;
-        if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+        if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable || (t.closest && t.closest('.t84')))) return; // .t84: dividing on the calculator
         // __fluxLastNavPanel updates synchronously in nav(); the panel's .active
         // class lingers ~500ms during the leave transition, so don't trust it alone
         const cur = window.__fluxLastNavPanel || (($('toolbox') || {}).classList && $('toolbox').classList.contains('active') ? 'toolbox' : '');
@@ -1785,7 +1810,7 @@
       if (a === 'balance') { const i = $('fshBalIn'); balInput = i ? i.value : balInput; $('fshBalOut').innerHTML = balOut(); }
       else if (a === 'ins-arrow') { const i = $('fshBalIn'); if (i) { i.value = i.value.replace(/\s*$/, '') + ' → '; i.focus(); balInput = i.value; $('fshBalOut').innerHTML = balOut(); } }
       else if (a === 'molar') { const i = $('fshMolIn'); molInput = i ? i.value : molInput; $('fshMolOut').innerHTML = molOut(); }
-      else if (a === 'ph') { const v = parseFloat(($('fshPhIn') || {}).value); const o = $('fshPhOut'); if (o) o.innerHTML = v > 0 ? `<span class="big">pH ${(-Math.log10(v)).toFixed(2)}</span>` : `<span class="fsh-err">Need [H⁺] > 0</span>`; }
+      else if (a === 'ph') { const o = $('fshPhOut'); try { const v = num('fshPhIn'); if (!(v > 0)) throw new Error('Need [H⁺] > 0'); o.innerHTML = `<span class="big">pH ${(-Math.log10(v)).toFixed(2)}</span>`; } catch (e) { o.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; } }
       else if (a === 'dil') { dilSolve(); }
       else if (a === 'gas') { const o = $('fshGasOut'); try { const r = gasSolve({ P: num('fshG_P'), V: num('fshG_V'), n: num('fshG_n'), T: num('fshG_T') }); o.innerHTML = `<span class="big">${esc([r.P, r.V, r.n, r.T].join(' · '))}</span>`; } catch (e) { o.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; } }
       else if (a === 'view-atom') { atomN = +act.dataset.n; state.chemTab = 'atom'; save(); document.querySelectorAll('.fsh-chem-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'atom')); renderChemBody(); requestAnimationFrame(moveTabGlide); }
@@ -1800,15 +1825,17 @@
       else if (t.id === 'fshMolIn') { molInput = t.value; $('fshMolOut').innerHTML = molOut(); }
       else if (t.id === 'fshPtSearch') { ptQuery = t.value; applyPtFilter(); }
       else if (t.id === 'fshAtomSpeed') { atomSpeed = +t.value; }
-      else if (t.id === 'fshAtomInput') { const v = t.value.trim(); let e2 = /^\d+$/.test(v) ? elByN(+v) : elements().find((x) => x.s.toLowerCase() === v.toLowerCase()); if (e2) atomN = e2.n; }
+      else if (t.id === 'fshAtomInput') { const v = t.value.trim(); let e2 = /^\d+$/.test(v) ? elByN(+v) : elements().find((x) => x.s.toLowerCase() === v.toLowerCase()); if (e2) { atomN = e2.n; updateAtomInfo(); } }
     });
   }
-  const num = (id) => { const v = ($(id) || {}).value; return v === '' || v == null ? null : parseFloat(v); };
+  const num = (id) => readBox(($(id) || {}).value);
   function dilSolve() {
-    const o = $('fshDilOut'); const c1 = num('fshD_c1'), v1 = num('fshD_v1'), c2 = num('fshD_c2'), v2 = num('fshD_v2');
-    const vals = { c1, v1, c2, v2 }; const blanks = Object.keys(vals).filter((k) => vals[k] == null);
+    const o = $('fshDilOut'), vals = {};
+    try { ['c1', 'v1', 'c2', 'v2'].forEach((k) => { vals[k] = num('fshD_' + k); }); } catch (e) { o.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; return; }
+    const { c1, v1, c2, v2 } = vals; const blanks = Object.keys(vals).filter((k) => vals[k] == null);
     if (blanks.length !== 1) { o.innerHTML = `<span class="fsh-err">Leave exactly one blank.</span>`; return; }
     let r; const b = blanks[0]; if (b === 'c1') r = c2 * v2 / v1; else if (b === 'v1') r = c2 * v2 / c1; else if (b === 'c2') r = c1 * v1 / v2; else r = c1 * v1 / c2;
+    if (!Number.isFinite(r)) { o.innerHTML = `<span class="fsh-err">That divides by zero: a concentration or volume cannot be 0 here.</span>`; return; }
     o.innerHTML = `<span class="big">${b.toUpperCase()} = ${(+r).toPrecision(4)}</span>`;
   }
 
@@ -1981,7 +2008,7 @@
        this to show only the relevant science instead of all three. */
     currentSubject: () => state.subject,
     counts: studyCounts,
-    helpers: { elements, elByN, massOf, shellFill, esc, subFmt } };
+    helpers: { elements, elByN, massOf, shellFill, esc, subFmt, readBox, sig } };
 
   /* The marketing copy said "100+ tools", "16 subjects" by hand and drifted
      every time a tool landed. Count what is really registered instead; the

@@ -36,7 +36,7 @@
   };
 
   /* The grapher's built-in functions (flux-expr.js), used before it loads. */
-  const FNS_FALLBACK = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'ln', 'log', 'log2',
+  const FNS_FALLBACK = ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'ln', 'log', 'log2',
     'sqrt', 'cbrt', 'abs', 'exp', 'sign', 'floor', 'ceil', 'round', 'min', 'max', 'atan2', 'pow'];
   function isFn(name) {
     const F = window.FluxExpr && window.FluxExpr.FNS;
@@ -46,12 +46,12 @@
   /* Names MathQuill sets upright as you type them. asin and friends are left
      out on purpose: Desmos reads "asin(x)" as a·sin(x), and so does this —
      the inverse is arcsin, or sin⁻¹ on the keypad. */
-  const AUTO_OPERATORS = 'sin cos tan sinh cosh tanh arcsin arccos arctan ln log exp abs cbrt floor ceil round sign min max';
+  const AUTO_OPERATORS = 'sin cos tan sec csc cot sinh cosh tanh arcsin arccos arctan ln log exp abs cbrt floor ceil round sign min max';
   /* Every name that reads back as a function, including MathQuill's own. */
-  const OPERATOR_WORDS = AUTO_OPERATORS.split(' ').concat(['sec', 'csc', 'cot', 'coth', 'lg', 'gcd', 'lcm', 'det', 'arg', 'deg', 'dim', 'sup', 'inf', 'lim', 'ker', 'hom', 'Pr']);
+  const OPERATOR_WORDS = AUTO_OPERATORS.split(' ').concat(['coth', 'lg', 'gcd', 'lcm', 'det', 'arg', 'deg', 'dim', 'sup', 'inf', 'lim', 'ker', 'hom', 'Pr']);
   const FN_ALIAS = { arcsin: 'asin', arccos: 'acos', arctan: 'atan' };
   const FN_TEX = {
-    sin: '\\sin', cos: '\\cos', tan: '\\tan', sinh: '\\sinh', cosh: '\\cosh', tanh: '\\tanh',
+    sin: '\\sin', cos: '\\cos', tan: '\\tan', sec: '\\sec', csc: '\\csc', cot: '\\cot', sinh: '\\sinh', cosh: '\\cosh', tanh: '\\tanh',
     asin: '\\arcsin', acos: '\\arccos', atan: '\\arctan', ln: '\\ln', log: '\\log', exp: '\\exp',
     min: '\\min', max: '\\max', log2: '\\log_{2}',
   };
@@ -144,10 +144,14 @@
         // sin x, the way it is written on paper: up to the next + − = , or bracket.
         a = seq(() => /[+\-=<>,~}]/.test(s[i] || '') || atRight()
           || /^\\(le|ge|ne|lt|gt|sim|leq|geq|neq)(?![A-Za-z])/.test(s.slice(i)));
-        if (!a.trim()) { o.put(name, 'word'); return; }
+        if (!a.trim()) {
+          // Nothing to apply it to yet: keep what is there, so no part is lost.
+          o.put(name + (base ? '_' + base : '') + (pow ? '^' + (/^\d+$/.test(pow) ? pow : '(' + pow + ')') : ''), 'word');
+          return;
+        }
       }
       // sin⁻¹ is the inverse, as on a calculator.
-      if (pow === '-1' && /^(sin|cos|tan)$/.test(name)) { name = 'a' + name; pow = null; }
+      if (/^(-1|\(-1\))$/.test(pow || '') && /^(sin|cos|tan)$/.test(name)) { name = 'a' + name; pow = null; }
       let core;
       if (base != null && name === 'log') {
         core = base === '2' ? 'log2(' + a + ')' : base === '10' ? 'log(' + a + ')'
@@ -540,10 +544,27 @@
     return false;
   }
 
+  /* "sin^2(x)": the ( after a function's power opens the function's own
+     bracket, so the cursor comes down out of the power first. Only for a
+     whole-number power on a name like sin: in x^2(…) or e^2(…) the bracket
+     may well belong to the power, and stays there. A space comes down too. */
+  function leaveFnPower(mf, host) {
+    const cur = cursorOf(host);
+    const sup = cur && cur.parentElement;
+    if (!sup || !sup.classList.contains('mq-sup') || cur.nextElementSibling) return false;
+    if (!/^(-?\d+|\(-?\d+\))$/.test(sup.textContent.replace(/−/g, '-').replace(/[^-\d()]/g, (c) => (/\s|\u200b/.test(c) ? '' : c)))) return false;
+    const supsub = sup.parentElement;
+    const name = supsub.previousElementSibling;
+    if (!name || !name.classList.contains('mq-operator-name')) return false;
+    mf.keystroke('Right');
+    return !supsub.contains(cursorOf(host));
+  }
+
   /** One typed character, with the Desmos habits MathQuill 0.10 lacks. */
   function typeChar(mf, host, ch) {
     if (/^[0-9]$/.test(ch) && afterNumberE(host)) { mf.write(ch); return; }
     if (ch === '(' && sqrtOpen(host)) return;
+    if ((ch === '(' || ch === ' ') && leaveFnPower(mf, host) && ch === ' ') return;
     if (ch === ')' && sqrtClose(mf, host)) return;
     if (ch === ')' || ch === ']') leaveForBracket(mf, host);
     mf.typedText(ch);
@@ -581,15 +602,16 @@
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const own = (/^[0-9]$/.test(e.key) && afterNumberE(host))
         || (e.key === '(' && sqrtOpen(host))
-        || (e.key === ')' && sqrtClose(mf, host));
+        || (e.key === ')' && sqrtClose(mf, host))
+        || (e.key === ' ' && leaveFnPower(mf, host));
       if (own) {
         e.preventDefault();
         e.stopPropagation();
         if (/^[0-9]$/.test(e.key)) mf.write(e.key);
         return;
       }
-      if (e.key !== ')' && e.key !== ']') return;
-      if (!leaveForBracket(mf, host)) return;
+      if (e.key === '(' ? !leaveFnPower(mf, host)
+        : (e.key !== ')' && e.key !== ']') || !leaveForBracket(mf, host)) return;
       e.preventDefault();
       e.stopPropagation();
       mf.typedText(e.key);
@@ -674,6 +696,7 @@
     else if (KEY_ACTIONS[key]) KEY_ACTIONS[key](mf);
     else {
       const bar = key.indexOf('|');
+      if (key[0] === '(') leaveFnPower(mf, mf.el());
       // The bracket closes itself, so only what comes before the cursor is typed.
       mf.typedText((bar >= 0 ? key.slice(0, bar) : key).replace(/^ +/, ''));
     }

@@ -28,7 +28,7 @@ const BASE = process.env.BASE || 'http://localhost:4395';
 const plan = JSON.parse(fs.readFileSync(planFile, 'utf8'));
 const out = fs.createWriteStream(outFile, { flags: 'a' });
 const log = (o) => out.write(JSON.stringify(o) + '\n');
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.PW_EXEC ? { executablePath: process.env.PW_EXEC } : {});
 
 const FILL_FN = (f) => {
   const e = document.querySelector('[data-crawl-in="' + f.i + '"]'); if (!e) return 'gone';
@@ -50,7 +50,7 @@ const FILL_FN = (f) => {
 };
 const CANDIDATES = 'button, [role=button], [role=tab], [role=switch], [role=menuitem], [role=menuitemradio], [role=option], summary, a[href], input[type=checkbox], input[type=radio], [onclick], .chip, .pill';
 
-async function boot(ctx) {
+async function boot(ctx, job = {}) {
   const page = await ctx.newPage();
   page.__errs = [];
   page.__ext = [];
@@ -60,9 +60,16 @@ async function boot(ctx) {
   page.on('response', (r) => { const u = r.url(); if (u.startsWith(BASE) && r.status() >= 400) page.__errs.push('HTTP ' + r.status() + ' ' + u.replace(BASE, '')); });
   page.on('dialog', async (d) => { page.__dialogs.push(d.type() + ': ' + d.message().slice(0, 120)); try { d.type() === 'prompt' ? await d.accept('Test 1') : await d.accept(); } catch (e) {} });
   page.on('filechooser', (fc) => { page.__dialogs.push('filechooser'); });
-  await page.goto(`${BASE}/?e2e=1&scenario=${scenario}`);
-  await page.waitForSelector('#app.visible', { timeout: 30000 });
-  await page.waitForTimeout(1200);
+  if (job.url) {
+    // A standalone page (Units, Grapher, the Suite…), not the planner.
+    await page.goto(BASE + job.url, { waitUntil: 'load' });
+    await page.waitForTimeout(1800);
+  } else {
+    await page.goto(`${BASE}/?e2e=1&scenario=${job.scenario || scenario}`);
+    await page.waitForSelector('#app.visible', { timeout: 30000 });
+    await page.waitForTimeout(1200);
+  }
+  page.__home = new URL(page.url()).pathname;
   return page;
 }
 
@@ -70,6 +77,12 @@ async function enter(page, steps) {
   for (const s of steps) {
     if (s.eval) await page.evaluate(s.eval);
     if (s.click) { const l = page.locator(s.click).first(); await l.waitFor({ state: 'visible', timeout: 8000 }); await l.click(); }
+    if (s.key) {
+      // Press the control that opens a pop-up, found the way the crawl found it.
+      const pos = await clickByKey(page, s.scope, s.key, s.exclude);
+      if (typeof pos === 'string') throw new Error('opener ' + pos + ': ' + s.key.slice(0, 80));
+      await page.mouse.click(pos.x, pos.y);
+    }
     await page.waitForTimeout(s.wait ?? 700);
   }
 }
@@ -86,7 +99,7 @@ async function candidates(page, scope, exclude) {
     return outer.map((e) => {
       const data = [...e.attributes].filter((a) => a.name.startsWith('data-') && a.name !== 'data-flux-icon').map((a) => a.name + '=' + a.value.slice(0, 30)).join(' ');
       const text = (e.getAttribute('aria-label') || e.textContent || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 50);
-      const cls = (typeof e.className === 'string' ? e.className : '').split(/\s+/).filter((c) => c && !/active|is-|open|selected|on$|hover|focus/.test(c)).sort().join('.');
+      const cls = (typeof e.className === 'string' ? e.className : '').split(/\s+/).filter((c) => c && !/active|is-|open|selected|on$|hover|focus|ripple|press-target/.test(c)).sort().join('.');
       const family = e.tagName + '.' + cls;
       const tabby = e.getAttribute('role') === 'tab' || e.hasAttribute('aria-selected') || /(^|[\s-])(tab|tabs|stab|seg|snav|pill-item|tmode-btn|nav-item|fsh-unit|fsh-chem-tab|fsh-group|fsh-pill)([\s-]|$)/.test(typeof e.className === 'string' ? e.className : '');
       return { key: e.tagName + '#' + e.id + '.' + cls + '[' + data + ']' + text, family, text, id: e.id, tag: e.tagName.toLowerCase(), type: e.type || '', tabby };
@@ -102,7 +115,7 @@ async function clickByKey(page, scope, key, exclude) {
     for (const e of list) {
       const data = [...e.attributes].filter((a) => a.name.startsWith('data-') && a.name !== 'data-flux-icon').map((a) => a.name + '=' + a.value.slice(0, 30)).join(' ');
       const text = (e.getAttribute('aria-label') || e.textContent || e.value || '').trim().replace(/\s+/g, ' ').slice(0, 50);
-      const cls = (typeof e.className === 'string' ? e.className : '').split(/\s+/).filter((c) => c && !/active|is-|open|selected|on$|hover|focus/.test(c)).sort().join('.');
+      const cls = (typeof e.className === 'string' ? e.className : '').split(/\s+/).filter((c) => c && !/active|is-|open|selected|on$|hover|focus|ripple|press-target/.test(c)).sort().join('.');
       if (e.tagName + '#' + e.id + '.' + cls + '[' + data + ']' + text !== key) continue;
       e.scrollIntoView({ block: 'center', inline: 'center' });
       const r = e.getBoundingClientRect();
@@ -153,7 +166,7 @@ for (const job of plan) {
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => { r.abort(); });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE }).catch(() => {});
   let page;
-  try { page = await boot(ctx); await enter(page, job.enter || []); }
+  try { page = await boot(ctx, job); await enter(page, job.enter || []); }
   catch (e) { log({ job: job.name, fatal: 'enter failed: ' + e.message.slice(0, 200) }); await ctx.close(); continue; }
   const bootErrs = page.__errs.splice(0);
   if (bootErrs.length) log({ job: job.name, enterErrors: bootErrs });
@@ -173,7 +186,7 @@ for (const job of plan) {
     let list = await candidates(page, job.scope, job.exclude).catch(() => null);
     if (!list) {
       // Scope vanished (navigated away / signed out): rebuild the view.
-      try { await page.close(); page = await boot(ctx); await enter(page, job.enter || []); list = await candidates(page, job.scope, job.exclude); } catch (e) { log({ job: job.name, fatal: 're-enter failed' }); break; }
+      try { await page.close(); page = await boot(ctx, job); await enter(page, job.enter || []); list = await candidates(page, job.scope, job.exclude); } catch (e) { log({ job: job.name, fatal: 're-enter failed' }); break; }
       if (!list) { log({ job: job.name, fatal: 'scope missing after re-enter' }); break; }
     }
     if (!list.length && !job.__retried) { job.__retried = (job.__retried || 0) + 1; await page.waitForTimeout(1500); continue; }
@@ -195,13 +208,13 @@ for (const job of plan) {
     page.on('request', onReq);
     const bad0 = await badCount(page, job.scope);
     const pos = await clickByKey(page, job.scope, next.key, job.exclude).catch((e) => 'err ' + e.message.slice(0, 60));
-    let res = { job: job.name, n, text: next.text, key: next.key.slice(0, 160) };
+    let res = { job: job.name, n, text: next.text, key: next.key };
     if (typeof pos === 'string') { res.skip = pos; page.off('request', onReq); log(res); continue; }
     if (pos.covered) res.covered = pos.covered;
-    const dl = page.waitForEvent('download', { timeout: 900 }).then((d) => d.suggestedFilename()).catch(() => null);
+    const dl = page.waitForEvent('download', { timeout: 520 }).then((d) => d.suggestedFilename()).catch(() => null);
     try { await page.mouse.click(pos.x, pos.y); } catch (e) { res.clickError = e.message.slice(0, 120); }
     await page.waitForTimeout(job.settle || 550);
-    const eff = await page.evaluate(() => ({ changed: window.__digest() !== window.__d0 || window.__cls() !== window.__c0 || scrollY !== window.__sy0 || [...(document.querySelector(window.__scopeSel) || document).querySelectorAll('canvas')].map((c) => { try { return c.toDataURL().length; } catch (e) { return 0; } }).join(',') !== window.__cv0 || [...document.querySelectorAll('input,select,textarea')].map((e) => e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value).join('|') !== window.__val0, mut: window.__mut || 0, focus: document.activeElement !== window.__beforeFocus, panel: (document.querySelector('.panel.active') || {}).id || '', modal: [...document.querySelectorAll('[role=dialog], .modal-overlay, .modal, .fx-modal, .flux-sheet, .fx-sheet')].filter((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 40 && r.height > 40 && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.1; }).map((e) => (e.id ? '#' + e.id : e.className.toString().slice(0, 30))).slice(0, 3) })).catch(() => ({ mut: -1 }));
+    const eff = await page.evaluate(() => ({ changed: window.__digest() !== window.__d0 || window.__cls() !== window.__c0 || scrollY !== window.__sy0 || [...(document.querySelector(window.__scopeSel) || document).querySelectorAll('canvas')].map((c) => { try { return c.toDataURL().length; } catch (e) { return 0; } }).join(',') !== window.__cv0 || [...document.querySelectorAll('input,select,textarea')].map((e) => e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.value).join('|') !== window.__val0, mut: window.__mut || 0, focus: document.activeElement !== window.__beforeFocus, panel: (document.querySelector('.panel.active') || {}).id || '', modal: [...document.querySelectorAll('[role=dialog], .modal-overlay, .modal, .fx-modal, .flux-sheet, .fx-sheet')].filter((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 40 && r.height > 40 && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0.1; }).map((e) => (e.id ? '#' + CSS.escape(e.id) : '.' + [...e.classList].filter((c) => !/open|show|active|visible|is-/.test(c)).map((c) => CSS.escape(c)).join('.'))).slice(0, 3) })).catch(() => ({ mut: -1 }));
     const file = await dl;
     page.off('request', onReq);
     Object.assign(res, { mut: eff.mut, focus: eff.focus, panel: eff.panel, modal: eff.modal && eff.modal.length ? eff.modal : undefined, reqs, download: file || undefined, dialogs: page.__dialogs.length ? page.__dialogs.slice() : undefined, popup: ctx.pages().length > pages0 || undefined, nav: page.url() !== url0 ? page.url().replace(BASE, '') : undefined });
@@ -214,6 +227,20 @@ for (const job of plan) {
     res.dead = !(eff.changed || file || res.dialogs || res.popup || res.nav || (res.external && res.external.length)) || undefined;
     log(res);
     await cleanup(page);
+    // A standalone page whose click followed a link: load it again.
+    if (job.url && new URL(page.url()).pathname !== page.__home) {
+      try { await page.close(); page = await boot(ctx, job); await enter(page, job.enter || []); } catch (e) { log({ job: job.name, fatal: 're-enter failed after ' + next.text }); break; }
+      continue;
+    }
+    // A pop-up that closed itself: open it again for its next button.
+    if (job.modal) {
+      const open = await page.evaluate((sc) => { const e = document.querySelector(sc); if (!e) return false; const r = e.getBoundingClientRect(); const st = getComputedStyle(e); return r.width > 40 && r.height > 40 && st.display !== 'none' && st.visibility !== 'hidden' && +st.opacity > 0.1; }, job.scope).catch(() => false);
+      if (!open) {
+        try { await enter(page, job.enter || []); }
+        catch (e) { try { await page.close(); page = await boot(ctx, job); await enter(page, job.enter || []); } catch (e2) { log({ job: job.name, fatal: 're-open failed after ' + next.text }); break; } }
+      }
+      continue;
+    }
     // If the click took us out of the view, go back in.
     const inView = await page.evaluate((sc) => !!document.querySelector(sc), job.scope).catch(() => false);
     const needPanel = job.panel ? await page.evaluate((id) => (document.querySelector('.panel.active') || {}).id === id, job.panel).catch(() => false) : true;

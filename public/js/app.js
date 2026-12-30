@@ -70,7 +70,7 @@ function fluxNamespacedKey(k){
   return pre?pre+k:k;
 }
 function _fluxLoadRaw(k,def){try{const v=localStorage.getItem(fluxNamespacedKey(k));return v?JSON.parse(v):def;}catch(e){return def;}}
-function _fluxSaveRaw(k,v){try{localStorage.setItem(fluxNamespacedKey(k),JSON.stringify(v));}catch(e){console.warn('Storage full',e);}}
+function _fluxSaveRaw(k,v){if(window.__fluxLeaving)return;try{localStorage.setItem(fluxNamespacedKey(k),JSON.stringify(v));}catch(e){console.warn('Storage full',e);}}
 /* Canvas access token. It is a password-equivalent for the student's Canvas
    account, so it gets rules no other key has: it expires 90 days after it was
    saved, "this session only" keeps it in sessionStorage (gone when the tab
@@ -268,9 +268,49 @@ function fluxClearLocalStorageKeepingApps(){
   const keep={};
   try{Object.keys(localStorage).forEach(k=>{if(fluxIsOtherAppKey(k))keep[k]=localStorage.getItem(k);});}catch(_){}
   localStorage.clear();
+  fluxStampStore();
   Object.entries(keep).forEach(([k,v])=>{try{localStorage.setItem(k,v);}catch(_){}});
 }
 window.fluxClearLocalStorageKeepingApps=fluxClearLocalStorageKeepingApps;
+
+/* ── Has this browser's storage been cleared under this tab? ─────────────────
+   Much of what a push sends (events, settings, most tools) is read from
+   localStorage as it goes. After "Clear device", a sign-out or a data deletion
+   in another tab, this tab would read those as empty and send the emptiness up
+   as if it were an edit. So the storage carries an id, written when it is
+   first used and again whenever it is cleared. A tab that finds another id, or
+   none, is running on storage that has gone: it sends nothing and starts
+   again from what is there now. */
+const FLUX_STORE_ID_KEY='flux_store_id';
+let _fluxStoreId='';
+function fluxStampStore(){
+  try{
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+    localStorage.setItem(FLUX_STORE_ID_KEY,id);
+    _fluxStoreId=id;
+  }catch(_){_fluxStoreId='';}   // storage blocked or full: nothing to compare with
+}
+try{_fluxStoreId=localStorage.getItem(FLUX_STORE_ID_KEY)||'';}catch(_){}
+if(!_fluxStoreId)fluxStampStore();
+/** True if storage was cleared by another tab. A signed-in tab reloads; nothing of its old copy may be saved or sent. */
+function fluxStoreWasCleared(){
+  if(window.__fluxLeaving)return true;
+  if(!_fluxStoreId)return false;
+  let now='';
+  try{now=localStorage.getItem(FLUX_STORE_ID_KEY)||'';}catch(_){return false;}
+  if(now===_fluxStoreId)return false;
+  if(!currentUser){   // nothing of an account here to protect
+    if(now)_fluxStoreId=now;else fluxStampStore();
+    return false;
+  }
+  window.__fluxLeaving=true;
+  // A moment for the tab that cleared it to finish putting back what it keeps.
+  setTimeout(()=>{location.reload();},250);
+  return true;
+}
+window.addEventListener('storage',e=>{
+  if(e.key===null||e.key===FLUX_STORE_ID_KEY)fluxStoreWasCleared();
+});
 
 // ══ DATA VERSION — bump when schema needs pruning; never drop user task/note data ══
 const DATA_VERSION=6;
@@ -1653,7 +1693,7 @@ async function exportEncryptedBackup(){
   if(!window.crypto?.subtle){showToast('Encrypted export needs a secure (HTTPS) context','error');return;}
   const pw=prompt('Choose a passphrase (min 8 characters). You will need it to decrypt.');
   if(!pw||pw.length<8){showToast('Passphrase too short','warning');return;}
-  const data={tasks,notes:notes.map(n=>({...n,body:strip(n.body)})),habits,goals,colleges,moodHistory,schoolInfo,classes,settings,extras,ecSchools,ecGoals,flux_cycle_config:load('flux_cycle_config',null),flux_weekly_events:load('flux_weekly_events',[]),flux_events:load('flux_events',[]),flux_rest_days_v1:loadRestDaysList(),exportDate:new Date().toISOString(),encrypted:true};
+  const data={...fluxBackupData(),encrypted:true};
   const raw=JSON.stringify(data);
   try{
     const enc=await fluxEncryptPayload(raw,pw);
@@ -1682,30 +1722,193 @@ async function fluxDecryptPayload(encObj,password){
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},key,data);
   return dec.decode(pt);
 }
+/* ── Backup files ────────────────────────────────────────────────────────────
+   "Download my data" and the encrypted export hold everything the account
+   does, except sign-in tokens for other services and the app's own
+   bookkeeping. Restoring only ever adds: an item that is missing comes back,
+   one that is still here stays as it is now, and nothing is removed. Files
+   from older versions (their own field names, note text cut to a preview)
+   still work. */
+const FLUX_BACKUP_LEAVE_OUT=['integrations','schoology','moodle','icalSubscribe','listTombstones','syncCas',
+  'devAccounts','ownerEmail','platformConfig','ownerAuditLog','feedbackInbox','feedbackTombstones'];
+function fluxBackupData(){
+  const data=getCloudPayload();
+  FLUX_BACKUP_LEAVE_OUT.forEach(k=>{delete data[k];});
+  if(window._userRole&&window._userRole!=='student')data.teacherSchoolInfo=loadTeacherSchoolInfo();
+  data.version=2;
+  data.exportDate=new Date().toISOString();
+  return data;
+}
+function fluxBackupBlank(v){
+  return v===undefined||v===null||v===''||(typeof v==='object'&&!Object.keys(v).length);
+}
+/**
+ * What is here now, plus whatever only the file has. Returns {value, added}
+ * and changes neither argument.
+ *   opts.keyBy   the field that identifies a list item without an id
+ *   opts.flat    an object of whole items ({id: item}): add missing ones, never look inside
+ *   opts.blanks  also fill in an empty text field
+ */
+function fluxBackupFill(mine,file,opts){
+  const o=opts||{};
+  if(fluxBackupBlank(file))return{value:mine,added:0};
+  if(fluxBackupBlank(mine)&&typeof file==='object')mine=Array.isArray(file)?[]:{};
+  if(Array.isArray(file)){
+    if(!Array.isArray(mine))return{value:mine,added:0};
+    // A list of plain values is a setting (days of the week, say), not a collection.
+    if(file.some(x=>!x||typeof x!=='object'))return mine.length?{value:mine,added:0}:{value:file.slice(),added:file.length};
+    const keyOf=it=>it.id!=null?'id:'+it.id:(o.keyBy&&it[o.keyBy]!=null?'k:'+it[o.keyBy]:'v:'+fluxCanonicalJson(it));
+    const at=new Map(mine.map((it,i)=>[it&&typeof it==='object'?keyOf(it):'i:'+i,i]));
+    const value=mine.slice();
+    let added=0;
+    file.forEach(it=>{
+      if(it.deleted)return;
+      const k=keyOf(it),i=at.get(k);
+      if(i===undefined){at.set(k,value.length);value.push(it);added++;}
+      // Deleted since, and this list remembers that: the restored copy has to be the newer one.
+      else if(value[i]&&value[i].deleted){value[i]={...it,updated:Math.max(Date.now(),(value[i].updated||0)+1)};added++;}
+    });
+    return{value,added};
+  }
+  if(typeof file==='object'&&mine&&typeof mine==='object'&&!Array.isArray(mine)){
+    const value={...mine};
+    let added=0;
+    Object.keys(file).forEach(k=>{
+      if(k==='__proto__'||fluxBackupBlank(file[k]))return;
+      const has=mine[k];
+      if(has===undefined||has===null||(o.blanks&&has==='')){value[k]=file[k];added++;return;}
+      if(o.flat||typeof has!=='object')return;
+      const r=fluxBackupFill(has,file[k],{...o,blanks:false});
+      if(r.added){value[k]=r.value;added+=r.added;}
+    });
+    return{value,added};
+  }
+  return{value:mine,added:0};
+}
+/** Note text from a file is HTML: keep the formatting, drop anything that could run. */
+function fluxCleanBackupHtml(html){
+  const doc=new DOMParser().parseFromString(String(html||''),'text/html');
+  doc.querySelectorAll('script,style,iframe,object,embed,link,meta,base,form,animate,set').forEach(el=>el.remove());
+  doc.body.querySelectorAll('*').forEach(el=>[...el.attributes].forEach(a=>{
+    const v=a.value.replace(/[\s\u0000-\u001f]+/g,'').toLowerCase();
+    if(/^on/i.test(a.name)||/^(javascript|vbscript|data:text\/html)/.test(v))el.removeAttribute(a.name);
+  }));
+  return doc.body.innerHTML;
+}
+/** Ids end up inside the page's markup, so an item whose id could break out of it is left out. */
+function fluxBackupSafeIds(v){
+  const bad=x=>x&&typeof x==='object'&&x.id!=null&&/["'<>&`\s\\]/.test(String(x.id));
+  if(Array.isArray(v))return v.filter(x=>!bad(x)).map(fluxBackupSafeIds);
+  if(!v||typeof v!=='object')return v;
+  const out={};
+  Object.keys(v).forEach(k=>{if(k!=='__proto__'&&!bad(v[k]))out[k]=fluxBackupSafeIds(v[k]);});
+  return out;
+}
+/** Field names used by backups before version 2. */
+function fluxBackupModernise(d){
+  const out=fluxBackupSafeIds(d);
+  [['flux_events','events'],['flux_weekly_events','weeklyEvents'],['flux_cycle_config','cycleConfig'],['flux_rest_days_v1','restDays']]
+    .forEach(([was,now])=>{if(out[now]===undefined&&out[was]!==undefined)out[now]=out[was];});
+  if(out.restDays===undefined&&Array.isArray(out.noHWDays))out.restDays=out.noHWDays.filter(x=>typeof x==='string').map(date=>({date,kind:'lazy'}));
+  return out;
+}
+/** [field, name in the message, how to store it, options for fluxBackupFill] */
+function fluxBackupFields(){
+  const mod=(m,key)=>v=>{if(m&&typeof m.applyFromCloud==='function')m.applyFromCloud(v);else save(key,v);};
+  return[
+    ['habits','habits',v=>{habits=v;save('flux_habits',v);}],
+    ['goals','goals',v=>{goals=v;save('flux_goals',v);}],
+    ['colleges','colleges',v=>{colleges=v;save('flux_colleges',v);}],
+    ['moodHistory','mood check-ins',v=>{moodHistory=v;save('flux_mood',v);},{keyBy:'date'}],
+    ['classes','classes',v=>{classes=v;save('flux_classes',v);}],
+    ['teacherNotes','teacher notes',v=>{teacherNotes=v;save('flux_teacher_notes',v);}],
+    ['sessionLog','study sessions',v=>{sessionLog=v;save('flux_session_log',v);}],
+    ['extras','activities',v=>{extras=v;save('flux_extras',v);}],
+    ['ecSchools','schools',v=>{ecSchools=v;save('flux_ec_schools',v);}],
+    ['ecGoals','activity goals',v=>{ecGoals=v;save('flux_ec_goals',v);}],
+    ['events','calendar events',v=>save('flux_events',v)],
+    ['weeklyEvents','weekly events',v=>save('flux_weekly_events',v)],
+    ['restDays','rest days',v=>saveRestDaysList(v),{keyBy:'date'}],
+    ['teacherClasses','classes you teach',mod(window.FluxTeacherClasses,'flux_teacher_classes')],
+    ['recurringSeries','repeating tasks',mod(window.FluxRecurring,'flux_recurring_series_v1'),{flat:true}],
+    ['schoolInfo','school info',v=>{schoolInfo=v;save('flux_school',v);},{blanks:true,plain:true}],
+    ['profile','profile',v=>save('profile',v),{blanks:true,plain:true}],
+    ['cycleConfig','schedule cycle',v=>save('flux_cycle_config',v),{flat:true,plain:true}],
+    ['confidences','subject confidence',v=>{confidences=v;save('flux_conf',v);},{flat:true,plain:true}],
+    ['studyDNA','study style',v=>{studyDNA=v;save('flux_dna',v);},{plain:true}],
+    ['academicScores','grades and test scores',mod(window.FluxAcademicScores,'flux_academic_scores_v1'),{plain:true}],
+    ['smartLists','smart lists',mod(window.FluxSmartLists,'flux_smart_lists_v1'),{plain:true}],
+    ['examPrepPlan','exam plans',mod(window.FluxExamPrepPlan,'flux_exam_prep_plan_v1'),{plain:true}],
+    ['timeTools','alarms and world clocks',mod(window.FluxTimeTools,'flux_time_tools_v1'),{plain:true}],
+    ['readingLog','reading log',mod(window.FluxReadingLog,'flux_reading_log_v1'),{plain:true}],
+    ['langPractice','language practice',mod(window.FluxLangPractice,'flux_lang_practice_v1'),{plain:true}],
+    ['periodicSrsQuiz','quiz progress',mod(window.FluxPeriodicSrsQuiz,'flux_periodic_srs_v1'),{plain:true}],
+    ['srsDeckMode','quiz progress',mod(window.FluxSrsDeckMode,'flux_srs_deck_v1'),{plain:true}],
+    ['mindMapTasks','mind maps',mod(window.FluxMindMapTasks,'flux_mind_map_v1'),{plain:true}],
+    ['csSnippetLibrary','code snippets',mod(window.FluxCsSnippetLibrary,'flux_cs_snippet_library_v1'),{plain:true}],
+    ['citationHelper','citations',mod(window.FluxCitationHelper,'flux_citation_helper_v1'),{plain:true}],
+  ];
+}
 async function importEncryptedBackup(file){
-  if(!window.crypto?.subtle){showToast('Import needs HTTPS','error');return;}
-  const pw=prompt('Passphrase for this file:');
-  if(!pw)return;
-  const text=await file.text();
-  let enc;try{enc=JSON.parse(text);}catch(e){showToast('Invalid JSON file','error');return;}
-  let raw;try{raw=await fluxDecryptPayload(enc,pw);}catch(e){showToast('Wrong passphrase or corrupt file','error');return;}
-  let d;try{d=JSON.parse(raw);}catch(e){showToast('Decrypted data invalid','error');return;}
-  if(!confirm('Merge tasks and notes from this backup into your planner? (Existing IDs are skipped.)'))return;
+  let d;
+  try{d=JSON.parse(await file.text());}catch(e){showToast('That file is not a Flux backup.','error');return;}
+  if(d&&d.v===1&&d.salt&&d.iv&&d.data){
+    if(!window.crypto?.subtle){showToast('Import needs HTTPS','error');return;}
+    const pw=prompt('Passphrase for this file:');
+    if(!pw)return;
+    let raw;try{raw=await fluxDecryptPayload(d,pw);}catch(e){showToast('Wrong passphrase or corrupt file','error');return;}
+    try{d=JSON.parse(raw);}catch(e){showToast('Decrypted data invalid','error');return;}
+  }
+  if(!d||typeof d!=='object'||Array.isArray(d)||!['tasks','notes','classes','habits','goals'].some(k=>Array.isArray(d[k]))){
+    showToast('That file is not a Flux backup.','error');return;
+  }
+  // Before the account's copy has arrived there is nothing to compare with, and it would land on top of the restored items.
+  if(currentUser&&!_fluxPulledOnce){showToast('Your planner is still loading. Try again in a moment.','info');return;}
+  if(!confirm('Restore from this backup? Anything missing from your planner is added back. What you have now is not changed or deleted.'))return;
   applyImportedPayloadMerge(d);
 }
-function applyImportedPayloadMerge(d){
-  const seen=new Set(tasks.map(t=>t.id));
-  (d.tasks||[]).forEach(t=>{if(t&&typeof t.id!=='undefined'&&!seen.has(t.id)){tasks.push(t);seen.add(t.id);}});
-  save('tasks',tasks);
-  if(Array.isArray(d.notes))d.notes.forEach(n=>{if(n&&n.id&&!notes.find(x=>x.id===n.id))notes.push(n);});
-  save('flux_notes',notes);
-  if(d.schoolInfo&&typeof d.schoolInfo==='object')schoolInfo={...schoolInfo,...d.schoolInfo};
-  save('flux_school',schoolInfo);
-  if(Array.isArray(d.classes)&&d.classes.length)classes=[...classes,...d.classes.filter(c=>!classes.find(x=>x.id===c.id))];
-  save('flux_classes',classes);
-  if(Array.isArray(d.flux_rest_days_v1)&&d.flux_rest_days_v1.length)saveRestDaysList(d.flux_rest_days_v1.filter(x=>x&&x.date));
-  showToast('Merged backup data','success');
-  renderStats();renderTasks();renderCalendar();renderCountdown();populateSubjectSelects();
+function applyImportedPayloadMerge(file){
+  const d=fluxBackupModernise(file);
+  const done=[];
+  const count=(n,one)=>{if(n)done.push(n+' '+one+(n===1?'':'s'));};
+  const usable=(list,nameOf)=>(Array.isArray(list)?list:[]).filter(x=>x&&typeof x==='object'&&x.id!=null&&x.id!==''&&(!nameOf||typeof x[nameOf]==='string'));
+  // Saved through save(), so an item deleted since counts as put back and not as an old copy.
+  const t=fluxBackupFill(tasks,usable(d.tasks,'name'));
+  if(t.added){tasks=t.value;save('tasks',tasks);count(t.added,'task');}
+  const n=fluxBackupFill(notes,usable(d.notes).filter(x=>Number.isFinite(Number(x.id))).map(x=>({...x,body:fluxCleanBackupHtml(x.body)})));
+  if(n.added){notes=n.value;save('flux_notes',notes);count(n.added,'note');}
+  // Class ids and codes left behind on purpose are not a loss to repair.
+  if(Array.isArray(d.classes)){
+    const left=fluxLeftClassCodes();
+    d.classes=d.classes.filter(c=>c&&!(c.teacherClassCode&&left.includes(String(c.teacherClassCode).toUpperCase())));
+  }
+  const now=getCloudPayload();
+  fluxBackupFields().forEach(([k,label,put,opts])=>{
+    try{
+      if(fluxBackupBlank(d[k])||(now[k]!==undefined&&now[k]!==null&&Array.isArray(now[k])!==Array.isArray(d[k])))return;
+      const r=fluxBackupFill(now[k],d[k],opts);
+      if(!r.added)return;
+      put(r.value);
+      const line=opts&&opts.plain?label:r.added+' '+label;
+      if(!done.includes(line))done.push(line);
+    }catch(e){console.warn('[Flux] backup: could not restore',k,e);}
+  });
+  try{
+    const decks=(d.flashDecks&&Array.isArray(d.flashDecks.decks)?d.flashDecks.decks:[]).filter(x=>x&&x.id&&!x.deleted&&!(window.FluxFlash?.getDeck?.(x.id)));
+    if(decks.length&&window.FluxFlash?.restoreDecks)count(FluxFlash.restoreDecks(decks),'flashcard deck');
+  }catch(e){console.warn('[Flux] backup: could not restore flashcards',e);}
+  try{
+    if(d.countdown?.v&&!fluxGetCountdown()){fluxApplyCountdownFromCloud({v:d.countdown.v,at:Date.now()});if(fluxGetCountdown())done.push('countdown');}
+  }catch(_){}
+  try{
+    if(d.teacherSchoolInfo&&window._userRole&&window._userRole!=='student'){
+      const r=fluxBackupFill(loadTeacherSchoolInfo(),d.teacherSchoolInfo,{blanks:true});
+      if(r.added){save(_teacherSchoolKey(),r.value);done.push('room and contact details');}
+    }
+  }catch(_){}
+  if(!done.length){showToast('Nothing to restore: everything in this backup is already here.','info',6000);return;}
+  showToast('Restored from backup: '+done.join(', ')+'.','success',9000);
+  try{fluxRenderAfterPull();}catch(e){console.warn('[Flux] redraw after restore',e);}
   if(currentUser)syncToCloud();
 }
 function setTimerPresetMins(mins){
@@ -2088,6 +2291,7 @@ const FluxRole={
   current:null,            // 'student' | 'teacher' | 'counselor' | 'staff' | 'admin'
   mode:'work',             // 'work' | 'personal'  (educators only; students always 'personal')
   profile:null,            // full user_roles row
+  noRow:false,             // the last load reached the server, and this account has no row there
 
   isStudent(){return this.current==='student';},
   isTeacher(){return this.current==='teacher';},
@@ -2132,10 +2336,14 @@ const FluxRole={
     const sb=(typeof getSB==='function'?getSB():null);
     if(!sb){this.current=this.current||'student';logRoleLoad('no_sb');return this.current;}
     try{
-      const {data}=await sb.from('user_roles')
+      this.noRow=false;
+      const {data,error}=await sb.from('user_roles')
         .select('*')
         .eq('user_id',u.id)
         .maybeSingle();
+      // Not being able to read the row is not the same as there being none.
+      if(error)throw error;
+      this.noRow=!data;
       if(data){
         this.current=data.role||'student';
         this.profile=data;
@@ -4620,6 +4828,35 @@ function fluxCheckKey(e,el){
 }
 window.fluxCheckKey=fluxCheckKey;
 
+/** Move `d` a month on: Jan 31 goes to Feb 28, not Mar 3. `wanted` is the day of
+    the month the repeat is really on, so the month after goes back to the 31st.
+    Returns that day while it is being cut short, else undefined. */
+function fluxNextMonth(d,wanted){
+  const lastDay=x=>new Date(x.getFullYear(),x.getMonth()+1,0).getDate();
+  const day=d.getDate()===lastDay(d)&&wanted>d.getDate()?wanted:d.getDate();
+  d.setDate(1);d.setMonth(d.getMonth()+1);
+  const last=lastDay(d);
+  d.setDate(Math.min(day,last));
+  return day>last?day:undefined;
+}
+/** What a repeat's next copy says, to tell later whether the student touched it. */
+function fluxRepeatSig(x){
+  const c={...x};delete c.urgencyScore;
+  try{return FluxListMerge.itemHash(c);}catch(_){return '';}
+}
+/** Un-ticking a repeat takes back the copy that ticking it made, unless the
+    student has edited, finished or planned that copy since. Saved by the caller:
+    the save sees it gone and leaves the tombstone, as for any delete. */
+function fluxDropNextRepeat(t){
+  const next=t.nextRepeat;if(!next)return;
+  const copy=tasks.find(x=>x.id===next.id);
+  if(copy&&(!next.sig||fluxRepeatSig(copy)!==next.sig||tasks.some(x=>x.planOf!=null&&String(x.planOf)===String(copy.id))))return;
+  delete t.nextRepeat;
+  if(!copy)return;
+  tasks=tasks.filter(x=>x!==copy);
+  try{if(typeof window.fluxGCalRemoveTaskFromGCal==='function')Promise.resolve(window.fluxGCalRemoveTaskFromGCal(copy.id)).catch(()=>{});}catch(_){}
+}
+
 function toggleTask(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;
   snapshotTasks();
@@ -4666,18 +4903,23 @@ function toggleTask(id){
         const r=FluxRecurring.onComplete(t);
         if(r?.spawn&&r.task){tasks.unshift(r.task);showToast(r.message||'Repeat added','info');}
         else if(r?.message&&typeof showToast==='function')showToast(r.message,r.ended||r.skipped?'info':'info');
-      }else{
+      }else if(!t.nextRepeat||!tasks.some(x=>x.id===t.nextRepeat.id)){
       const nd=new Date(t.date+'T12:00:00');
+      let monthDay;
       if(recType==='weekly')nd.setDate(nd.getDate()+7);
       else if(recType==='biweekly')nd.setDate(nd.getDate()+14);
-      else if(recType==='monthly')nd.setMonth(nd.getMonth()+1);
+      else if(recType==='monthly')monthDay=fluxNextMonth(nd,t.repeatMonthDay);
       const labels={weekly:'Next week',biweekly:'Biweekly',monthly:'Next month'};
-      const nt={id:Date.now()+Math.random(),name:t.name,date:fluxLocalYMD(nd),subject:t.subject||'',priority:t.priority||'med',type:t.type||'hw',estTime:t.estTime||0,difficulty:t.difficulty||3,notes:t.notes||'',subtasks:(t.subtasks||[]).map(s=>({text:s.text,done:false})),done:false,rescheduled:0,createdAt:Date.now(),recurringType:recType,recurringWeekly:recType==='weekly',waitingOn:t.waitingOn,srsEnabled:false};
+      const nt={id:Date.now()+Math.random(),name:t.name,date:fluxLocalYMD(nd),time:t.time||'',scope:t.scope,subject:t.subject||'',priority:t.priority||'med',type:t.type||'hw',estTime:t.estTime||0,difficulty:t.difficulty||3,notes:t.notes||'',subtasks:(t.subtasks||[]).map(s=>({text:s.text,done:false})),done:false,rescheduled:0,createdAt:Date.now(),recurringType:recType,recurringWeekly:recType==='weekly',repeatMonthDay:monthDay,waitingOn:t.waitingOn,srsEnabled:false};
+      t.nextRepeat={id:nt.id,sig:fluxRepeatSig(nt)};
       nt.urgencyScore=calcUrgency(nt);tasks.unshift(nt);showToast((labels[recType]||'Repeat')+' repeat added','info');
       }
     }
   }
-  else fluxPaintTaskDone(id,false);
+  else{
+    fluxPaintTaskDone(id,false);
+    fluxDropNextRepeat(t);
+  }
   // Saved now, before any motion: a reload or a cloud pull a moment later finds it.
   save('tasks',tasks);
   syncKey('tasks',tasks);
@@ -6022,7 +6264,20 @@ function completeAllSubtasksInEdit(){
   document.getElementById('editSubtasks').value=lines.join('\n');
   showToast('All subtasks marked complete','success');
 }
-function saveEdit(){const t=tasks.find(x=>x.id===editingId);if(!t)return;const oldDate=t.date;const staffPersonal=fluxIsStaffPersonalMode();t.name=document.getElementById('editText').value.trim()||t.name;t.subject=staffPersonal?'':(document.getElementById('editSubject')?.value||'');t.priority=document.getElementById('editPriority').value;t.type=document.getElementById('editType').value;t.date=document.getElementById('editDue').value;t.estTime=parseInt(document.getElementById('editEstTime').value)||0;t.difficulty=parseInt(document.getElementById('editDifficulty').value)||3;t.notes=document.getElementById('editNotes').value.trim();const _recTypeEdit=(document.getElementById('editRecurringType')?.value)||'none';t.recurringType=_recTypeEdit!=='none'?_recTypeEdit:undefined;t.recurringWeekly=_recTypeEdit==='weekly'||!!document.getElementById('editRecurringWeekly')?.checked;try{if(window.FluxRecurring?.bindTask)FluxRecurring.bindTask(t);}catch(_){}const wo=(document.getElementById('editWaitingOn')?.value||'').trim();t.waitingOn=wo||undefined;const _scopeSel=document.getElementById('editScope');if(_scopeSel)t.scope=_scopeSel.value==='outside'?'outside':'school';const stLines=document.getElementById('editSubtasks').value.split('\n').map(s=>s.trim()).filter(Boolean);t.subtasks=stLines.map((s,i)=>({text:s,done:t.subtasks?.[i]?.done||false}));if(window.FluxFriction?.enabled?.()&&typeof FluxFriction.recordDateChange==='function'){FluxFriction.recordDateChange(t,oldDate,t.date);}else if(oldDate&&t.date!==oldDate)t.rescheduled=(t.rescheduled||0)+1;t.urgencyScore=calcUrgency(t);save('tasks',tasks);closeEdit();renderStats();renderTasks();renderCalendar();renderCountdown();try{window.FluxMotionMore?.pulseTask(t.id);}catch(_){}syncKey('tasks',tasks);setTimeout(()=>checkFrictionIntervention(t),500);}
+/** The edited lines, each keeping the tick of the step with the same words. A
+    line that matches nothing is a rewording only if the count is unchanged and
+    the step that was on that line is gone. */
+function fluxMergeSubtasks(old,lines){
+  const left=(old||[]).slice();
+  const out=lines.map(text=>{
+    const i=left.findIndex(s=>s&&s.text===text);
+    return{text,done:i>=0?!!left.splice(i,1)[0].done:null};
+  });
+  const same=lines.length===(old||[]).length;
+  out.forEach((s,i)=>{if(s.done===null)s.done=same&&left.includes(old[i])&&!!old[i].done;});
+  return out;
+}
+function saveEdit(){const t=tasks.find(x=>x.id===editingId);if(!t)return;const oldDate=t.date;const staffPersonal=fluxIsStaffPersonalMode();t.name=document.getElementById('editText').value.trim()||t.name;t.subject=staffPersonal?'':(document.getElementById('editSubject')?.value||'');t.priority=document.getElementById('editPriority').value;t.type=document.getElementById('editType').value;t.date=document.getElementById('editDue').value;t.estTime=parseInt(document.getElementById('editEstTime').value)||0;t.difficulty=parseInt(document.getElementById('editDifficulty').value)||3;t.notes=document.getElementById('editNotes').value.trim();const _recTypeEdit=(document.getElementById('editRecurringType')?.value)||'none';t.recurringType=_recTypeEdit!=='none'?_recTypeEdit:undefined;t.recurringWeekly=_recTypeEdit==='weekly'||!!document.getElementById('editRecurringWeekly')?.checked;try{if(window.FluxRecurring?.bindTask)FluxRecurring.bindTask(t);}catch(_){}const wo=(document.getElementById('editWaitingOn')?.value||'').trim();t.waitingOn=wo||undefined;const _scopeSel=document.getElementById('editScope');if(_scopeSel)t.scope=_scopeSel.value==='outside'?'outside':'school';const stLines=document.getElementById('editSubtasks').value.split('\n').map(s=>s.trim()).filter(Boolean);t.subtasks=fluxMergeSubtasks(t.subtasks,stLines);if(window.FluxFriction?.enabled?.()&&typeof FluxFriction.recordDateChange==='function'){FluxFriction.recordDateChange(t,oldDate,t.date);}else if(oldDate&&t.date!==oldDate)t.rescheduled=(t.rescheduled||0)+1;t.urgencyScore=calcUrgency(t);save('tasks',tasks);closeEdit();renderStats();renderTasks();renderCalendar();renderCountdown();try{window.FluxMotionMore?.pulseTask(t.id);}catch(_){}syncKey('tasks',tasks);setTimeout(()=>checkFrictionIntervention(t),500);}
 function spawnConfetti(){if(!fluxTaskMotionOn())return;const colors=['#00C2FF','#7C5CFF','#22FF88','#4ddbff','#fbbf24','#a78bfa'];for(let i=0;i<22;i++){const p=document.createElement('div');p.className='confetti-piece';p.style.left=Math.random()*100+'vw';p.style.animationDelay=Math.random()*.5+'s';p.style.background=colors[Math.floor(Math.random()*colors.length)];document.body.appendChild(p);setTimeout(()=>p.remove(),1500);}}
 
 // ══ CALENDAR ══
@@ -6356,6 +6611,11 @@ function saveAddEvent(){
     return;
   }
   const date=document.getElementById('addEventDate').value;
+  // A task can wait without a date; an event without one would be on no day at all.
+  if(!date&&(editCalendarEventId||addEventType!=='task')){
+    if(typeof showToast==='function')showToast('Pick a date','warning');
+    return;
+  }
   const time=document.getElementById('addEventTime').value;
   const notes=document.getElementById('addEventNotes').value.trim();
   const sc=document.getElementById('addEventScopeValue')?.value;
@@ -6407,7 +6667,7 @@ function saveAddEvent(){
 }
 function deleteEvent(id){
   if(String(id).startsWith('w_')){deleteWeeklyRule(String(id).slice(2));return;}
-  const events=load('flux_events',[]).filter(e=>e.id!==id);
+  const events=load('flux_events',[]).filter(e=>String(e.id)!==String(id));
   save('flux_events',events);renderCalendar();
 }
 function saveCycleSchedule(){
@@ -6852,24 +7112,26 @@ function _teacherSchoolKey(){
 function loadTeacherSchoolInfo(){
   return load(_teacherSchoolKey(),{department:'',room:'',officeHours:'',extension:'',pronouns:'',website:''});
 }
-function saveTeacherSchoolInfo(){
-  const info={
-    department:(document.getElementById('tsiDepartment')?.value||'').trim(),
-    room:(document.getElementById('tsiRoom')?.value||'').trim(),
-    officeHours:(document.getElementById('tsiOfficeHours')?.value||'').trim(),
-    // The phone extension field was removed (owner's call); keep any saved one.
-    extension:(loadTeacherSchoolInfo().extension||''),
-    pronouns:(document.getElementById('tsiPronouns')?.value||'').trim(),
-    website:(document.getElementById('tsiWebsite')?.value||'').trim(),
-  };
+/** prefix: 'tsi' for the School info card, 'tsp' for the same fields on Profile. Both can be on the page at once. */
+function saveTeacherSchoolInfo(prefix){
+  const pre=prefix==='tsp'?'tsp':'tsi';
+  const fields={department:'Department',room:'Room',officeHours:'OfficeHours',pronouns:'Pronouns',website:'Website'};
+  const info={...loadTeacherSchoolInfo()};   // keeps a phone extension saved before that field was removed
+  Object.entries(fields).forEach(([k,id])=>{
+    const el=document.getElementById(pre+id);
+    if(el)info[k]=(el.value||'').trim();
+  });
   save(_teacherSchoolKey(),info);
+  // The other card, if it is drawn, shows the same details.
+  const other=pre==='tsp'?'tsi':'tsp';
+  Object.entries(fields).forEach(([k,id])=>{const el=document.getElementById(other+id);if(el)el.value=info[k]||'';});
   const sb=getSB&&getSB();
   if(sb&&currentUser?.id){
     const patch={updated_at:new Date().toISOString()};
     if(info.department)patch.subject=(FluxRole?.profile?.subject)||info.department;
     sb.from('user_roles').update(patch).eq('user_id',currentUser.id).then(()=>{},()=>{});
   }
-  const btn=document.getElementById('tsiSaveBtn');
+  const btn=document.getElementById(pre+'SaveBtn');
   if(btn){
     const orig=btn.textContent;
     btn.textContent='✓ Saved';
@@ -7594,7 +7856,7 @@ function fluxPersistMood(patch){
   try{syncKey('moodHistory',moodHistory);}catch(_){}
   return entry;
 }
-function saveMoodEntry(){const mood=parseInt(String(load('flux_mood_today',3)),10)||3;const stress=parseInt(document.getElementById('stressSlider').value||'3',10);const sleep=parseFloat(document.getElementById('sleepHours').value||'7');fluxPersistMood({mood,stress,sleep});try{const h=document.getElementById('moodHistory');window.FluxMotionMore?.pop(h&&h.lastElementChild);}catch(_){}const b=event?.target;if(b){b.textContent='✓ Saved!';setTimeout(()=>b.textContent='Save Check-In',1500);}const ba=document.getElementById('burnoutAlert');if(ba)ba.style.display=(stress>=8&&sleep<6)?'block':'none';}
+function saveMoodEntry(){const mood=[...document.querySelectorAll('.mood-btn')].findIndex(b=>b.classList.contains('active'))+1;if(!mood){showToast('Pick how you feel first','warning');return;}const stress=parseInt(document.getElementById('stressSlider').value||'3',10);const sleep=parseFloat(document.getElementById('sleepHours').value||'7');fluxPersistMood({mood,stress,sleep});try{const h=document.getElementById('moodHistory');window.FluxMotionMore?.pop(h&&h.lastElementChild);}catch(_){}const b=event?.target;if(b){b.textContent='✓ Saved!';setTimeout(()=>b.textContent='Save Check-In',1500);}const ba=document.getElementById('burnoutAlert');if(ba)ba.style.display=(stress>=8&&sleep<6)?'block':'none';}
 /* Same five faces as the buttons, in the same order — see the comment on the
    mood buttons in index.html for why step 1 is 😰. Previously 😞 and 😕 both
    resolved to `frown`, so two different days drew an identical face in a strip
@@ -7632,7 +7894,7 @@ function fluxTimerAdopt(){let s=null;try{s=JSON.parse(localStorage.getItem(FLUX_
 try{window.addEventListener('storage',e=>{if(e.key===FLUX_SUITE_TIMER_KEY&&window._fluxTimerAdopted)fluxTimerAdopt();});}catch(_){}
 let tDone=load('t_sessions',0),tMins=load('t_minutes',0),tStreak=load('t_streak',0),tLastDate=load('t_date','');
 const CIRC=2*Math.PI*88;
-function updateTLengths(){if(tRunning)return;TM.pomodoro.mins=parseInt(document.getElementById('customWork').value)||25;TM.short.mins=parseInt(document.getElementById('customShort').value)||5;if(tMode==='pomodoro'||tMode==='short'){tSecs=TM[tMode].mins*60;tTotal=tSecs;updateTDisplay();}}
+function updateTLengths(){if(tRunning)return;const mins=(id,def,max)=>{const el=document.getElementById(id),n=Math.min(max,Math.max(1,parseInt(el.value)||def));el.value=n;return n;};TM.pomodoro.mins=mins('customWork',25,90);TM.short.mins=mins('customShort',5,30);if(tMode==='pomodoro'||tMode==='short'){tSecs=TM[tMode].mins*60;tTotal=tSecs;updateTDisplay();}}
 function setTMode(mode,el){if(tRunning)return;fluxTimerClear();tMode=mode;tSecs=TM[mode].mins*60;tTotal=tSecs;document.querySelectorAll('#timer .tmode-btn').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');updateTDisplay();document.getElementById('tLbl').textContent=TM[mode].label;syncFluxPomoPill();}
 function toggleTimer(){tRunning?pauseTimer():startTimer();}
 function startTimer(endAt){if(tInterval){clearInterval(tInterval);tInterval=null;}tRunning=true;tEndAt=typeof endAt==='number'&&endAt>0?endAt:Date.now()+tSecs*1000;fluxTimerPersist();document.getElementById('timerBtn').innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg> Pause';try{window.FluxFocusMotion?.start();}catch(e){}updateTDisplay();syncFluxPomoPill();tInterval=setInterval(()=>{tSecs=fluxTimerLeft();updateTDisplay();if(tSecs<=0)timerDone();},1000);}
@@ -7646,7 +7908,8 @@ function syncFluxPomoPill(){document.documentElement.classList.toggle('flux-focu
 function fluxFocusPomoPill(){try{if(typeof matchMedia!=='undefined'&&matchMedia('(max-width:768px)').matches){if(typeof navMob==='function'){navMob('timer');return;}}const tab=document.querySelector('[data-tab="timer"]');if(typeof nav==='function')nav('timer',tab);}catch(e){if(typeof nav==='function')nav('timer');}}
 try{window.fluxFocusPomoPill=fluxFocusPomoPill;}catch(e){}
 function renderTDots(){const el=document.getElementById('timerDots');if(!el)return;const c=Math.min((tDone%4)||(tDone>0?4:0),4);const prevC=+(el.dataset.c||-1);el.dataset.c=c;el.innerHTML=[0,1,2,3].map(i=>`<div class="t-dot ${i<c?'done':''}"></div>`).join('');if(prevC>=0&&c>prevC){try{window.FluxMotionMore?.pop(el.children[c-1]);}catch(_){}}const lbl=document.getElementById('tSessionLbl');if(lbl)lbl.textContent=`Session ${(tDone%4)+1} of 4`;}
-function updateTStats(){const a=document.getElementById('tSessions'),b=document.getElementById('tMinutes'),c=document.getElementById('tStreak');if(a)a.textContent=tDone;if(b)b.textContent=tMins;if(c)c.textContent=tStreak;}
+/* The card says "Today's Focus": tDone and tMins count every session ever. */
+function updateTStats(){const a=document.getElementById('tSessions'),b=document.getElementById('tMinutes'),c=document.getElementById('tStreak');const ts=todayStr(),today=sessionLog.filter(s=>s&&s.date===ts);if(a)a.textContent=today.length;if(b)b.textContent=today.reduce((n,s)=>n+(+s.mins||0),0);if(c)c.textContent=tStreak;}
 function renderSubjectBudget(){
   const el=document.getElementById('subjectBudget');if(!el)return;
   const subjs=getSubjects();
@@ -7660,7 +7923,7 @@ function renderSubjectBudget(){
     return`<div class="flux-subject-budget-row" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><div style="display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:${s.color}"></div><span style="font-size:.8rem;font-weight:600">${s.short}</span></div><span style="font-size:.72rem;font-family:'JetBrains Mono',monospace;color:${c}">${done}h / ${target}h</span></div><div class="budget-bar flux-budget-bar"><div class="budget-fill" style="width:${pct}%;background:linear-gradient(90deg,${s.color},rgba(var(--accent-rgb),.85))"></div></div></div>`;
   }).join('')+'</div>';
 }
-function renderFocusHeatmap(){const el=document.getElementById('focusHeatmap');if(!el)return;el.classList.add('flux-focus-heatmap');const base=new Date();const weekStart=new Date(base);weekStart.setDate(base.getDate()-base.getDay()+1);const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];el.innerHTML=days.map((day,i)=>{const d=new Date(weekStart);d.setDate(weekStart.getDate()+i);const ds=fluxLocalYMD(d);const mins=sessionLog.filter(s=>s.date===ds).reduce((sum,s)=>sum+s.mins,0);const intensity=Math.min(mins/180,1);const isToday=ds===todayStr();const txt=intensity>.08?'var(--text)':'var(--muted2)';return`<div class="flux-fh-cell" style="flex:1;text-align:center"><div class="flux-fh-block" style="height:44px;border-radius:10px;background:linear-gradient(180deg,rgba(var(--accent-rgb),${(intensity*.92+.08).toFixed(3)}),rgba(var(--purple-rgb),${(intensity*.55).toFixed(3)}));border:1px solid ${isToday?'var(--accent)':'var(--border)'};box-shadow:${mins>60?'0 0 12px rgba(var(--accent-rgb),.15)':'none'};display:flex;align-items:center;justify-content:center;font-size:.65rem;font-family:'JetBrains Mono',monospace;color:${txt};font-weight:700">${mins>0?mins+'m':'—'}</div><div style="font-size:.58rem;color:var(--muted);margin-top:4px;font-family:'JetBrains Mono',monospace">${day}</div></div>`;}).join('');}
+function renderFocusHeatmap(){const el=document.getElementById('focusHeatmap');if(!el)return;el.classList.add('flux-focus-heatmap');const base=new Date();const weekStart=new Date(base);weekStart.setDate(base.getDate()-(base.getDay()+6)%7);const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];el.innerHTML=days.map((day,i)=>{const d=new Date(weekStart);d.setDate(weekStart.getDate()+i);const ds=fluxLocalYMD(d);const mins=sessionLog.filter(s=>s.date===ds).reduce((sum,s)=>sum+s.mins,0);const intensity=Math.min(mins/180,1);const isToday=ds===todayStr();const txt=intensity>.08?'var(--text)':'var(--muted2)';return`<div class="flux-fh-cell" style="flex:1;text-align:center"><div class="flux-fh-block" style="height:44px;border-radius:10px;background:linear-gradient(180deg,rgba(var(--accent-rgb),${(intensity*.92+.08).toFixed(3)}),rgba(var(--purple-rgb),${(intensity*.55).toFixed(3)}));border:1px solid ${isToday?'var(--accent)':'var(--border)'};box-shadow:${mins>60?'0 0 12px rgba(var(--accent-rgb),.15)':'none'};display:flex;align-items:center;justify-content:center;font-size:.65rem;font-family:'JetBrains Mono',monospace;color:${txt};font-weight:700">${mins>0?mins+'m':'—'}</div><div style="font-size:.58rem;color:var(--muted);margin-top:4px;font-family:'JetBrains Mono',monospace">${day}</div></div>`;}).join('');}
 
 // ══ PROFILE ══
 function normalizeProgramList(raw){
@@ -8074,6 +8337,7 @@ function applyTheme(key){
   // The full-screen mesh canvas is the app's backdrop and cannot see CSS
   // variable changes. Without this it kept painting the previous theme.
   try{document.dispatchEvent(new CustomEvent('flux-theme-change',{detail:{theme:key}}));}catch(_){}
+  if(load('flux_high_contrast',false))applyHighContrast();
 }
 function themeDark(){applyTheme('dark');}
 function themeCrimson(){applyTheme('ember');}
@@ -8146,6 +8410,7 @@ function loadTheme(){
   document.documentElement.style.setProperty('--accent',acc);
   document.documentElement.style.setProperty('--accent-rgb',rgb);
   setTimeout(()=>{updateLogoColor(acc);clearSvgLogoGradientStyles();},0);
+  if(load('flux_high_contrast',false))applyHighContrast();
   fluxApplyFont(fluxLoadStoredString('flux_font',''));
   fluxApplyTexture(fluxLoadStoredString('flux_texture',''));
   fluxRenderLookExtras();
@@ -8226,6 +8491,7 @@ function applyCustomVar(varName,value){
   const custom=load('flux_custom_colors',{});
   custom[varName]=value;
   save('flux_custom_colors',custom);
+  if(load('flux_high_contrast',false))applyHighContrast();
 }
 function resetCustomColors(){
   save('flux_custom_colors',{});
@@ -8577,7 +8843,7 @@ function resetTabs(){
   renderSidebars();
   const b=event?.target;if(b){b.textContent='✓ Reset!';setTimeout(()=>b.textContent='↺ Reset to defaults',1500);}
 }
-function exportData(){const data={tasks,notes:notes.map(n=>({...n,body:strip(n.body)})),habits,goals,colleges,moodHistory,schoolInfo,classes,settings,extras,ecSchools,ecGoals,flux_cycle_config:load('flux_cycle_config',null),flux_weekly_events:load('flux_weekly_events',[]),flux_events:load('flux_events',[]),exportDate:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='flux-data.json';a.click();URL.revokeObjectURL(url);}
+function exportData(){const data=fluxBackupData();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='flux-data.json';a.click();URL.revokeObjectURL(url);}
 function exportToICal(){
   if(FLUX_FLAGS.PAYMENTS_ENABLED&&FLUX_FLAGS.ENFORCE_EXPORT_GATE&&requiresPro('exportIcal')){
     showUpgradePrompt('exportIcal','Export your tasks to iCal with Flux Pro');
@@ -8595,9 +8861,38 @@ function exportToICal(){
   const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='flux.ics';a.click();URL.revokeObjectURL(url);
   showToast('Calendar exported (with day-before alerts)','success');
 }
+/* Settings › Data & info › Clear device. Signed in, this takes the account off
+   this browser and signs out: the account keeps its copy, and signing in again
+   brings it back. It used to empty the planner while staying signed in, and
+   the next save, from this tab or another one, sent that emptiness up over
+   the account's copy. */
+async function fluxClearThisDevice(){
+  const left=await fluxSaveBeforeLeaving();
+  if(left.length&&!confirm(fluxUnsavedText(left)+'\n\nClearing this device now deletes these changes for good. Clear it anyway?')){
+    if(typeof showToast==='function')showToast('Nothing was cleared.','info');
+    return;
+  }
+  // From here nothing may go up: not a queued save, the timers, or the page closing.
+  window.__fluxDeleting=true;
+  clearAllSyncDebounceTimers();
+  stopFluxCloudSyncLoops();
+  const looks={};
+  ['flux_accent','flux_accent_rgb','flux_theme','flux_font','flux_texture','flux_perf_snappy',
+    'flux_ui_density','flux_mood_tint_enabled','flux_data_version','flux_splash_shown'].forEach(k=>{
+    try{const v=localStorage.getItem(k);if(v!==null)looks[k]=v;}catch(_){}
+  });
+  await fluxAuthSignOut({scope:'local'});
+  try{fluxClearLocalStorageKeepingApps();sessionStorage.clear();}catch(_){}
+  Object.entries(looks).forEach(([k,v])=>{try{localStorage.setItem(k,v);}catch(_){}});
+  window.__fluxLeaving=true;
+  location.replace(location.pathname);
+}
 function clearCache(){
-  const inp=prompt('Type DELETE to confirm wiping all planner data. This cannot be undone.');
+  const inp=prompt(currentUser
+    ?'This removes your planner from this browser and signs you out. Your account keeps its copy, and it comes back when you sign in again.\n\nType DELETE to clear this device:'
+    :'Type DELETE to confirm wiping all planner data. This cannot be undone.');
   if(inp!=='DELETE'){if(inp!==null)alert('Cancelled — you must type DELETE exactly.');return;}
+  if(currentUser)return fluxClearThisDevice();
   const keep=[
     'flux_settings','flux_accent','flux_accent_rgb','flux_theme','flux_font','flux_texture','profile','flux_user_name',
     'flux_perf_snappy','flux_ui_density','flux_mood_tint_enabled','flux_board',
@@ -8710,6 +9005,7 @@ async function fluxDeleteMyData(){
   // through fluxNamespacedKey() (impersonation prefixes, and plain names like
   // 'profile' and 'classes'), so prefix matching silently leaves data behind.
   try{fluxClearLocalStorageKeepingApps();sessionStorage.clear();}catch(_){}
+  window.__fluxLeaving=true;
   location.replace(location.pathname);
 }
 window.fluxDeleteMyData=fluxDeleteMyData;
@@ -10528,13 +10824,130 @@ let _syncToCloudQueued=false;
 let _fluxPulledOnce=false;
 /** The row as this tab last merged or wrote it: {exists, at (its updated_at)}, or null before any. See fluxWriteRow. */
 let _fluxRow=null;
+/** This session's pull found no row for the account at all: one sign of a brand-new account. */
+let _fluxPullFoundNoRow=false;
 /** Bumped each time a push from this tab lands: a pull sent before that read an older row. */
 let _fluxRowGen=0;
 /** Pushes in a row that found the row written by someone else first. */
 let _fluxRowMisses=0;
-/** Each field of the row as this tab last agreed with it ({key: canonical JSON}); null before any. */
+/** Each field of the row as this tab last agreed with it ({key: hash}); null before any. Tasks and notes keep their own record (fluxListSync). */
 let _fluxAgreed=null;
-function fluxFieldCanon(o){const m={};if(o&&typeof o==='object')Object.keys(o).forEach(k=>{try{m[k]=fluxCanonicalJson(o[k]);}catch(_){}});return m;}
+/** {field: [hash, …]} as sent in pushes whose answer never came: the row may already hold any of them. Null when none. */
+let _fluxSent=null;
+
+/* ── Changes the account has not got yet ─────────────────────────────────────
+   _fluxAgreed lives in memory, so a change that had not gone up when the page
+   closed looked, on the next open, like an old copy: the first pull put the
+   account's version back over it and the change was gone. This keeps a short
+   list on the device, for the signed-in account only: each field changed here
+   and not yet sent, with a hash of the account's value it was changed from.
+   On the next open that hash stands in for "last agreed", so the first pull
+   keeps the change if the account still holds that value, and takes the
+   account's if another device has changed the same field since. The values
+   themselves are not stored twice, only hashes. */
+const FLUX_UNSYNCED_KEY='flux_sync_unsynced_v1';
+const FLUX_UNSYNCED_SKIP=new Set(['tasks','notes','listTombstones','syncCas']);
+/** Fields whose entry this tab wrote. Another open tab may have its own. */
+let _fluxUnsyncedOwned=new Set();
+/** 53-bit string hash (cyrb53) and the length: compares two values without keeping either. */
+function fluxHashText(s){
+  let a=0xdeadbeef,b=0x41c6ce57;
+  for(let i=0;i<s.length;i++){
+    const c=s.charCodeAt(i);
+    a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);
+  }
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);
+  b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);
+  return (4294967296*(2097151&b)+(a>>>0)).toString(36)+'.'+s.length.toString(36);
+}
+function fluxFieldHashes(o){
+  const m={};
+  if(o&&typeof o==='object')Object.keys(o).forEach(k=>{
+    if(FLUX_UNSYNCED_SKIP.has(k))return;
+    try{const s=fluxCanonicalJson(o[k]);if(s!==undefined)m[k]=fluxHashText(s);}catch(_){}
+  });
+  return m;
+}
+/**
+ * The list after comparing this tab with what it last agreed with.
+ * prev and the result: {field: [hash changed from, …hashes possibly sent]}.
+ */
+function fluxNextUnsynced(prev,mine,agreed,sent,owned){
+  const next={...prev};
+  Object.keys(mine).forEach(k=>{
+    const m=mine[k],a=agreed[k];
+    if(m===undefined||a===undefined)return;
+    if(m!==a){
+      next[k]=[a,...((sent&&sent[k])||[])];
+      owned.add(k);
+    }else if(next[k]&&(owned.has(k)||next[k][0]!==a)){
+      // Sent, or the account has moved on. One from another tab, still waiting, stays.
+      delete next[k];
+      owned.delete(k);
+    }
+  });
+  return next;
+}
+/** Note a push that is about to go out; cleared once one is known to have landed, or a pull shows the row. */
+function fluxNoteSent(hashes){
+  if(!_fluxAgreed)return;
+  const all=_fluxSent||{};
+  Object.keys(hashes).forEach(k=>{
+    if(hashes[k]===_fluxAgreed[k])return;
+    all[k]=(all[k]||[]).filter(h=>h!==hashes[k]).concat(hashes[k]).slice(-8);
+  });
+  _fluxSent=all;
+}
+function fluxUnsyncedStores(){
+  const out=[];
+  try{out.push(localStorage);}catch(_){}
+  try{out.push(sessionStorage);}catch(_){}   // localStorage full or blocked: at least a reload keeps it
+  return out;
+}
+function fluxReadUnsynced(uid){
+  for(const st of fluxUnsyncedStores()){
+    try{
+      const v=JSON.parse(st.getItem(FLUX_UNSYNCED_KEY)||'null');
+      if(v&&v.uid===uid&&v.fields&&typeof v.fields==='object'){
+        const out={};
+        Object.keys(v.fields).forEach(k=>{if(Array.isArray(v.fields[k])&&typeof v.fields[k][0]==='string')out[k]=v.fields[k];});
+        return out;
+      }
+    }catch(_){}
+  }
+  return {};
+}
+function fluxWriteUnsynced(uid,fields){
+  const stores=fluxUnsyncedStores();
+  stores.forEach(st=>{try{st.removeItem(FLUX_UNSYNCED_KEY);}catch(_){}});
+  if(!Object.keys(fields).length)return;
+  const s=JSON.stringify({uid,fields});
+  for(const st of stores){try{st.setItem(FLUX_UNSYNCED_KEY,s);return;}catch(_){}}
+}
+/** Update the list from this tab's data (or from hashes already taken); returns it. */
+function fluxRecordUnsynced(mine){
+  if(!currentUser||window.__fluxDeleting||fluxStoreWasCleared())return {};
+  try{if(window.FluxImpersonate&&FluxImpersonate.active())return {};}catch(_){}
+  try{
+    const prev=fluxReadUnsynced(currentUser.id);
+    if(!_fluxAgreed)return prev;
+    const next=fluxNextUnsynced(prev,mine||fluxFieldHashes(getCloudPayload()),_fluxAgreed,_fluxSent,_fluxUnsyncedOwned);
+    if(JSON.stringify(next)!==JSON.stringify(prev))fluxWriteUnsynced(currentUser.id,next);
+    return next;
+  }catch(_){return {};}
+}
+/** A session starts: what this device holds, except where it has changes left over from last time. */
+function fluxAgreedAtSignIn(uid,payload){
+  const agreed=fluxFieldHashes(payload);
+  const left=fluxReadUnsynced(uid);
+  _fluxUnsyncedOwned=new Set(Object.keys(left));
+  _fluxSent=null;
+  Object.keys(left).forEach(k=>{
+    agreed[k]=left[k][0];
+    if(left[k].length>1)(_fluxSent||(_fluxSent={}))[k]=left[k].slice(1);
+  });
+  return agreed;
+}
 
 function stopFluxCloudSyncLoops(){
   if(window._syncInterval){clearInterval(window._syncInterval);window._syncInterval=null;}
@@ -10598,13 +11011,15 @@ async function syncToCloud(opts){
   // A delete is in progress — pushing now would write the still-populated
   // in-memory arrays straight back over the row we just removed.
   if(window.__fluxDeleting)return;
+  // The same goes for storage another tab has cleared.
+  if(fluxStoreWasCleared())return;
   // Owner is in a teacher preview — never push that bubble's data into the
   // owner's Supabase row. Preview lives only on this browser, in its own
   // localStorage namespace, until the actual teacher signs in for real.
   try{if(window.FluxImpersonate&&FluxImpersonate.active())return;}catch(_){}
   // Not before this session's first pull: held, and sent once it lands. Only
   // a guest's first upload (their data, a brand-new row) goes ahead of it.
-  if(!_fluxPulledOnce&&!(opts&&opts.beforePull)){_syncToCloudQueued=true;return;}
+  if(!_fluxPulledOnce&&!(opts&&opts.beforePull)){fluxRecordUnsynced();_syncToCloudQueued=true;return;}
   if(_syncToCloudInFlight){
     // Stuck-flag safety: if an in-flight sync silently stalled (network
     // hang, exception swallowed by an unhandled promise), the flag would
@@ -10614,6 +11029,7 @@ async function syncToCloud(opts){
       _syncToCloudInFlight=false;
       window._syncInFlightSince=0;
     }else{
+      fluxRecordUnsynced();
       _syncToCloudQueued=true;
       return;
     }
@@ -10668,6 +11084,7 @@ async function syncToCloud(opts){
     let _pushFp='';
     try{_pushFp=fluxCanonicalJson(payload);}catch(_){_pushFp='';}
     if(_pushFp&&_pushFp===window._fluxLastCloudFingerprint){
+      if(_fluxAgreed)fluxRecordUnsynced(_fluxAgreed);
       setSyncStatus('synced');
       window._fluxSyncFailed=false;
       if(typeof updateConnectivityBanner==='function')updateConnectivityBanner();
@@ -10675,8 +11092,13 @@ async function syncToCloud(opts){
     }
     // Taken now: a tick made while the request is out must not count as sent.
     const _pushedLists=window.FluxListMerge?{tasks:FluxListMerge.hashes(payload.tasks),notes:FluxListMerge.hashes(payload.notes)}:{};
+    const _pushedFields=fluxFieldHashes(payload);
+    fluxNoteSent(_pushedFields);
+    fluxRecordUnsynced(_pushedFields);
     const _write=await fluxWriteRow(sb,payload,_rowSeen);
     const error=_write.error;
+    // Not cleared when the row had moved: an unanswered push of ours may be what moved it.
+    if(!error&&_write.written)_fluxSent=null;
     if(!error&&!_write.written){
       /* Someone wrote the row since this tab last merged it — another tab or
          device, or Claude. Nothing was written. Merge theirs, then push again
@@ -10706,7 +11128,8 @@ async function syncToCloud(opts){
       return;
     }
     _fluxRow={exists:true,at:_write.at};
-    _fluxAgreed=fluxFieldCanon(payload);
+    _fluxAgreed=_pushedFields;
+    fluxRecordUnsynced();
     _fluxRowGen++;
     _fluxRowMisses=0;
     window._fluxSyncFailed=false;
@@ -10919,6 +11342,8 @@ async function syncFromCloud(opts){
     let _q=sb.from('user_data').select('data,updated_at').eq('id',currentUser.id);
     try{if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout&&_q.abortSignal)_q=_q.abortSignal(AbortSignal.timeout(15000));}catch(_){}
     const{data,error}=await _q.single();
+    // Cleared or being deleted while this was out: nothing may be put back.
+    if(window.__fluxDeleting||fluxStoreWasCleared())return;
     const d=data&&!error?data.data:undefined;
     // The row as it was read: what a push may write over once it is merged (fluxWriteRow).
     const _readRow={exists:true,at:data&&data.updated_at!=null?data.updated_at:null};
@@ -10944,7 +11369,7 @@ async function syncFromCloud(opts){
     // A push from this tab landed while this was out: what it read is older than that. The next pull gets the row.
     if(_pullOutcome==='stale')return;
     // No row at all (PGRST116): a new account. Nothing to merge; the first push creates it (and only creates it).
-    if(_pullOutcome==='new'){_fluxRow={exists:false,at:null};return;}
+    if(_pullOutcome==='new'){_fluxRow={exists:false,at:null};_fluxPullFoundNoRow=true;return;}
     if(_pullOutcome==='failed'){
       window._fluxSyncFailed=true;
       if(typeof updateConnectivityBanner==='function')updateConnectivityBanner();
@@ -10968,15 +11393,16 @@ async function syncFromCloud(opts){
       if(typeof updateConnectivityBanner==='function')updateConnectivityBanner();
       return;
     }
-    const _cloudFields=fluxFieldCanon(d);
+    const _cloudFields=fluxFieldHashes(d);
     if(_fluxAgreed){
       try{
-        const mine=getCloudPayload();
+        const mine=getCloudPayload(),mineNow=fluxFieldHashes(mine);
         Object.keys(mine).forEach(k=>{
-          if(k==='tasks'||k==='notes'||k==='listTombstones')return;   // merged item by item below
-          const a=_fluxAgreed[k];
-          if(a===undefined||_cloudFields[k]!==a)return;              // no record, or changed there: theirs
-          if(fluxCanonicalJson(mine[k])!==a)d[k]=mine[k];             // changed only here: kept, and pushed
+          if(FLUX_UNSYNCED_SKIP.has(k)||mine[k]===undefined)return;   // merged item by item below, or not loaded yet
+          const a=_fluxAgreed[k],theirs=_cloudFields[k];
+          // No record, or changed there: theirs. A push of ours that landed unanswered is not a change there.
+          if(a===undefined||(theirs!==a&&!(_fluxSent&&_fluxSent[k]&&_fluxSent[k].includes(theirs))))return;
+          if(mineNow[k]!==theirs)d[k]=mine[k];                        // changed only here: kept, and pushed
         });
       }catch(_){}
     }
@@ -11268,6 +11694,8 @@ async function syncFromCloud(opts){
        a payload it never finished using. */
     window._fluxLastCloudFingerprint=_cloudFp;
     _fluxAgreed=_cloudFields;
+    if(!_syncToCloudInFlight)_fluxSent=null;   // the row has been seen: from here _fluxAgreed says what it held
+    fluxRecordUnsynced();
   }catch(e){console.error('Sync from cloud error',e);setSyncStatus('offline');}
   finally{
     _syncFromCloudInFlight=false;
@@ -11513,7 +11941,9 @@ function flushPendingSyncToCloud(){
  */
 function trySyncToCloudKeepalive(){
   if(!currentUser)return;
-  // Same guard as syncToCloud — never push impersonation-preview data.
+  // Same guards as syncToCloud: data being deleted, storage cleared by another tab.
+  if(window.__fluxDeleting||fluxStoreWasCleared())return;
+  // And never push impersonation-preview data.
   try{if(window.FluxImpersonate&&FluxImpersonate.active())return;}catch(_){}
   // Closed before the first pull came back: this copy has not seen the
   // cloud's yet, so writing it would undo changes made on other devices.
@@ -11526,6 +11956,7 @@ function trySyncToCloudKeepalive(){
   sb.auth.getSession().then(res=>{
     const session=res?.data?.session;
     if(!session?.access_token)return;
+    if(window.__fluxDeleting||fluxStoreWasCleared())return;
     try{
       const payload=getCloudPayload();
       try{if(fluxCanonicalJson(payload)===window._fluxLastCloudFingerprint)return;}catch(_){}
@@ -11534,6 +11965,9 @@ function trySyncToCloudKeepalive(){
         if(typeof console!=='undefined'&&console.warn)console.warn('Flux: payload large for keepalive; rely on last visibility flush');
         return;
       }
+      const fields=fluxFieldHashes(payload);
+      fluxNoteSent(fields);
+      fluxRecordUnsynced(fields);
       const where='id=eq.'+encodeURIComponent(currentUser.id)+'&updated_at='+(row.at==null?'is.null':'eq.'+encodeURIComponent(row.at));
       fetch(SB_URL+'/rest/v1/user_data?'+where,{
         method:'PATCH',
@@ -11555,6 +11989,7 @@ function initSyncLifecycle(){
   document.addEventListener('visibilitychange',()=>{
     if(!currentUser)return;
     if(document.visibilityState==='hidden'){
+      fluxRecordUnsynced();   // a phone may close the page without another word
       flushPendingSyncToCloud();
       return;
     }
@@ -11564,13 +11999,14 @@ function initSyncLifecycle(){
   const onLeave=()=>{
     if(!currentUser)return;
     clearAllSyncDebounceTimers();
+    fluxRecordUnsynced();
     trySyncToCloudKeepalive();
   };
   window.addEventListener('pagehide',onLeave);
   window.addEventListener('beforeunload',onLeave);
 }
 function syncKey(key,val){
-  if(!currentUser)return;
+  if(!currentUser||window.__fluxDeleting||window.__fluxLeaving)return;
   // Same guard as syncToCloud — don't even queue debounced pushes while the
   // owner is previewing as a teacher. (syncToCloud has its own guard too,
   // this just avoids spamming timers that would no-op.)
@@ -12958,7 +13394,11 @@ async function fluxChangePassword(){
   if(btn){btn.disabled=true;btn.textContent='Changing…';}
   try{
     const check=await sb.auth.signInWithPassword({email,password:current});
-    if(check.error){say('That current password is not right.');return;}
+    if(check.error){
+      // No answer from the server, or too many tries, says nothing about the password.
+      if(!/invalid login credentials/i.test(check.error.message||'')&&check.error.code!=='invalid_credentials')throw check.error;
+      say('That current password is not right.');return;
+    }
     const {error}=await sb.auth.updateUser({password:next});
     if(error)throw error;
     cur.value='';nw.value='';nw2.value='';
@@ -13346,6 +13786,7 @@ function initKeyboardShortcuts(){
         if(typeof openQuickAdd==='function')openQuickAdd();
         break;
       case '/':
+        if(!FLUX_AI_ENABLED)break;
         e.preventDefault();
         nav('ai');
         setTimeout(()=>document.getElementById('aiInput')?.focus(),150);
@@ -13960,13 +14401,91 @@ async function signInWithGoogle(){
   }
 }
 
-async function signOut(){
-  if(!confirm('Sign out?'))return;
-  if(typeof stopFluxSessionIdleAdvisory==='function')stopFluxSessionIdleAdvisory();
-  stopFluxCloudSyncLoops();
+/* ── Leaving an account on this device ───────────────────────────────────────
+   Signing out empties the browser's copy, so whatever has not gone up is gone.
+   Changes are sent within seconds normally, but not offline, or right after an
+   edit. So: one try at saving, not for long, then say what would be lost. */
+const FLUX_LEAVE_SAVE_MS=4000;
+const FLUX_UNSAVED_LABELS={
+  habits:'Habits',goals:'Goals',colleges:'College list',ecSchools:'College list',moodHistory:'Mood check-ins',
+  schoolInfo:'School info',classes:'Class schedule',teacherNotes:'Teacher notes',profile:'Profile',
+  confidences:'Subject confidence',sessionLog:'Study sessions',noHWDays:'Rest days',restDays:'Rest days',
+  events:'Calendar events',weeklyEvents:'Weekly events',cycleConfig:'Schedule cycle',settings:'Settings',
+  extras:'Activities',ecGoals:'Activity goals',ibProgramProgress:'IB progress',recurringSeries:'Repeating tasks',
+  flashDecks:'Flashcards',smartLists:'Smart lists',examPrepPlan:'Exam plans',academicScores:'Grades and test scores',
+  timeTools:'Alarms and world clocks',countdown:'Countdown',teacherClasses:'Classes you teach',
+  langPractice:'Language practice',periodicSrsQuiz:'Quiz progress',srsDeckMode:'Quiz progress',
+  mindMapTasks:'Mind maps',csSnippetLibrary:'Code snippets',citationHelper:'Citations',readingLog:'Reading log',
+};
+/** What this device holds that the account does not, in words, one line each. Preferences and bookkeeping are left out. */
+function fluxUnsavedWork(){
+  if(!currentUser)return [];
+  try{if(window.FluxImpersonate&&FluxImpersonate.active())return [];}catch(_){}
+  const out=[];
+  const payload=getCloudPayload();
+  if(fluxListSync&&window.FluxListMerge)[['tasks','task','name'],['notes','note','title']].forEach(([ck,word,nameOf])=>{
+    const base=fluxListSync.base(ck)||{};
+    const list=Array.isArray(payload[ck])?payload[ck]:[];
+    const now=FluxListMerge.hashes(list);
+    const changed=list.filter(it=>{const k=FluxListMerge.keyOf(it);return now[k]!==base[k];});
+    const gone=(payload.listTombstones||{})[ck]||{};
+    const deleted=Object.keys(gone).filter(k=>base[k]!==undefined&&!(k in now)).length;
+    if(changed.length){
+      const names=changed.slice(0,3).map(it=>String(it[nameOf]||'Untitled').slice(0,40)).join(', ');
+      out.push(changed.length+' '+word+(changed.length===1?'':'s')+': '+names+(changed.length>3?' and '+(changed.length-3)+' more':''));
+    }
+    if(deleted)out.push(deleted+' deleted '+word+(deleted===1?'':'s'));
+  });
+  Object.keys(fluxRecordUnsynced(fluxFieldHashes(payload))).forEach(k=>{
+    const label=FLUX_UNSAVED_LABELS[k];
+    if(label&&!out.includes(label))out.push(label);
+  });
+  return out;
+}
+function fluxUnsavedText(left){
+  return 'Flux could not save these changes to your account:\n\n'+left.map(x=>'• '+x).join('\n');
+}
+/** One try at saving, for at most ms. Resolves with what is still only on this device. */
+async function fluxSaveBeforeLeaving(ms){
+  const end=Date.now()+(ms||FLUX_LEAVE_SAVE_MS);
+  const wait=t=>new Promise(r=>setTimeout(r,t));
+  if(!fluxUnsavedWork().length&&!Object.keys(fluxRecordUnsynced()).length)return [];
+  if(typeof showToast==='function')showToast('Saving your changes…','info');
+  clearAllSyncDebounceTimers();
+  const attempt=(async()=>{
+    // A push needs the account's row merged first, and one already out may miss the last edit.
+    if(!_fluxPulledOnce)await fluxPullBeforePush();
+    while(_syncToCloudInFlight&&Date.now()<end)await wait(100);
+    if(!_fluxPulledOnce)return;
+    await syncToCloud();
+    // Another device had written first: that push only merged its changes, and the next one is on its way.
+    while((_syncToCloudInFlight||_syncToCloudQueued)&&!window._fluxSyncFailed&&Date.now()<end)await wait(100);
+  })().catch(()=>{});
+  await Promise.race([attempt,wait(Math.max(0,end-Date.now()))]);
+  return fluxUnsavedWork();
+}
+/** End the session with Supabase without waiting for ever on a dead connection. */
+async function fluxAuthSignOut(opts){
   const sb=getSB();
-  if(sb) await sb.auth.signOut();
-  handleSignedOut();
+  if(!sb)return;
+  await Promise.race([
+    Promise.resolve().then(()=>sb.auth.signOut(opts)).catch(()=>{}),
+    new Promise(r=>setTimeout(r,FLUX_LEAVE_SAVE_MS)),
+  ]);
+}
+
+let _fluxSigningOut=false;
+async function signOut(){
+  if(_fluxSigningOut||!confirm('Sign out?'))return;
+  _fluxSigningOut=true;
+  try{
+    const left=await fluxSaveBeforeLeaving();
+    if(left.length&&!confirm(fluxUnsavedText(left)+'\n\nIf you sign out now they are lost. Press Cancel to stay signed in; Flux keeps trying to save them.\n\nSign out anyway?'))return;
+    if(typeof stopFluxSessionIdleAdvisory==='function')stopFluxSessionIdleAdvisory();
+    stopFluxCloudSyncLoops();
+    await fluxAuthSignOut();
+    handleSignedOut();
+  }finally{_fluxSigningOut=false;}
 }
 
 // ── GUEST LOGIN ──
@@ -14285,7 +14804,8 @@ async function initAuth(){
       }
       else if(event==='SIGNED_OUT'){
         try{window.postMessage({type:'FLUX_EXT_LOGOUT'},location.origin);}catch(e){}
-        handleSignedOut();
+        // Deleting data or clearing this device does its own, fuller, clean-up.
+        if(!window.__fluxDeleting)handleSignedOut();
       }
       else if(event==='TOKEN_REFRESHED'&&s?.user&&currentUser){
         fluxExtAuthBroadcast(s);
@@ -14659,6 +15179,18 @@ function syncTokenToExtension(){
   });
 }
 
+/** Does the server say this session's account was made in the last 30 days? Any doubt is a no. */
+async function fluxAccountJustMade(uid){
+  try{
+    const sb=getSB();
+    const res=await Promise.race([sb.auth.getUser(),new Promise(r=>setTimeout(()=>r(null),6000))]);
+    const u=res&&!res.error&&res.data&&res.data.user;
+    if(!u||u.id!==uid)return false;
+    const made=Date.parse(u.created_at||'');
+    return made>0&&Date.now()-made<30*864e5;
+  }catch(_){return false;}
+}
+
 async function handleSignedIn(user,session){
   /* Every account needs a recovery email. Accounts made before it was
      required are asked for one on their next open (flux-recovery.js). */
@@ -14866,7 +15398,7 @@ async function handleSignedIn(user,session){
   // A new session for this account: nothing goes up until its first pull is in.
   if(!currentUser||currentUser.id!==user.id){
     _fluxPulledOnce=false;
-    _fluxRow=null;_fluxRowMisses=0;_fluxAgreed=null;
+    _fluxRow=null;_fluxRowMisses=0;_fluxAgreed=null;_fluxPullFoundNoRow=false;
     // Edits count from here: anything done before signing in (as a guest)
     // does not get merged into the account unless it was asked for
     // (flux_migrate_guest below).
@@ -14881,9 +15413,11 @@ async function handleSignedIn(user,session){
      a setting changed in the second or two before it landed was put back.
      With this, that pull keeps a field changed here since opening whenever
      the cloud's copy is still the one this device opened with. A field the
-     cloud holds differently is still taken from the cloud, as before. */
+     cloud holds differently is still taken from the cloud, as before.
+     Changes that never went up last time are counted from where they started
+     (fluxAgreedAtSignIn), not from how this device opened. */
   if(_fluxNewSession){
-    try{if(!(window.FluxImpersonate&&FluxImpersonate.active()))_fluxAgreed=fluxFieldCanon(getCloudPayload());}catch(_){_fluxAgreed=null;}
+    try{if(!(window.FluxImpersonate&&FluxImpersonate.active()))_fluxAgreed=fluxAgreedAtSignIn(user.id,getCloudPayload());}catch(_){_fluxAgreed=null;}
   }
   let _signInFailed=false;
   try{
@@ -14953,13 +15487,18 @@ async function handleSignedIn(user,session){
   // missing, pop picker → THEN choose onboarding. Same source of truth as
   // detectUserRoleAndRoute (which we still call for routing/nav side-effects).
   let resolvedRole='student';
+  let provenNew=false;
   try{
     if(window.FluxStaffDirectory&&typeof FluxStaffDirectory.hydrate==='function'){
       await FluxStaffDirectory.hydrate();
     }
   }catch(_){}
   try{
+    /* Asked before the role below is written: signing in gives every account a
+       role row, and once it is there a new account looks like any other. */
+    const accountIsNew=_fluxPullFoundNoRow&&await fluxAccountJustMade(user.id);
     await FluxRole.load();
+    provenNew=accountIsNew&&FluxRole.noRow&&!fluxGetRoleSetup(user.id);
     if(fluxNeedsRolePicker(user.id)&&typeof detectUserRoleAndRoute==='function'){
       // First sign-up only: picker + user_roles row (skipped if already completed).
       resolvedRole=(await detectUserRoleAndRoute())||'student';
@@ -15116,10 +15655,16 @@ async function handleSignedIn(user,session){
   }catch(_){}
   // Belt-and-braces: if the server says they're an educator, mark onboarding
   // done locally so nothing downstream re-triggers it.
-  if(hasServerRole&&isStaffRole&&!onboardedNew){
+  /* Setup is for new accounts only, and only on proof: no planner row, no role
+     row, both really asked for, and made in the last few weeks. Anything less
+     (a failed read, a new device, cleared storage) counts as an existing
+     account. Closed half way, it is offered again on this device until done. */
+  const setupKey='flux_setup_started_'+user.id;
+  const isFirstTime=!onboarded&&!hasLocalData&&(provenNew||!!load(setupKey,false));
+  if(isFirstTime)save(setupKey,true);
+  if(hasServerRole&&isStaffRole&&!onboardedNew&&!isFirstTime){
     try{save(onboardedNewKey,true);save('flux_onboarded',true);}catch(_){}
   }
-  const isFirstTime=!onboarded&&!hasLocalData&&!hasServerRole;
 
   if(isFirstTime){
     if(isStaffRole){
@@ -15321,6 +15866,7 @@ function handleSignedOut(){
   });
   fluxClearLocalStorageKeepingApps();
   Object.entries(kept).forEach(([k,v])=>{try{localStorage.setItem(k,v);}catch(_){}});
+  window.__fluxLeaving=true;   // a late save must not put this account's data back
   window.location.replace(getRedirectURL());
 }
 
@@ -16686,28 +17232,38 @@ window.startOnboardingTour=startOnboardingTour;
 
 
 // ══ HIGH CONTRAST MODE ════════════════════════════════════════
-let _highContrast=load('flux_high_contrast',false);
 function toggleHighContrast(){
-  _highContrast=!_highContrast;
-  save('flux_high_contrast',_highContrast);
+  const on=!load('flux_high_contrast',false);
+  save('flux_high_contrast',on);
   applyHighContrast();
   const btn=document.getElementById('highContrastBtn');
-  if(btn){btn.textContent=_highContrast?'High Contrast: ON':'High Contrast: OFF';
-    btn.style.background=_highContrast?'rgba(var(--accent-rgb),.15)':'';}
+  if(btn){btn.textContent=on?'High Contrast: ON':'High Contrast: OFF';
+    btn.style.background=on?'rgba(var(--accent-rgb),.15)':'';}
 }
+/** While on, also called after every theme or colour change, since those set the same variables. */
 function applyHighContrast(){
-  _highContrast=!!load('flux_high_contrast',false);
-  if(_highContrast){
-    document.documentElement.style.setProperty('--text','#ffffff');
-    document.documentElement.style.setProperty('--muted','#aaaaaa');
-    document.documentElement.style.setProperty('--muted2','#bbbbbb');
-    document.documentElement.style.setProperty('--border','rgba(255,255,255,.3)');
-    document.documentElement.style.setProperty('--border2','rgba(255,255,255,.5)');
-  }else{
-    ['--text','--muted','--muted2','--border','--border2'].forEach(v=>document.documentElement.style.removeProperty(v));
-  }
-  document.body.classList.toggle('high-contrast',_highContrast);
-  document.documentElement.classList.toggle('flux-high-contrast',_highContrast);
+  // Text and borders pushed to the far end of the scale, whichever way round the
+  // page is: white on a dark background, black on a light one.
+  const HIGH_CONTRAST_VARS={
+    dark:{'--text':'#ffffff','--muted':'#aaaaaa','--muted2':'#bbbbbb','--border':'rgba(255,255,255,.3)','--border2':'rgba(255,255,255,.5)'},
+    light:{'--text':'#000000','--muted':'#333333','--muted2':'#262626','--border':'rgba(0,0,0,.5)','--border2':'rgba(0,0,0,.7)'},
+  };
+  const on=!!load('flux_high_contrast',false);
+  const root=document.documentElement;
+  const key=fluxLoadStoredString('flux_theme','dark');
+  const theme=THEMES[key]||THEMES.dark;
+  const custom=load('flux_custom_colors',{})||{};
+  const [r,g,b]=String(hexToRgb(String(custom['--bg']||theme.vars['--bg']||'#000000'))||'').split(',').map(Number);
+  const light=(r*299+g*587+b*114)/1000>160;
+  const vars=HIGH_CONTRAST_VARS[light?'light':'dark'];
+  Object.keys(vars).forEach(v=>{
+    // Off: the person's own colour if they set one, else the stylesheet's.
+    const val=on?vars[v]:custom[v];
+    if(val)root.style.setProperty(v,val);else root.style.removeProperty(v);
+  });
+  document.body.classList.toggle('high-contrast',on);
+  root.classList.toggle('flux-high-contrast',on);
+  root.classList.toggle('flux-high-contrast-light',on&&light);
 }
 
 // ══ TASK SWIPE GESTURES ═══════════════════════════════════════
@@ -18513,6 +19069,13 @@ function nlpFindDate(t,now){
     [new RegExp(lead+'\\b(today|tonight|tomorrow|tmrw|tmr|tmw|tomoz|2morrow|2moro)\\b','i'),m=>
       /^(today|tonight)$/i.test(m[2])?base:nlpAddDays(base,1)],
     [new RegExp(lead+'\\bday after tomorrow\\b','i'),()=>nlpAddDays(base,2)],
+    // "a week from friday", "2 weeks from today". Before "in a week", which starts the same way.
+    [new RegExp(lead+'\\b(?:in\\s+)?(\\d{1,2}|a|one|two|three|four)\\s+weeks?\\s+from\\s+(today|tomorrow|'+wd+')\\b','i'),m=>{
+      const n=/^\d+$/.test(m[2])?parseInt(m[2],10):NLP_SMALL_NUMS[m[2].toLowerCase()];
+      const w=m[3].toLowerCase();
+      const from=w==='today'?0:w==='tomorrow'?1:(NLP_WEEKDAYS[w]-base.getDay()+7)%7||7;
+      return nlpAddDays(base,from+n*7);
+    }],
     [new RegExp(lead+'\\bin\\s+(\\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten)\\s+(days?|weeks?)\\b','i'),m=>{
       const n=/^\d+$/.test(m[2])?parseInt(m[2],10):NLP_SMALL_NUMS[m[2].toLowerCase()];
       return nlpAddDays(base,/^week/i.test(m[3])?n*7:n);
@@ -18525,8 +19088,8 @@ function nlpFindDate(t,now){
       return nlpAddDays(base,(NLP_WEEKDAYS[w]-base.getDay()+7)%7||7);
     }],
     // 10/24 or 10/24/26 — month first, or day first when the first number can't be a month.
-    // Only "/": "pages 10-12" is not a date.
-    [new RegExp(lead+'\\b(\\d{1,2})/(\\d{1,2})(?:/(\\d{2}|\\d{4}))?\\b','i'),m=>{
+    // Only "/": "pages 10-12" is not a date, and nor is "1/2 of chapter 4".
+    [new RegExp(lead+'\\b(\\d{1,2})/(\\d{1,2})(?:/(\\d{2}|\\d{4}))?\\b(?!\\s+of\\b)','i'),m=>{
       let a=parseInt(m[2],10),b=parseInt(m[3],10);
       if(a>12&&b<=12){const x=a;a=b;b=x;}
       return nlpMonthDay(base,a-1,b,m[4]!=null?parseInt(m[4],10):null);
@@ -18593,8 +19156,11 @@ function parseNLTask(text,now){
 
   // Estimate: "45 min", "1h", "1.5 hrs", "for 2 hours". The unit has to end the
   // word, so the "3 h" at the start of "3 homework" is not three hours.
-  const est=t.match(/\b(?:for\s+|takes\s+)?(\d+(?:\.\d+)?)\s*(minutes?|mins?|hours?|hrs?|h)\b/i);
-  if(est){
+  // "1 hour 30 minutes" and "1h30m" are one length, not an hour and a stray 30.
+  const hm=t.match(/\b(?:for\s+|takes\s+)?(\d+)\s*(?:hours?|hrs?|h)\s*(?:and\s+)?(\d{1,2})\s*(?:minutes?|mins?|m)\b/i);
+  const est=hm?null:t.match(/\b(?:for\s+|takes\s+)?(\d+(?:\.\d+)?)\s*(minutes?|mins?|hours?|hrs?|h)\b/i);
+  if(hm){result.estTime=parseInt(hm[1],10)*60+parseInt(hm[2],10);cut(hm[0]);}
+  else if(est){
     const n=parseFloat(est[1]);
     result.estTime=Math.round(/^h/i.test(est[2])?n*60:n);
     cut(est[0]);
@@ -20150,17 +20716,21 @@ async function detectUserRoleAndRoute(){
   // Important: track whether a row EXISTS, not whether role !== 'student'.
   // Otherwise a user who picked "Student" gets re-prompted forever.
   let hadExplicitRole=false;
+  let readFailed=false;
   try{
-    const {data}=await sb.from('user_roles')
+    const {data,error}=await sb.from('user_roles')
       .select('role,display_name')
       .eq('user_id',currentUser.id)
       .maybeSingle();
+    if(error)readFailed=true;
     if(data){
       hadExplicitRole=true;
       if(data.role)role=data.role;
       if(data.display_name)displayName=data.display_name;
     }
-  }catch(_){}
+  }catch(_){readFailed=true;}
+  // The account may well have a role. Writing 'student' here would replace it.
+  if(readFailed)return FluxRole.current||'student';
 
   // First sign-in after email-confirm staff signup: apply pending role now
   if(!hadExplicitRole){

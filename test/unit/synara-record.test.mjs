@@ -279,3 +279,25 @@ test('a synced change that can’t be saved here (storage full) is pulled again,
   assert.equal(await b.sync.syncNow(), 'pull');
   assert.equal(b.store.get().seizures.length, 2);
 });
+
+test('a dose already taken today stays taken when its time is changed', async () => {
+  const { store, util } = await load();
+  await store.init();
+  await store.addMed({ name: 'Keppra', times: ['08:00', '20:00'] });
+  const { id } = store.activeMeds()[0];
+  const day = util.dayKey();
+  await store.setDoseStatus(day, id, '08:00', 'taken');
+
+  await store.updateMed(id, { times: ['08:30', '20:00'] });
+  assert.equal(store.doseStatus(day, id, '08:30'), 'taken');
+  assert.equal(store.doseStatus(day, id, '20:00'), 'pending', 'tonight is still to take');
+
+  await store.updateMed(id, { times: ['09:00', '21:00'] });
+  assert.equal(store.doseStatus(day, id, '09:00'), 'taken');
+  assert.equal(store.doseStatus(day, id, '21:00'), 'pending');
+
+  // A missed dose given a later time can still be taken.
+  await store.setDoseStatus(day, id, '21:00', 'missed');
+  await store.updateMed(id, { times: ['09:00', '22:00'] });
+  assert.equal(store.doseStatus(day, id, '22:00'), 'pending');
+});

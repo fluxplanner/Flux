@@ -580,7 +580,10 @@
   function people(classId, role) { return data().members.filter(function (m) { return m.class_id === classId && m.role === role; }).sort(function (a, b) { return a.name.localeCompare(b.name); }); }
   function assignmentsOf(classId) { return data().assignments.filter(function (a) { return a.class_id === classId; }); }
   function mySub(assignmentId) { var me = S.who && S.who.id; return data().submissions.find(function (s) { return s.assignment_id === assignmentId && s.student_id === me; }); }
-  function subsOf(assignmentId) { return data().submissions.filter(function (s) { return s.assignment_id === assignmentId; }); }
+  // Work from people who have left the class stays in the database but is not counted.
+  function subsOf(a) { return data().submissions.filter(function (s) { return s.assignment_id === a.id && data().members.some(function (m) { return m.class_id === a.class_id && m.role === 'student' && m.user_id === s.student_id; }); }); }
+  // The day it was turned in where the reader is, as dueText and "Missing" use: submitted_at is in UTC.
+  function isLate(a, s) { return ymd(new Date(s.submitted_at)) > a.due; }
 
   /* ------------------------------------------------------------- schedule */
   function href(path) { return 'jrep-portal.html#/' + path; }
@@ -641,8 +644,41 @@
   }
 
   /* ---------------------------------------------------------------- render */
+  /* A redraw replaces every form on the page. What someone has typed and not
+     sent yet goes back into the same box, with the cursor where it was. */
+  function boxes() {
+    return Array.prototype.slice.call($('app').querySelectorAll('form[data-form] [name]')).map(function (el) {
+      var f = el.form;
+      return { el: el, key: [f.dataset.form, f.dataset.id || f.dataset.post || '', el.name].join('|') };
+    });
+  }
+  function keepTyping() {
+    var kept = [];
+    boxes().forEach(function (b) {
+      var el = b.el, tick = el.type === 'checkbox', here = document.activeElement === el;
+      var typed = !el.form.sent && (tick ? el.checked !== el.defaultChecked : el.value !== el.defaultValue);
+      if (!typed && !here) return;
+      var k = { key: b.key, typed: typed, tick: tick, value: tick ? el.checked : el.value, here: here };
+      try { k.from = el.selectionStart; k.to = el.selectionEnd; } catch (e) { /* number and date boxes have no cursor to read */ }
+      kept.push(k);
+    });
+    return function () {
+      if (!kept.length) return;
+      var now = boxes();
+      kept.forEach(function (k) {
+        var hit = now.find(function (b) { return b.key === k.key; });
+        if (!hit) return;
+        if (k.typed) { if (k.tick) hit.el.checked = k.value; else hit.el.value = k.value; }
+        if (!k.here) return;
+        hit.el.focus({ preventScroll: true });
+        if (k.from != null) try { hit.el.setSelectionRange(k.from, k.to); } catch (e) { /* as above */ }
+      });
+    };
+  }
+
   function render() {
     var r = route();
+    var putBack = keepTyping();
     renderTop(r);
     if (S.status !== 'ready') { $('app').innerHTML = gate(); return; }
     var body;
@@ -653,6 +689,7 @@
     else if (r.name === 'manage' && isEditor()) body = managePage();
     else body = homePage();
     $('app').innerHTML = '<div class="shell">' + sidebar(r) + '<main id="main"><div class="page">' + body + '</div></main></div>' + tabbar(r);
+    putBack();
     if (r.name === 'schedule') scrollCalendar();
   }
 
@@ -840,7 +877,7 @@
   function asgRow(a, c, mentor) {
     var open = S.open === a.id;
     var sub = mentor ? null : mySub(a.id);
-    var subs = mentor ? subsOf(a.id) : [];
+    var subs = mentor ? subsOf(a) : [];
     var right = mentor ? '<span class="chip">' + subs.length + ' turned in</span>' : statusOf(a, sub);
     var more = '';
     if (open) {
@@ -856,7 +893,7 @@
       return '<div class="work"><div class="row"><b class="grow">Your work</b>' + statusOf(a, sub) + '</div>' +
         (sub.link ? '<a class="link" href="' + esc(sub.link) + '" target="_blank" rel="noopener noreferrer">' + esc(sub.link) + '</a>' : '') +
         (sub.note ? '<p style="white-space:pre-wrap">' + esc(sub.note) + '</p>' : '') +
-        '<p class="small muted">Turned in ' + esc(ago(sub.submitted_at)) + (sub.submitted_at.slice(0, 10) > a.due ? ' · late' : '') + '</p>' +
+        '<p class="small muted">Turned in ' + esc(ago(sub.submitted_at)) + (isLate(a, sub) ? ' · late' : '') + '</p>' +
         (sub.grade != null ? (sub.feedback ? '<div class="fb"><b>Mentor feedback</b><p style="white-space:pre-wrap">' + esc(sub.feedback) + '</p></div>' : '') : '<div><button class="btn ghost sm" data-act="unsubmit" data-id="' + esc(sub.id) + '">Unsubmit</button></div>') +
       '</div>';
     }
@@ -868,7 +905,7 @@
   }
   function reviewBlock(a, c) {
     var students = people(c.id, 'student');
-    var subs = subsOf(a.id);
+    var subs = subsOf(a);
     var graded = subs.filter(function (s) { return s.grade != null; }).length;
     var rows = students.map(function (m) {
       var s = subs.find(function (x) { return x.student_id === m.user_id; });
@@ -877,7 +914,7 @@
       return '<div class="rv">' + who + '<form data-form="grade" data-id="' + esc(s.id) + '">' +
         (s.link ? '<a class="link small" href="' + esc(s.link) + '" target="_blank" rel="noopener noreferrer">' + esc(s.link) + '</a>' : '') +
         (s.note ? '<p class="small" style="white-space:pre-wrap">' + esc(s.note) + '</p>' : '') +
-        '<p class="small muted">Turned in ' + esc(ago(s.submitted_at)) + (s.submitted_at.slice(0, 10) > a.due ? ' · late' : '') + '</p>' +
+        '<p class="small muted">Turned in ' + esc(ago(s.submitted_at)) + (isLate(a, s) ? ' · late' : '') + '</p>' +
         '<div class="row"><label class="sr" for="g-' + esc(s.id) + '">Grade</label><input class="in" id="g-' + esc(s.id) + '" name="grade" type="number" min="0" max="' + a.points + '" required value="' + (s.grade == null ? '' : s.grade) + '"><span class="muted">/ ' + a.points + '</span></div>' +
         '<label class="sr" for="fb-' + esc(s.id) + '">Feedback</label><textarea class="in" id="fb-' + esc(s.id) + '" name="feedback" maxlength="2000" rows="2" placeholder="Feedback for ' + esc(m.name.split(' ')[0]) + '">' + esc(s.feedback || '') + '</textarea>' +
         '<div><button class="btn sm">' + (s.grade == null ? 'Return grade' : 'Update grade') + '</button></div></form></div>';
@@ -1144,6 +1181,7 @@
     if (btn) btn.disabled = true;
     try {
       var r = await fn();
+      if (btn && btn.form) btn.form.sent = true;
       if (okText) toast(okText);
       await refresh(true);
       return r;

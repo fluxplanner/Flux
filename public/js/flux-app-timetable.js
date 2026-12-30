@@ -41,23 +41,28 @@
     $(s).addEventListener('change', function () { st.pattern = $('#ttPattern').value; st.start = $('#ttStart').value; st.end = $('#ttEnd').value; st.first = $('#ttFirst').value; st.off = $('#ttOff').value; save(); draw(); });
   });
 
+  /* Days off, one date or range a line: { set: {'2026-12-25': true}, bad: [lines that are not dates] }. */
   function offDays(text) {
-    var set = {};
+    var set = {}, bad = [];
+    var real = function (s) { var d = parse(s); return d && ymd(d) === s ? d : null; };   // not 2026-02-31
     text.split(/\n+/).forEach(function (l) {
+      if (!l.trim()) return;
       var m = l.trim().match(/^(\d{4}-\d{2}-\d{2})(?:\s*(?:to|–|-{1,2})\s*(\d{4}-\d{2}-\d{2}))?$/);
-      if (!m) return;
-      for (var d = parse(m[1]), e = parse(m[2] || m[1]); d && e && d <= e; d.setDate(d.getDate() + 1)) set[ymd(d)] = true;
+      var d = m && real(m[1]), e = m && real(m[2] || m[1]);
+      if (!d || !e || e < d) { bad.push(l.trim()); return; }
+      for (; d <= e; d.setDate(d.getDate() + 1)) set[ymd(d)] = true;
     });
-    return set;
+    return { set: set, bad: bad };
   }
+  var timed = function (r) { return /^\d\d:\d\d$/.test(r.start) && /^\d\d:\d\d$/.test(r.end) && r.end > r.start; };
   function icsEsc(s) { return String(s).replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'); }
   function stamp(date, hm) { return date.replace(/-/g, '') + 'T' + hm.replace(':', '') + '00'; }
   $('#ttIcs').addEventListener('click', function () {
     var out = $('#ttOut'), start = $('#ttStart').value, end = $('#ttEnd').value;
     if (!parse(start) || !parse(end) || end < start) { out.innerHTML = '<span class="ft-err">Give the first and last day of term.</span>'; return; }
-    var rows = st.rows.filter(function (r) { return /^\d\d:\d\d$/.test(r.start) && /^\d\d:\d\d$/.test(r.end) && r.end > r.start; });
+    var rows = st.rows.filter(timed), untimed = st.rows.filter(function (r) { return !timed(r); });
     if (!rows.length) { out.innerHTML = '<span class="ft-err">Give each period a start and an end time.</span>'; return; }
-    var off = offDays($('#ttOff').value), ab = $('#ttPattern').value === 'ab';
+    var days = offDays($('#ttOff').value), off = days.set, ab = $('#ttPattern').value === 'ab';
     var now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
     var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Flux//Timetable//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:School timetable'];
     var n = 0, schoolDays = 0, letter = $('#ttFirst').value;
@@ -88,9 +93,12 @@
     }
     L.push('END:VCALENDAR');
     T.download('school-timetable.ics', L.join('\r\n') + '\r\n', 'text/calendar');
-    out.innerHTML = '<span class="ft-good">Downloaded.</span> ' + schoolDays + ' school days, ' + (ab ? n + ' class events' : rows.length + ' repeating periods') + '. Open the file to add it to your calendar.';
+    out.innerHTML = '<span class="ft-good">Downloaded.</span> ' + schoolDays + ' school days, ' + (ab ? n + ' class events' : rows.length + ' repeating periods') + '. Open the file to add it to your calendar.'
+      + (untimed.length ? '<p class="ft-err">Left out, because the end time is missing or not after the start: ' + T.esc(untimed.map(function (r) { return r.name || 'Period ' + r.label; }).join(', ')) + '.</p>' : '')
+      + (days.bad.length ? '<p class="ft-err">Not read as days off, so classes are still on those days: ' + T.esc(days.bad.join(', ')) + '. Write them like 2026-12-25, or 2026-12-21 to 2027-01-03.</p>' : '');
   });
   $('#ttPattern').value = st.pattern || 'every'; $('#ttFirst').value = st.first || 'A'; $('#ttOff').value = st.off || '';
   if (st.start) $('#ttStart').value = st.start; if (st.end) $('#ttEnd').value = st.end;
   draw();
+  window.fluxTimetable = { offDays: offDays, timed: timed };
 })();

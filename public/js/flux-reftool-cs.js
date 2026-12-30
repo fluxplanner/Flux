@@ -6,13 +6,31 @@
   // ─────────────────────────────────────────────────────────────────
   // Number converter
   // ─────────────────────────────────────────────────────────────────
+  /** A whole number typed in base 2, 8, 10 or 16, as a BigInt so long ones stay exact.
+      Spaces, a matching 0b/0o/0x and decimal commas are fine; any digit that does
+      not belong to the base throws, where parseInt would stop there and answer. */
+  window.fluxReadWhole = function(text, base){
+    const raw = String(text == null ? '' : text).trim();
+    if(!raw) throw new Error('Type a number to convert.');
+    const pre = { 2:'0b', 8:'0o', 10:'', 16:'0x' }[base];
+    if(pre == null) throw new Error('Use base 2, 8, 10 or 16.');
+    let s = raw.replace(/[\s_]/g, '').toLowerCase();
+    const neg = /^[-−]/.test(s);
+    s = s.replace(/^[-−+]/, '');
+    if(pre && s.startsWith(pre)) s = s.slice(2);
+    if(base === 10 && /^\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+    const digits = { 2:/^[01]+$/, 8:/^[0-7]+$/, 10:/^\d+$/, 16:/^[0-9a-f]+$/ }[base];
+    if(!digits.test(s)) throw new Error(`"${raw}" is not a whole number in base ${base}.`);
+    const n = BigInt(pre + s);
+    return neg ? -n : n;
+  };
   function formatBinary(bin){
     const padded = bin.padStart(Math.ceil(bin.length/4)*4, '0');
     return padded.match(/.{1,4}/g).join(' ');
   }
   function renderNumberConv(body){
     // Default to 42
-    const initial = 42;
+    const initial = 42n;
     body.innerHTML = `
       <div class="ref-formula-card" style="margin-bottom:14px">
         <div style="display:grid;grid-template-columns:1fr;gap:10px">
@@ -47,13 +65,12 @@
     const steps = body.querySelector('#refNumSteps');
 
     function updateSteps(n){
-      if(!isFinite(n)) { steps.textContent = ''; return; }
       const bs = n.toString(2);
       const lines = [];
       let cur = n, divisionSteps = [];
-      while(cur > 0){
-        divisionSteps.push(`${cur} ÷ 2 = ${Math.floor(cur/2)} r ${cur%2}`);
-        cur = Math.floor(cur/2);
+      while(cur > 0n){
+        divisionSteps.push(`${cur} ÷ 2 = ${cur/2n} r ${cur%2n}`);
+        cur = cur/2n;
       }
       lines.push(`Decimal → Binary (repeated divide by 2, read remainders bottom-up):`);
       divisionSteps.forEach(s => lines.push('  ' + s));
@@ -64,21 +81,21 @@
       lines.push('');
       lines.push(`Powers of 2 sum:`);
       const bits = bs.split('').reverse();
-      const pieces = bits.map((b, i) => b === '1' ? `2^${i}=${Math.pow(2,i)}` : null).filter(Boolean);
+      const pieces = bits.map((b, i) => b === '1' ? `2^${i}=${2n ** BigInt(i)}` : null).filter(Boolean);
       if(pieces.length) lines.push('  ' + pieces.reverse().join(' + ') + ` = ${n}`);
       steps.textContent = lines.join('\n');
     }
 
     function update(from){
-      let n = NaN;
+      const boxes = { dec: [dec, 10], bin: [bin, 2], hex: [hex, 16], oct: [oct, 8] };
+      let n;
       try{
-        if(from === 'dec') n = parseInt(dec.value.replace(/,/g,''), 10);
-        else if(from === 'bin') n = parseInt((bin.value || '').replace(/\s/g,''), 2);
-        else if(from === 'hex') n = parseInt((hex.value || '').replace(/^0x/i,''), 16);
-        else if(from === 'oct') n = parseInt(oct.value, 8);
-      }catch(e){}
-      if(isNaN(n) || n < 0){
-        updateSteps(NaN);
+        n = window.fluxReadWhole(boxes[from][0].value, boxes[from][1]);
+        if(n < 0n) throw new Error('This converter works with whole numbers from 0 up.');
+      }catch(e){
+        // The other boxes held the last number's answers: empty them rather than leave them looking right.
+        Object.keys(boxes).forEach(k => { if(k !== from) boxes[k][0].value = ''; });
+        steps.textContent = e.message;
         return;
       }
       if(from !== 'dec') dec.value = String(n);

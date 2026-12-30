@@ -80,3 +80,31 @@ test('units, lists of identities and rates are handled honestly', () => {
   assert.equal(W.analyse('log(ab)=log a+log b   log(a/b)=log a−log b').ok, false);
   assert.equal(W.analyse('dN/dt = rN').ok, false);
 });
+
+const got = (f, v) => { const r = W.plugIn(f, v); assert.ok(!r.error, `${f}: ${r.error}`); return r.value; };
+const close = (a, b) => assert.ok(Math.abs(a - b) <= 2e-3 * Math.abs(b), `${a} should be ${b}`);
+
+test('letters written together under a slash are one denominator', () => {
+  close(got('k = A·e^(−Eₐ/RT)', { A: '1e13', 'Eₐ': '50000', R: '8.314', T: '298' }), 1.72e4);
+  close(got('E = E° − (RT/nF) ln Q', { 'E°': '1.10', R: '8.314', T: '298', n: '2', F: '96485', Q: '10' }), 1.0704);
+  close(got('T² = (4π²/GM) · r³', { G: '6.674e-11', M: '1.989e30', r: '1.496e11' }), 3.1555e7);   // one year
+  close(got('T² = (4π²/GM) · r³', { G: '6.674e-11', M: '5.972e24', T: '86164' }), 4.2163e7);      // geostationary orbit
+  close(got('V = 4/3πr³', { r: '3' }), 113.097);                                                  // a plain fraction stays one
+  close(got('A = 1/2bh', { b: '6', h: '4' }), 12);
+});
+
+test('unknowns far outside everyday sizes are found, and zero is zero', () => {
+  close(got('F = qE', { F: '1.602e-16', E: '1000' }), 1.602e-19);
+  close(got('E = mc²', { E: '8.187e-14', c: '2.998e8' }), 9.109e-31);
+  close(got('F = G·m₁m₂/r²', { F: '9.81', G: '6.674e-11', 'm₂': '1', r: '6.371e6' }), 5.966e24);
+  assert.equal(got('v = u + at', { v: '19.62', a: '9.81', t: '2' }), 0);
+  assert.equal(got('v = u + at', { v: '0.3', a: '0.1', t: '3' }), 0);                              // 0.1 × 3 is not quite 0.3
+  close(got('s = ut + ½at²', { s: '0', u: '20', a: '-9.81' }), 4.0775);                            // the landing, not the throw
+  assert.ok(W.plugIn('KE = ½mv²', { KE: '-9', m: '2' }).error);
+});
+
+test('SA and LA are one symbol; part of a number is not a number', () => {
+  assert.deepEqual(syms('SA = 4πr²'), ['SA', 'r']);
+  assert.equal(W.readNumber('1,500'), 1500);
+  for (const bad of ['1 2', '4.7k', '1,50', '2½']) assert.ok(Number.isNaN(W.readNumber(bad)), bad);
+});

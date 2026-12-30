@@ -143,28 +143,51 @@
     return { vars: vars, fn: fn };
   }
 
-  /* Solve f(x) = 0 near a guess: secant steps, then bisection on a found
-     sign change. Returns NaN when there is no answer it can trust. */
-  function solve(f, guess) {
-    var g = isFinite(guess) && guess !== 0 ? guess : 1;
-    var x0 = g, x1 = g * 1.1 + 0.1;
+  /* Solve f(x) = 0, where f is one side of an equation minus the other.
+     School formulas run from 1e-34 to 1e30, so "small" means small next to
+     the sides themselves: scale(x) gives their size (default 1). The search
+     walks outwards through every power of ten for a change of sign and halves
+     it down; a change of sign across a gap in the curve (1/x at 0) is not an
+     answer. The smallest positive answer comes first, then zero, then the
+     negative ones. Last, secant steps from the guess find an answer the curve
+     only touches. Returns NaN when there is no answer it can trust. */
+  function solve(f, guess, scale) {
+    var size = scale || function () { return 1; };
+    var off = function (y, x) { return isFinite(y) && Math.abs(y) > 1e-14 * size(x); };
+    function halve(lo, flo, hi, fhi) {
+      var start = Math.max(Math.abs(flo), Math.abs(fhi));
+      for (var j = 0; j < 200; j++) {
+        var mid = (lo + hi) / 2, fm = f(mid);
+        if (fm === 0) return mid;
+        if (mid === lo || mid === hi) break;
+        if (flo * fm < 0) hi = mid; else { lo = mid; flo = fm; }
+      }
+      return Math.abs(f(lo)) <= 1e-6 * start ? lo : NaN;
+    }
+    function walk(sign) {
+      var px = 0, py = NaN;
+      for (var k = -1600; k <= 1600; k++) {
+        var x = sign * Math.pow(10, k / 40), y = f(x);
+        if (!off(y, x)) continue;
+        if (py * y < 0) { var root = halve(px, py, x, y); if (isFinite(root)) return root; }
+        px = x; py = y;
+      }
+      return NaN;
+    }
+    var found = walk(1);
+    if (isFinite(found)) return found;
+    var f0 = f(0);
+    if (isFinite(f0) && !off(f0, 0)) return 0;
+    found = walk(-1);
+    if (isFinite(found)) return found;
+    var g = isFinite(guess) && guess !== 0 ? guess : 1, x0 = g, x1 = g * 1.1 + 0.1, big = Math.abs(f(g)) || 0;
     for (var i = 0; i < 80; i++) {
-      var f0 = f(x0), f1 = f(x1);
-      if (!isFinite(f0) || !isFinite(f1)) break;
-      if (Math.abs(f1) < 1e-12) return x1;
-      var x2 = x1 - f1 * (x1 - x0) / (f1 - f0);
+      var y0 = f(x0), y1 = f(x1);
+      if (!isFinite(y0) || !isFinite(y1)) break;
+      if (Math.abs(y1) <= 1e-14 * Math.max(size(x1), big) && Math.abs(x1 - x0) <= 1e-5 * Math.abs(x1)) return x1;
+      var x2 = x1 - y1 * (x1 - x0) / (y1 - y0);
       if (!isFinite(x2)) break;
       x0 = x1; x1 = x2;
-    }
-    if (isFinite(x1) && Math.abs(f(x1)) < 1e-9 * Math.max(1, Math.abs(x1))) return x1;
-    // scan for a sign change
-    var span = [1e-6, 1e-3, 1, 1e3, 1e6, 1e9];
-    for (var k = 0; k < span.length; k++) {
-      var lo = -span[k], hi = span[k], flo = f(lo), fhi = f(hi);
-      if (isFinite(flo) && isFinite(fhi) && flo * fhi < 0) {
-        for (var j = 0; j < 200; j++) { var mid = (lo + hi) / 2, fm = f(mid); if (flo * fm <= 0) { hi = mid; } else { lo = mid; flo = fm; } }
-        return (lo + hi) / 2;
-      }
     }
     return NaN;
   }

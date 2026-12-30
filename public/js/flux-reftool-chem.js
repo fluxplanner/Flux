@@ -40,7 +40,7 @@
     { type:'sol', rule:'Most halide salts (Cl⁻, Br⁻, I⁻)', exceptions:['AgCl, AgBr, AgI — insoluble','PbCl₂, PbBr₂, PbI₂ — insoluble','Hg₂Cl₂, Hg₂Br₂, Hg₂I₂ — insoluble'] },
     { type:'sol', rule:'Most sulfate (SO₄²⁻) salts', exceptions:['BaSO₄, PbSO₄, SrSO₄, CaSO₄, Hg₂SO₄, Ag₂SO₄ — insoluble or slightly soluble'] },
     { type:'insol', rule:'Most hydroxide (OH⁻) salts', exceptions:['Group 1 & NH₄⁺ hydroxides — soluble','Ba(OH)₂, Sr(OH)₂, Ca(OH)₂ — slightly soluble'] },
-    { type:'insol', rule:'Most sulfide (S²⁻) salts', exceptions:['Group 1, Group 2, and NH₄⁺ sulfides — soluble'] },
+    { type:'insol', rule:'Most sulfide (S²⁻) salts', exceptions:['Group 1, Group 2, and NH₄⁺ sulfides — soluble (Group 2 sulfides react with water as they dissolve)'] },
     { type:'insol', rule:'Most carbonate (CO₃²⁻), phosphate (PO₄³⁻), sulfite (SO₃²⁻), chromate (CrO₄²⁻) salts', exceptions:['Group 1 & NH₄⁺ salts — soluble'] },
     { type:'insol', rule:'Most oxide (O²⁻) and most fluoride (F⁻) salts', exceptions:['Group 1 oxides & fluorides — soluble'] },
   ];

@@ -133,7 +133,7 @@ test.describe('Study tools — DP expansion', () => {
     });
     expect(onStudy).toBe('fshSearch');
 
-    // …and still opens the app AI panel from any other tab
+    // …and does nothing from any other tab while Flux AI is off (it used to open the switched-off page)
     const offStudy = await page.evaluate(async () => {
       (window as any).nav?.('dashboard');
       await new Promise((r) => setTimeout(r, 150));
@@ -142,8 +142,7 @@ test.describe('Study tools — DP expansion', () => {
       await new Promise((r) => setTimeout(r, 300));
       return { panel: (window as any).__fluxLastNavPanel, focused: document.activeElement?.id };
     });
-    // the app's own "/" shortcut must still win off the Study tab
-    expect(offStudy.panel).toBe('ai');
+    expect(offStudy.panel).toBe('dashboard');
     expect(offStudy.focused).not.toBe('fshSearch');
   });
 
