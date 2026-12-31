@@ -78,25 +78,78 @@ test('an ordinary link to a tab is left alone', async ({ page }) => {
   expect(calls).toHaveLength(0);
 });
 
-test('"Forgot your password?" asks the server and gives the same answer either way', async ({ page }) => {
-  const calls = await mockRecovery(page, () => ({ body: { ok: true } }));
+/** The sign-in card, on screen and usable. */
+async function openLogin(page: Page) {
   await page.goto('/?e2e=1&scenario=guest');
   await page.waitForFunction(() => typeof (window as any).showLoginScreen === 'function');
   await page.waitForTimeout(800);
   await page.evaluate(() => (window as any).showLoginScreen());
-  await page.locator('#loginUsername').waitFor({ state: 'attached', timeout: 20000 });
+  await page.locator('#loginUsername').waitFor({ state: 'visible', timeout: 20000 });
+}
 
-  // Sign-up asks for the email.
-  await expect(page.locator('#loginRecoveryEmail')).toHaveAttribute('type', 'email');
+test('"Forgot your password?" has its own step, with Send again and a way back', async ({ page }) => {
+  const calls = await mockRecovery(page, () => ({ body: { ok: true } }));
+  await openLogin(page);
 
-  await page.evaluate(() => {
-    (document.querySelector('#loginUsername') as HTMLInputElement).value = 'Jane Doe';
-    return (window as any).fluxRequestPasswordHelp();
-  });
+  await page.fill('#loginUsername', 'Jane Doe');
+  await page.click('#loginHelpBtn');
+  await expect(page.locator('#loginAuthTitle')).toHaveText('Reset your password');
+  await expect(page.locator('#loginPassword')).toBeHidden();
+  await expect(page.locator('#forgotUsername')).toHaveValue('Jane Doe'); // not typed twice
+  expect(calls).toHaveLength(0); // opening the step sends nothing
+
+  await page.clock.install();
+  await page.click('#forgotSendBtn');
+  await expect(page.locator('#loginAuthTitle')).toHaveText('Check your email');
   expect(calls).toEqual([{ action: 'request_reset', username: 'jane.doe' }]);
-  const said = await page.locator('#loginAuthError').textContent();
-  expect(said).toContain('If that account has a recovery email');
-  expect(said).toContain('If it does not');
+  // Says "if": this screen must not reveal which accounts exist.
+  await expect(page.locator('#loginForgotSent')).toContainText('If jane.doe has a confirmed email');
+  await expect(page.locator('#loginForgotSent')).toContainText('spam folder');
+
+  // Held for 30 seconds, and gone after the server's three a day.
+  const again = page.locator('#forgotAgainBtn');
+  for (const total of [2, 3]) {
+    await expect(again).toHaveText(/Send again in/); // the wait has begun, not just "Sending…"
+    await expect(again).toBeDisabled();
+    await page.clock.fastForward(31000);
+    await expect(again).toHaveText('Send again');
+    await again.click();
+    await expect.poll(() => calls.length).toBe(total);
+  }
+  await expect(again).toHaveText(/No more links today/);
+  await page.clock.fastForward(60000);
+  await expect(again).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
+  await expect(page.locator('#loginAuthTitle')).toHaveText('Welcome back');
+  await expect(page.locator('#loginPassword')).toBeVisible();
+  await expect(page.locator('#loginForgot')).toBeHidden();
+});
+
+test('sign-up ticks off the password rules as you type, and Show reveals it', async ({ page }) => {
+  await openLogin(page);
+  await expect(page.locator('#loginPwRules')).toBeHidden(); // signing in is not the time
+  await expect(page.locator('#loginTerms')).toBeHidden();
+  await page.getByRole('button', { name: 'Sign up', exact: true }).click();
+
+  const ok = page.locator('#loginPwRules li.ok');
+  await expect(page.locator('#loginPwRules li')).toHaveCount(4);
+  await expect(ok).toHaveCount(0);
+  await page.fill('#loginPassword', 'harbor');
+  await expect(ok).toHaveCount(1);
+  await page.fill('#loginPassword', 'Harbor-Lantern-42');
+  await expect(ok).toHaveCount(4);
+
+  const pw = page.locator('#loginPassword');
+  const show = pw.locator('xpath=..').getByRole('button');
+  await expect(pw).toHaveAttribute('type', 'password');
+  await show.click();
+  await expect(pw).toHaveAttribute('type', 'text');
+  await show.click();
+  await expect(pw).toHaveAttribute('type', 'password');
+
+  await expect(page.locator('#loginTerms a')).toHaveCount(2);
+  await expect(page.locator('#loginTerms')).toBeVisible();
 });
 
 test('sign-up refuses to make an account without an email', async ({ page }) => {
@@ -217,4 +270,57 @@ test('if sign-up could not save the email, the prompt already has it filled in',
     : { body: { ok: true, email: '', verified: false, canSend: true } });
   await justSignedUp(page);
   await expect(page.locator('#frcEmail')).toHaveValue('jane@example.com', { timeout: 20000 });
+});
+
+/** Open the planner as someone whose address is saved but not confirmed. */
+async function unconfirmed(page: Page, extra: (c: Call) => { status?: number; body: unknown } | null = () => null) {
+  const st = { verified: false };
+  const calls = await mockRecovery(page, (c) => extra(c) ?? { body: { ok: true, email: 'jane@example.com', verified: st.verified, canSend: true } });
+  await page.goto('/?e2e=1&scenario=teacher-workflow');
+  await page.waitForFunction(() => !!(window as any).FluxRecovery && !!(window as any).currentUser?.id, null, { timeout: 20000 });
+  await page.evaluate(() => (window as any).FluxRecovery.promptIfMissing((window as any).currentUser.id));
+  await expect(page.locator('#fluxConfirmEmailBar')).toContainText('jane@example.com', { timeout: 20000 });
+  return { calls, st };
+}
+
+test('an unconfirmed email shows a reminder that can send the link again', async ({ page }) => {
+  const { calls, st } = await unconfirmed(page, (c) => c.action === 'resend_verify'
+    ? { body: { ok: true, email: 'jane@example.com', verified: false, sent: true } } : null);
+  await page.click('#frcBarSend');
+  await expect(page.locator('#frcBarMsg')).toContainText('Sent to jane@example.com');
+  await expect(page.locator('#frcBarSend')).toBeDisabled();
+  expect(calls.filter((c) => c.action === 'resend_verify')).toEqual([{ action: 'resend_verify' }]);
+
+  // Confirmed in another tab: the bar goes when they come back to this one.
+  st.verified = true;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('#fluxConfirmEmailBar')).toHaveCount(0);
+});
+
+test('the reminder can change a mistyped email, or be closed for now', async ({ page }) => {
+  await unconfirmed(page);
+  await page.click('#frcBarChange');
+  await expect(page.locator('#fluxRecoveryModal')).toContainText('Change your email');
+  await expect(page.locator('#frcEmail')).toHaveValue('jane@example.com');
+  await page.click('#frcCancel');
+  await expect(page.locator('#fluxRecoveryModal')).toHaveCount(0);
+  await page.click('#frcBarClose');
+  await expect(page.locator('#fluxConfirmEmailBar')).toHaveCount(0);
+});
+
+test('changing the password in Settings asks the server to email a notice', async ({ page }) => {
+  const calls = await mockRecovery(page, () => ({ body: { ok: true, email: 'jane@example.com', verified: true, canSend: true } }));
+  await page.goto('/?e2e=1&scenario=teacher-workflow');
+  await page.waitForFunction(() => !!(window as any).FluxRecovery && !!(window as any).currentUser?.email, null, { timeout: 20000 });
+  await page.evaluate(() => {
+    const auth = (window as any).getSB().auth;
+    auth.signInWithPassword = async () => ({ data: {}, error: null });
+    auth.updateUser = async () => ({ data: {}, error: null });
+    const set = (id: string, v: string) => { (document.getElementById(id) as HTMLInputElement).value = v; };
+    set('pwCurrent', 'Current-Pass-9'); set('pwNew', 'Harbor-Lantern-42'); set('pwNew2', 'Harbor-Lantern-42');
+    return (window as any).fluxChangePassword();
+  });
+  await expect.poll(() => calls.filter((c) => c.action === 'password_changed').length).toBe(1);
+  // The notice request never carries the password.
+  expect(JSON.stringify(calls)).not.toContain('Harbor-Lantern-42');
 });

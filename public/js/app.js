@@ -7817,6 +7817,8 @@ async function fluxSubmitAccountSetup(){
   try{await getSB()?.auth?.refreshSession?.();}catch(_){}
   try{const s=await getSB()?.auth?.getUser?.();if(s?.data?.user)currentUser=s.data.user;}catch(_){}
 
+  void window.FluxRecovery?.passwordChanged();
+
   const m=document.getElementById('accountSetupModal');
   if(m)m.style.display='none';
   if(typeof showToast==='function'){
@@ -12703,6 +12705,20 @@ function _setLoginEmailBtnText(btn,text){
 
 function toggleAuthMode(){
   _authMode=_authMode==='signin'?'signup':'signin';
+  renderAuthMode();
+}
+/** Put the form's words and rows in step with _authMode. */
+function renderAuthMode(){
+  const signup=_authMode==='signup';
+  const pw=document.getElementById('loginPassword');
+  const rules=document.getElementById('loginPwRules');
+  if(rules)rules.hidden=!signup;
+  if(pw){
+    if(signup)pw.setAttribute('aria-describedby','loginPwRules');else pw.removeAttribute('aria-describedby');
+    window.FluxPasswordFields?.paint(pw);
+  }
+  const terms=document.getElementById('loginTerms');
+  if(terms)terms.hidden=!signup;
   const nameRow=document.getElementById('loginNameRow');
   const btn=document.getElementById('loginEmailBtn');
   const toggleText=document.getElementById('loginToggleText');
@@ -12818,19 +12834,30 @@ function fluxIsKeyRun(s){
   });
 }
 
+/** The four things every password needs, and which of them this one has.
+ *  Drawn as a live checklist by flux-password-fields.js. */
+function fluxPasswordRules(password){
+  const pw=String(password||'');
+  return[
+    {label:'8 characters or more',ok:pw.length>=8},
+    {label:'a small letter',ok:/[a-z]/.test(pw)},
+    {label:'a capital letter',ok:/[A-Z]/.test(pw)},
+    {label:'a number',ok:/[0-9]/.test(pw)},
+  ];
+}
+window.fluxPasswordRules=fluxPasswordRules;
+
 /** '' when the password is acceptable, otherwise a sentence to show the user. */
 function fluxWeakPasswordReason(password,name){
   const pw=String(password||'');
-  if(pw.length<8)return'Your password needs to be at least 8 characters.';
+  const [length,...kinds]=fluxPasswordRules(pw);
+  if(!length.ok)return'Your password needs to be at least 8 characters.';
   /* The project requires a small letter, a capital and a number. Supabase
      enforces that rule and states it as three alphabets pasted together;
      saying it in words here means it is read before the button is pressed,
      and never in that form. Naming only what is missing keeps it short and
      tells the person what to do next. */
-  const missing=[];
-  if(!/[a-z]/.test(pw))missing.push('a small letter');
-  if(!/[A-Z]/.test(pw))missing.push('a capital letter');
-  if(!/[0-9]/.test(pw))missing.push('a number');
+  const missing=kinds.filter(r=>!r.ok).map(r=>r.label);
   if(missing.length){
     const list=missing.length===1?missing[0]
       :missing.slice(0,-1).join(', ')+' and '+missing[missing.length-1];
@@ -12945,6 +12972,7 @@ async function fluxChangePassword(){
     if(check.error){say('That current password is not right.');return;}
     const {error}=await sb.auth.updateUser({password:next});
     if(error)throw error;
+    void window.FluxRecovery?.passwordChanged();
     cur.value='';nw.value='';nw2.value='';
     /* Named in the confirmation on purpose: with no reset link, the moment
        they are holding the new password is the only moment to say this. */
@@ -13054,17 +13082,89 @@ function fluxLoginTrapped(){
   return !!(document.getElementById('loginWebsite')?.value||'').trim();
 }
 
-/** Send the owner a note that someone is locked out. Works signed out. */
+/* ── Forgot your password ──────────────────────────────────────────────
+   Its own step in the sign-in card: type your name, send, then "check your
+   email" with Send again. The server allows 3 links per name per day and
+   ignores the rest without saying so, so the count is kept here too rather
+   than offering a button that would do nothing. */
+const FLUX_FORGOT_MAX=3;
+const FLUX_FORGOT_WAIT_S=30;
+const _forgotSends={}; // name → links asked for in this visit
+let _forgotTimer=0;
+
+function fluxForgotView(open,sent){
+  document.getElementById('loginEmailSection')?.classList.toggle('is-forgot',open);
+  const box=document.getElementById('loginForgot');
+  const form=document.getElementById('loginForgotForm');
+  const done=document.getElementById('loginForgotSent');
+  if(box)box.hidden=!open;
+  if(form)form.hidden=!!sent;
+  if(done)done.hidden=!sent;
+  document.querySelectorAll('#forgotSteps li').forEach((li,i)=>{
+    const at=sent?1:0;
+    li.className=i<at?'done':i===at?'on':'';
+    if(i===at)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');
+  });
+  const err=document.getElementById('loginAuthError');
+  if(err){err.textContent='';err.classList.remove('show','is-ok');}
+  if(!open){renderAuthMode();return;}
+  const title=document.getElementById('loginAuthTitle');
+  const sub=document.getElementById('loginAuthSub');
+  if(title)title.textContent=sent?'Check your email':'Reset your password';
+  if(sub)sub.textContent=sent?'Open the link in it to choose a new password':'We\'ll email you a link to choose a new one';
+}
+function fluxOpenForgot(){
+  const to=document.getElementById('forgotUsername');
+  if(to)to.value=document.getElementById('loginUsername')?.value||'';
+  fluxForgotView(true,false);
+  to?.focus();
+}
+function fluxCloseForgot(){
+  const from=document.getElementById('forgotUsername')?.value;
+  const to=document.getElementById('loginUsername');
+  if(to&&from)to.value=from;
+  if(_authMode==='signup')_authMode='signin';
+  fluxForgotView(false,false);
+  to?.focus();
+}
+/** Hold "Send again" for a moment, or retire it once the day's links are used. */
+function fluxForgotCooldown(username){
+  const btn=document.getElementById('forgotAgainBtn');
+  if(!btn)return;
+  clearInterval(_forgotTimer);
+  btn.disabled=true;
+  if(_forgotSends[username]>=FLUX_FORGOT_MAX){btn.textContent='No more links today. Try again tomorrow.';return;}
+  const until=Date.now()+FLUX_FORGOT_WAIT_S*1000;
+  const tick=()=>{
+    const left=Math.ceil((until-Date.now())/1000);
+    if(left>0){btn.textContent='Send again in '+left+'s';return;}
+    clearInterval(_forgotTimer);
+    btn.disabled=false;btn.textContent='Send again';
+  };
+  tick();
+  _forgotTimer=setInterval(tick,1000);
+}
+
+/** Ask for a reset link; also tells the owner when there is no email to use.
+ *  Works signed out. */
 async function fluxRequestPasswordHelp(){
-  if(fluxLoginTrapped()){showAuthError('Request sent. We\'ll get you back in as soon as we can.','ok');return;}
-  const raw=document.getElementById('loginUsername')?.value.trim()||'';
-  const username=fluxNormalizeUsername(raw);
-  if(!username){showAuthError('Type your name above first, then ask for help.');return;}
+  const username=fluxNormalizeUsername(document.getElementById('forgotUsername')?.value||'');
+  if(!username){showAuthError('Type your name first.');return;}
+  if(_forgotSends[username]>=FLUX_FORGOT_MAX){showAuthError('That is the most links we can send in one day. Look for the last one in your email and spam folder, or try again tomorrow.');return;}
+  const sent=()=>{
+    _forgotSends[username]=(_forgotSends[username]||0)+1;
+    const who=document.getElementById('forgotSentName');
+    if(who)who.textContent=username;
+    fluxForgotView(true,true);
+    fluxForgotCooldown(username);
+  };
+  if(fluxLoginTrapped()){sent();return;}
   const sb=getSB();
   if(!sb){showAuthError('Could not reach Flux. Check your internet connection and try again.');return;}
-  const btn=document.getElementById('loginHelpBtn');
-  const prev=btn?btn.textContent:'';
-  if(btn){btn.disabled=true;btn.textContent='Sending…';}
+  const btns=['forgotSendBtn','forgotAgainBtn'].map(id=>document.getElementById(id)).filter(Boolean);
+  const words=btns.map(b=>b.textContent);
+  btns.forEach(b=>{b.disabled=true;b.textContent='Sending…';});
+  const restore=()=>btns.forEach((b,i)=>{b.disabled=false;b.textContent=words[i];});
   try{
     /* First the reset-by-email route (flux-recovery.js). The server emails a
        link if this account has a confirmed recovery email and otherwise tells
@@ -13086,13 +13186,15 @@ async function fluxRequestPasswordHelp(){
       });
       if(error)throw error;
     }
-    showAuthError('If that account has a recovery email, a reset link is on its way to it. If it does not, we\'ve been told and will get you back in as soon as we can.','ok');
-    if(btn){btn.textContent='Request sent';}
+    restore();
+    sent();
   }catch(e){
+    restore();
     showAuthError('Could not send that just now. Please try again in a moment.');
-    if(btn){btn.disabled=false;btn.textContent=prev;}
   }
 }
+window.fluxOpenForgot=fluxOpenForgot;
+window.fluxCloseForgot=fluxCloseForgot;
 window.fluxRequestPasswordHelp=fluxRequestPasswordHelp;
 
 async function handleEmailAuth(){
@@ -13121,7 +13223,7 @@ async function handleEmailAuth(){
        still looking at the form. */
     const recEmailTyped=(document.getElementById('loginRecoveryEmail')?.value||'').trim();
     if(!recEmailTyped){
-      showAuthError('Add an email address. It is only used to send you a link if you forget your password.');
+      showAuthError('Add an email address. It is only used to reset your password and to tell you if it changes.');
       document.getElementById('loginRecoveryEmail')?.focus();
       return;
     }

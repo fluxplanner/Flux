@@ -34,7 +34,9 @@ html.partner-login #loginScreen .lx-toggle-btn, html.partner-login #loginScreen 
 html.partner-login #loginScreen .lx-auth-foot { border-top-color: rgba(16,26,43,.1); }
 html.partner-login #loginScreen .lx-auth-error { color: #9c1c31; background: #fdecef; border-color: #f2b8c2; }
 html.partner-login #loginScreen .lx-auth-error.is-ok { color: #0a5c46; background: #e6f6f0; border-color: #a9dccb; }
-html.partner-login #loginScreen .lx-invite-perks { color: #0a5c46; }
+html.partner-login #loginScreen :is(.lx-invite-perks, .fpw-rules li.ok) { color: #0a5c46; }
+html.partner-login #loginScreen :is(.lx-sent, .lx-terms) { color: #55637a; }
+html.partner-login #loginScreen .lx-sent strong { color: #101a2b; }
 
 /* After a sign-up */
 html.partner-login .pl-done { display: grid; gap: 16px; justify-items: start; }

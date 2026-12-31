@@ -15,12 +15,15 @@ import {
  * Flux accounts sign in with a name; the address behind that name receives no
  * mail (see account-setup). So a forgotten password used to mean asking the
  * owner. This lets a person keep one real address beside their account, used
- * for nothing except sending them a link to set a new password.
+ * for nothing except sending them a link to set a new password and telling
+ * them when the password has been changed.
  *
  * ACTIONS
  *   Signed in (the account always comes from the verified JWT, never the body):
  *     status        → { email, verified }
  *     set_email     → stores the address unconfirmed and emails a confirm link
+ *     resend_verify → another confirm link to the address already saved
+ *     password_changed → emails a notice after a change made while signed in
  *     remove_email  → refused: every account must keep one (it can be changed)
  *   Signed out (the emailed token is the proof):
  *     verify_email  { token }            → confirms the address
@@ -39,6 +42,8 @@ import {
  *   · Adding, changing or removing the address needs the current password, the
  *     same as changing the password does: otherwise a minute at someone's
  *     unlocked laptop is enough to point their account at your own inbox.
+ *   · resend_verify needs no password because it changes nothing: the address
+ *     comes from the account, never the body.
  *   · The owner's account is never reset by email: that inbox would become a
  *     way round the owner's authenticator.
  *
@@ -155,6 +160,50 @@ async function passwordMatches(signInEmail: string, password: unknown): Promise<
   return true;
 }
 
+/** Let `work` finish after the reply has gone, so nobody waits on an email. */
+async function later(work: Promise<unknown>) {
+  try {
+    (globalThis as unknown as { EdgeRuntime: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime.waitUntil(work);
+  } catch {
+    await work;
+  }
+}
+
+/** Emails a confirm link for an address already stored on the account. */
+async function sendVerify(
+  sb: ReturnType<typeof serviceClient>,
+  userId: string,
+  signInEmail: string,
+  email: string,
+): Promise<boolean> {
+  const token = await issueToken(sb, userId, "verify", email, VERIFY_HOURS * 60);
+  if (!token) return false;
+  const { html, text } = emailBody(
+    "Confirm your Flux recovery email",
+    `This address was added to the Flux account <strong>${escapeHtml(emailToUsername(signInEmail))}</strong>, so a reset link can be sent here if the password is ever forgotten. Confirm that it is yours.`,
+    "Confirm this address",
+    `${SITE_URL}index.html#flux-verify=${token}`,
+    `This link stops working after ${VERIFY_HOURS} hours. If you did not add this address to a Flux account, ignore this email.`,
+  );
+  return await sendEmail(email, "Confirm your Flux recovery email", html, text);
+}
+
+/** Tells the account's confirmed address that its password was changed. */
+async function sendPasswordChanged(sb: ReturnType<typeof serviceClient>, userId: string, username: string) {
+  if (!canSend()) return;
+  const { data: row } = await sb.from("flux_recovery_emails")
+    .select("email, verified_at").eq("user_id", userId).maybeSingle();
+  if (!row?.email || !row.verified_at) return;
+  const { html, text } = emailBody(
+    "Your Flux password was changed",
+    `The password for the Flux account <strong>${escapeHtml(username)}</strong> was just changed. If that was you, there is nothing to do.`,
+    "Open Flux",
+    SITE_URL,
+    "If it was not you, open Flux, choose \"Forgot your password?\" and set a new one. That signs out every device.",
+  );
+  await sendEmail(row.email, "Your Flux password was changed", html, text);
+}
+
 /** request_reset's real work, run after the reply has gone. */
 async function handleResetRequest(username: string, ip: string) {
   const sb = serviceClient();
@@ -215,11 +264,7 @@ Deno.serve(async (req) => {
     const work = handleResetRequest(username, ip).catch((e) => console.error("account-recovery: reset", e));
     // Answer now and finish afterwards, so the reply takes the same time
     // whether or not an email is being sent.
-    try {
-      (globalThis as unknown as { EdgeRuntime: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime.waitUntil(work);
-    } catch {
-      await work;
-    }
+    await later(work);
     return json({ ok: true }, 200, origin);
   }
 
@@ -263,6 +308,8 @@ Deno.serve(async (req) => {
       return json({ error: "Could not save that password. Ask for a new link and try again." }, 400, origin);
     }
     await sb.rpc("flux_recovery_end_sessions", { p_user: row.user_id });
+    await later(sendPasswordChanged(sb, row.user_id, username)
+      .catch((e) => console.error("account-recovery: changed notice", e)));
     return json({ ok: true, username }, 200, origin);
   }
 
@@ -275,6 +322,28 @@ Deno.serve(async (req) => {
   if (action === "status") {
     const { data } = await sb.from("flux_recovery_emails").select("email, verified_at").eq("user_id", userId).maybeSingle();
     return json({ ok: true, email: data?.email ?? "", verified: !!data?.verified_at, canSend: canSend() }, 200, origin);
+  }
+
+  if (action === "resend_verify") {
+    if (await overDailyLimit("recovery-resend", userId, 5)) {
+      return json({ error: "That is the most we can send in one day. Try again tomorrow.", code: "rate_limited" }, 429, origin);
+    }
+    const { data } = await sb.from("flux_recovery_emails").select("email, verified_at").eq("user_id", userId).maybeSingle();
+    if (!data?.email) return json({ error: "There is no email on this account yet.", code: "no_email" }, 400, origin);
+    if (data.verified_at) return json({ ok: true, email: data.email, verified: true }, 200, origin);
+    if (!(await sendVerify(sb, userId, signInEmail, data.email))) {
+      return json({ error: "Could not send that email. Try again in a moment.", code: "send_failed" }, 502, origin);
+    }
+    return json({ ok: true, email: data.email, verified: false, sent: true }, 200, origin);
+  }
+
+  if (action === "password_changed") {
+    // Only ever mails the caller's own confirmed address; capped all the same.
+    if (!(await overDailyLimit("recovery-changed", userId, 5))) {
+      await later(sendPasswordChanged(sb, userId, emailToUsername(signInEmail))
+        .catch((e) => console.error("account-recovery: changed notice", e)));
+    }
+    return json({ ok: true }, 200, origin);
   }
 
   if (action !== "set_email" && action !== "remove_email") return json({ error: "Unknown action" }, 400, origin);
@@ -312,16 +381,7 @@ Deno.serve(async (req) => {
     // Until a sender is set up the address is kept unconfirmed; the Settings
     // card sends the confirmation link once it can.
     if (!canSend()) return json({ ok: true, email, verified: false, sent: false }, 200, origin);
-    const token = await issueToken(sb, userId, "verify", email, VERIFY_HOURS * 60);
-    const link = `${SITE_URL}index.html#flux-verify=${token}`;
-    const { html, text } = emailBody(
-      "Confirm your Flux recovery email",
-      `This address was added to the Flux account <strong>${escapeHtml(emailToUsername(signInEmail))}</strong>, so a reset link can be sent here if the password is ever forgotten. Confirm that it is yours.`,
-      "Confirm this address",
-      link,
-      `This link stops working after ${VERIFY_HOURS} hours. If you did not add this address to a Flux account, ignore this email and nothing will be sent here again.`,
-    );
-    const sent = !!token && await sendEmail(email, "Confirm your Flux recovery email", html, text);
+    const sent = await sendVerify(sb, userId, signInEmail, email);
     if (!sent) {
       return json({ error: "That address was saved, but the confirmation email could not be sent. Try again in a moment.", code: "send_failed", email, verified: false }, 502, origin);
     }

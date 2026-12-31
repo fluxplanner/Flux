@@ -189,3 +189,18 @@
 .frc-modal .frc-btn--primary { background: var(--accent, #6366f1); color: #fff; border: 1px solid transparent; }
 .frc-modal .frc-btn--primary:disabled { opacity: .55; cursor: wait; }
 @media (max-width: 480px) { .frc-foot { flex-direction: column-reverse; } }
+
+/* ── "Confirm your email" bar in the notices row (flux-recovery.js) ── */
+.notices-subbar:has(> .frc-bar){ flex-wrap:wrap; gap:6px; }
+.frc-bar{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 14px;
+  padding:8px 14px; border-radius:12px; font-size:.82rem; line-height:1.45;
+  color:var(--text, #e8ecff); background:rgba(251,191,36,.12); border:1px solid rgba(251,191,36,.35);
+}
+.frc-bar-text{ flex:1 1 260px; min-width:0; overflow-wrap:anywhere; }
+.frc-bar-actions{ display:flex; flex-wrap:wrap; gap:4px; }
+.notices-subbar .frc-bar button.frc-bar-btn.frc-bar-btn{
+  min-height:44px; padding:0 10px !important; border:0 !important; background:none !important; box-shadow:none !important;
+  color:inherit !important; font-size:.82rem; font-weight:700; text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+}
+.notices-subbar .frc-bar button.frc-bar-btn:disabled{ opacity:.6; cursor:default; text-decoration:none; }
