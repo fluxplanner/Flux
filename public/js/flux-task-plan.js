@@ -103,16 +103,30 @@
     // the days, starting with the first.
     let k = Math.min(pool.length, Math.max(1, Math.floor(total / minChunk)));
     k = Math.max(k, Math.min(pool.length, Math.ceil(total / maxPerDay)));
-    const chosen = k === 1 ? [pool[0]] : Array.from({ length: k }, (_, i) => pool[Math.round(i * (pool.length - 1) / (k - 1))]);
+    const share = total / k;
+    // Days with room for a full share come first, so work is not put on a
+    // nearly full day while an empty one goes unused.
+    const roomy = pool.filter((d) => cap(d) >= share);
+    const from = roomy.length >= k ? roomy : pool;
+    let chosen = k === 1 ? [from[0]] : Array.from({ length: k }, (_, i) => from[Math.round(i * (from.length - 1) / (k - 1))]);
 
     // Even shares, held to each day's room; what does not fit moves to days
-    // with room left, and only then goes over the limit.
-    const share = total / k;
-    const alloc = chosen.map((d) => Math.min(cap(d), share));
+    // with room left, then to days not used yet, and only then goes over the
+    // limit.
+    let alloc = chosen.map((d) => Math.min(cap(d), share));
     let left = total - alloc.reduce((s, m) => s + m, 0);
     for (let i = 0; i < k && left > 0.5; i++) {
       const room = cap(chosen[i]) - alloc[i];
       if (room > 0) { const add = Math.min(room, left); alloc[i] += add; left -= add; }
+    }
+    const spare = pool.filter((d) => chosen.indexOf(d) < 0 && cap(d) >= 5);
+    for (let i = 0; i < spare.length && left > 0.5; i++) {
+      const add = Math.min(cap(spare[i]), left);
+      chosen.push(spare[i]); alloc.push(add); left -= add;
+    }
+    if (chosen.length > k) {
+      const byDate = chosen.map((d, i) => [d, alloc[i]]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+      chosen = byDate.map((x) => x[0]); alloc = byDate.map((x) => x[1]); k = chosen.length;
     }
     const over = left > 0.5;
     if (over) for (let i = 0; i < k; i++) alloc[i] += left / k;

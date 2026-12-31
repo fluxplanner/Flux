@@ -76,3 +76,22 @@ test('nothing to plan gives nothing', () => {
   assert.deepEqual(plan({ totalMin: 0, start: '2026-10-05', due: '2026-10-09' }).sessions, []);
   assert.deepEqual(plan({ totalMin: 60, start: 'soon', due: '2026-10-09' }).sessions, []);
 });
+
+test('a nearly full day is left alone while later days are empty', () => {
+  const busy = (d) => (d === '2027-01-04' ? 70 : 0);
+  const r = plan({ totalMin: 36, start: '2027-01-04', due: '2027-01-12', maxPerDay: 90, busy });
+  assert.equal(r.tight, false);
+  assert.ok(r.sessions.every((s) => busy(s.date) + s.minutes <= 90), JSON.stringify(r.sessions));
+  assert.equal(sum(r.sessions), 35);
+});
+
+test('work that does not fit on the chosen days moves to unused ones before going over', () => {
+  // Twenty minutes free every day: two sessions of 25 do not fit, three of 20 or less do.
+  const r = plan({ totalMin: 50, start: '2026-10-05', due: '2026-10-09', maxPerDay: 60, busy: () => 40 });
+  assert.equal(r.tight, false);
+  assert.equal(sum(r.sessions), 50);
+  assert.ok(r.sessions.every((s) => s.minutes <= 20), JSON.stringify(r.sessions));
+  const dates = r.sessions.map((s) => s.date);
+  assert.equal(new Set(dates).size, 3);
+  assert.deepEqual(dates, [...dates].sort());
+});

@@ -10,7 +10,7 @@
   move out — worst offenders are index.html (~386 on*= attributes) and the
   inline boot scripts on every standalone page.
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.groq.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.openai.com; frame-src 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' data:; base-uri 'self'; object-src 'none'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.groq.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.openai.com; frame-src 'self'; form-action 'self'">
 <script src="public/js/flux-look.js?v=81a3e0d1"></script>
 <script src="public/js/flux-sb-config.js?v=0e98cf61"></script>
 <script src="public/js/flux-clean-url.js?v=3bad4bc6"></script>
@@ -102,7 +102,7 @@
 <script src="public/js/flux-hub.js?v=01d5d29c"></script>
 <script src="public/js/flux-suite-timer.js?v=998cda1e"></script>
   <script src="public/js/flux-music-theory.js?v=f272dfc4"></script>
-  <script src="public/js/flux-composer.js?v=843b6014"></script>
+  <script src="public/js/flux-composer.js?v=95a1a03d"></script>
   <script>
     (function () {
       var host = document.getElementById('fcHost');

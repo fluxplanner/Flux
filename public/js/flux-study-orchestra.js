@@ -68,8 +68,10 @@
       const shift = trDir === 'sounding' ? off : -off;
       const abs = trNote + shift;
       const out = PC[((abs % 12) + 12) % 12];
-      const octs = Math.floor(abs / 12);
-      const octLabel = octs === 0 ? '' : (octs > 0 ? `${octs} octave${octs > 1 ? 's' : ''} up` : `${-octs} octave${-octs > 1 ? 's' : ''} down`);
+      // The distance is the instrument's own, whichever note is picked.
+      const octs = Math.floor(Math.abs(shift) / 12), dir = shift > 0 ? 'higher' : 'lower';
+      const octLabel = !shift ? '' : !octs ? `Less than an octave ${dir}`
+        : `${Math.abs(shift) % 12 ? 'More than' : 'Exactly'} ${octs === 1 ? 'an octave' : octs + ' octaves'} ${dir}`;
       const fromLabel = trDir === 'sounding' ? 'Written' : 'Concert';
       const toLabel = trDir === 'sounding' ? 'sounds as' : 'is written as';
 
@@ -107,7 +109,7 @@
     ];
     const CLEFS = [
       ['Treble', 'Violin, flute, oboe, clarinet, trumpet, horn', ''],
-      ['Alto', 'Viola — and viola almost alone', 'Read it as treble and every note lands a third out.'],
+      ['Alto', 'Viola — and viola almost alone', 'The middle line is middle C. Read it as treble and every note is named one step too low.'],
       ['Tenor', 'Upper cello, trombone and bassoon passages', 'Used to escape a thicket of ledger lines above the bass clef.'],
       ['Bass', 'Cello, double bass, bassoon, trombone, tuba, timpani', ''],
     ];

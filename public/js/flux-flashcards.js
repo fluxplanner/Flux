@@ -441,10 +441,7 @@
           var data = JSON.parse(txt);
           var list = Array.isArray(data) ? data : data.decks;
           if (!Array.isArray(list)) throw new Error('bad');
-          var have = F.readStore();
-          var merged = F.mergeDecks(have.decks, list.filter(function (d) { return d && d.id && Array.isArray(d.cards); }));
-          F.writeStore({ v: 1, decks: merged });
-          toast('Restored ' + plural(list.length, 'deck'));
+          toast('Restored ' + plural(F.restoreDecks(list), 'deck'));
           render();
         }).catch(function () { toast('That file is not a Flux Flashcards backup', 'warn'); });
       };
@@ -728,10 +725,15 @@
         delete out._unsaved;
         if (!out.title) out.title = 'Untitled deck';
         // Blank rows are for typing into, not for keeping.
-        out.cards = out.cards.filter(function (c) { return c.term.trim() || c.def.trim(); });
+        out.cards = out.cards.filter(function (c) { return c.term.trim() || c.def.trim(); })
+          .map(function (c) { return Object.assign({}, c); });
         if (final) deck.cards = out.cards;
-        F.putDeck(out);
+        var ok = F.putDeck(out, deck);
         dirty = false;
+        if (!ok) {
+          if (!F.getDeck(deck.id)) toast('This deck was deleted in another tab, so it was not saved', 'warn');
+          return true;
+        }
         if (deck._unsaved) {
           delete deck._unsaved;
           isNew = false;
@@ -1115,6 +1117,8 @@
       }
 
       function next() {
+        // A card deleted in another tab is not asked again.
+        items = items.filter(function (it) { return it.deck.cards.indexOf(it.card) >= 0; });
         cur = items.shift() || null;
         revealed = false; typed = null;
         bar();
@@ -1176,7 +1180,7 @@
         var h = undoStack.pop();
         if (!h) return;
         var i = items.indexOf(h.item); if (i >= 0) items.splice(i, 1);
-        if (cur) items.unshift(cur);
+        if (cur && cur !== h.item) items.unshift(cur);
         if (h.prev) h.item.card.s = h.prev; else delete h.item.card.s;
         F.putDeck(h.item.deck);
         F.logReview(-1);
@@ -1562,12 +1566,12 @@
         timer = setInterval(function () { clock.textContent = ((performance.now() - t0 + penalty) / 1000).toFixed(1) + 's'; }, 100);
       }
       function tap(btn) {
-        var k = +btn.dataset.k, t = tiles[k];
+        var k = +btn.dataset.k;
         if (btn.classList.contains('is-gone')) return;
         if (picked == null) { picked = k; btn.classList.add('is-picked'); return; }
         if (picked === k) { picked = null; btn.classList.remove('is-picked'); return; }
-        var a = tiles[picked], other = $('[data-k="' + picked + '"]', stage);
-        if (a.key === t.key && a.side !== t.side) {
+        var other = $('[data-k="' + picked + '"]', stage);
+        if (F.matchPair(tiles, picked, k)) {
           other.classList.remove('is-picked'); other.classList.add('is-gone'); btn.classList.add('is-gone');
           picked = null; left--;
           if (!left) win();

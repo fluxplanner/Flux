@@ -7,7 +7,9 @@
   var subjects = Object.keys(D);
   $('#fmSub').innerHTML += subjects.map(function (s) { return '<option>' + T.esc(s) + '</option>'; }).join('');
   var all = [];
-  subjects.forEach(function (s) { D[s].forEach(function (c) { c.items.forEach(function (it) { all.push({ s: s, c: c.title, f: it.f, vars: (it.vars || []).join(' · ') }); }); }); });
+  // The g row is a placeholder the planner fills in by programme; here it is both values.
+  var GRAVITY = { f: 'g = 9.8 m/s²  (MYP: 10)', vars: ['gravitational field strength — DP uses 9.8, MYP rounds to 10'] };
+  subjects.forEach(function (s) { D[s].forEach(function (c) { c.items.forEach(function (it) { var row = it.gravity ? GRAVITY : it; all.push({ s: s, c: c.title, f: row.f, pad: row.pad, vars: (row.vars || []).join(' · ') }); }); }); });
 
   function typeset(f) { try { return TS ? TS.toHtml(f) : T.esc(f); } catch (e) { return T.esc(f); } }
   function list() {
@@ -18,29 +20,16 @@
       last = head;
       return h + '<div class="ft-row" style="align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">'
         + '<div style="min-width:0;flex:1"><div class="fm-f">' + typeset(x.f) + '</div><div class="ft-muted">' + T.esc(x.vars) + '</div></div>'
-        + '<button type="button" class="ft-btn small" data-use="' + T.esc(x.f) + '" aria-label="Use ' + T.esc(x.f) + ' in the working pad">Use</button></div>';
+        + (x.pad ? '<button type="button" class="ft-btn small" data-use="' + T.esc(x.f) + '" data-pad="' + T.esc(x.pad) + '" aria-label="Use ' + T.esc(x.f) + ' in the working pad">Use</button>' : '') + '</div>';
     }).join('') : '<p class="ft-muted">No formula matches “' + T.esc(q) + '”.</p>';
     if (TS && TS.fit) TS.fit($('#fmList'));
   }
   $('#fmQ').addEventListener('input', list);
   $('#fmSub').addEventListener('change', list);
 
-  /* The sheet's text, e.g. "s = ut + ½at²", as something the pad can read. */
-  function toPad(f) {
-    var eq = String(f).split(/\s{3,}|\n/)[0];
-    var parts = eq.split('=');
-    if (parts.length > 2) eq = parts.slice(-2).join('=');
-    return eq.replace(/½/g, '(1/2)').replace(/¼/g, '(1/4)').replace(/×|·/g, '*').replace(/÷/g, '/').replace(/−/g, '-')
-      .replace(/[₀-₉]/g, function (d) { return '_' + (d.charCodeAt(0) - 8320); }).replace(/_(\d)_(\d)/g, '_$1$2')
-      .replace(/√\(/g, 'sqrt(').replace(/√(\w+)/g, 'sqrt($1)').replace(/Δ/g, 'd')
-      // Sheets write products as letters side by side (ma, ut, mgh): one
-      // variable per letter, except function names.
-      .replace(/\b[a-zA-Z]{2,3}\b/g, function (w) { return /^(sin|cos|tan|ln|log|exp|abs|pi)$/.test(w) ? w : w.split('').join('*'); })
-      .trim();
-  }
   $('#fmList').addEventListener('click', function (e) {
     var b = e.target.closest('[data-use]'); if (!b) return;
-    $('#fmEq').value = toPad(b.getAttribute('data-use'));
+    $('#fmEq').value = b.getAttribute('data-pad');
     pad(); $('#fmEq').focus();
   });
 
@@ -66,9 +55,9 @@
     if (bad.length) { out.innerHTML = '<span class="ft-err">' + T.esc(bad.join(', ')) + ' is not a number.</span>'; return; }
     if (blank.length !== 1) { out.innerHTML = '<span class="ft-muted">' + (blank.length ? 'Leave just one box empty — the one to find.' : 'Empty the box of the value you want to find.') + '</span>'; return; }
     var x = blank[0];
-    var f = function (t) { var s = Object.assign({}, scope); s[x] = t; return L.fn(s) - R.fn(s); };
-    var guess = 1;
-    var ans = T.solve(f, guess);
+    var at = function (t) { var s = Object.assign({}, scope); s[x] = t; return [L.fn(s), R.fn(s)]; };
+    var ans = T.solve(function (t) { var v = at(t); return v[0] - v[1]; }, 1,
+      function (t) { var v = at(t); return Math.max(Math.abs(v[0]), Math.abs(v[1])); });
     if (!isFinite(ans)) { out.innerHTML = '<span class="ft-err">No value of ' + T.esc(x) + ' makes both sides equal with these numbers.</span>'; return; }
     var sub = src.replace(/[A-Za-zα-ωΑ-Ω_][A-Za-z0-9α-ωΑ-Ω_]*/g, function (n) { return n in scope ? '(' + scope[n] + ')' : n; });
     var s2 = Object.assign({}, scope); s2[x] = ans;
@@ -80,5 +69,4 @@
   $('#fmEq').addEventListener('input', pad);
   $('#fmVars').addEventListener('input', pad);
   list(); pad();
-  window.fluxFormulae = { toPad: toPad };
 })();

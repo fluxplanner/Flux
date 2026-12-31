@@ -40,7 +40,7 @@
       { n: 'Earth', c: '#4f9be3', r: 0.31, a: 1, p: 1, d: 1, mass: 1, g: 9.81, moons: 1, day: '23.93 h', temp: '15 °C', fact: 'The only known world with life and liquid water at the surface.' },
       { n: 'Mars', c: '#e0664b', r: 0.40, a: 1.52, p: 1.88, d: 0.532, mass: 0.107, g: 3.71, moons: 2, day: '24.6 h', temp: '−65 °C', fact: 'Red from iron-oxide dust. Olympus Mons is the tallest volcano in the solar system at about 22 km.' },
       { n: 'Jupiter', c: '#d6a06a', r: 0.56, a: 5.20, p: 11.86, d: 11.21, mass: 317.8, g: 24.79, moons: 95, day: '9.93 h', temp: '−110 °C', fact: 'More massive than every other planet combined. The Great Red Spot is a storm wider than Earth.' },
-      { n: 'Saturn', c: '#e6d3a3', r: 0.69, a: 9.58, p: 29.46, d: 9.45, mass: 95.2, g: 10.44, moons: 146, day: '10.7 h', temp: '−140 °C', fact: 'Its rings are mostly water ice and only tens of metres thick. Its mean density is lower than water.' },
+      { n: 'Saturn', c: '#e6d3a3', r: 0.69, a: 9.58, p: 29.46, d: 9.45, mass: 95.2, g: 10.44, moons: 274, day: '10.7 h', temp: '−140 °C', fact: 'Its rings are mostly water ice and only tens of metres thick. Its mean density is lower than water.' },
       { n: 'Uranus', c: '#9fe0e0', r: 0.82, a: 19.2, p: 84.0, d: 4.01, mass: 14.5, g: 8.87, moons: 28, day: '17.2 h, backwards', temp: '−195 °C', fact: 'Tipped 98° — it rolls around its orbit, so each pole gets 42 years of daylight then 42 of night.' },
       { n: 'Neptune', c: '#5b6bdc', r: 0.95, a: 30.05, p: 164.8, d: 3.88, mass: 17.1, g: 11.15, moons: 16, day: '16.1 h', temp: '−200 °C', fact: 'The windiest planet — storms reach about 2,000 km/h. It was predicted by maths before anyone saw it.' },
     ];
@@ -99,12 +99,13 @@
 
     // ── Moon phases and eclipses ─────────────────────────────────────────────
     const PHASES = [['New Moon', 0], ['Waxing Crescent', 0.125], ['First Quarter', 0.25], ['Waxing Gibbous', 0.375], ['Full Moon', 0.5], ['Waning Gibbous', 0.625], ['Last Quarter', 0.75], ['Waning Crescent', 0.875]];
+    /* The lit part is half a disc — the limb facing the Sun — plus or minus half
+       an ellipse, the terminator seen at an angle: exactly half at the quarters. */
     function moonSVG(frac) {
-      const lit = frac <= 0.5 ? frac * 2 : (1 - frac) * 2; // illuminated fraction 0..1
-      const waxing = frac < 0.5; const r = 26, cx = 30, cy = 30;
-      const offset = (1 - lit) * r * 2 * (waxing ? 1 : -1);
-      const id = 'm' + ((frac * 1000) | 0);
-      return `<svg width="60" height="60" viewBox="0 0 60 60"><defs><clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs><circle cx="${cx}" cy="${cy}" r="${r}" fill="#2a3144"/><g clip-path="url(#${id})"><circle cx="${cx + offset}" cy="${cy}" r="${r}" fill="#eef2ff"/></g><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.25)"/></svg>`;
+      const waxing = frac < 0.5, r = 26, cx = 30, cy = 30;
+      const cos = Math.cos(2 * Math.PI * frac), rx = (r * Math.abs(cos)).toFixed(2); // cos > 0 is a crescent
+      const lit = `M${cx} ${cy - r}A${r} ${r} 0 0 ${waxing ? 1 : 0} ${cx} ${cy + r}A${rx} ${r} 0 0 ${waxing === (cos > 0) ? 0 : 1} ${cx} ${cy - r}Z`;
+      return `<svg width="60" height="60" viewBox="0 0 60 60"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#2a3144"/><path d="${lit}" fill="#eef2ff"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.25)"/></svg>`;
     }
     function renderMoon(body) {
       body.innerHTML = card('The Moon', 'One cycle takes 29.5 days — the synodic month. The Moon keeps the same face towards us because it rotates exactly once per orbit.',
@@ -174,8 +175,8 @@
       let mode = 'a';
       const run = () => {
         const out = document.getElementById('kepOut');
-        const v = parseFloat(document.getElementById('kepIn').value);
-        if (!isFinite(v) || v <= 0) { out.innerHTML = '<span class="fsh-err">Enter a positive number.</span>'; return; }
+        let v; try { v = H.helpers.readBox(document.getElementById('kepIn').value); } catch (e) { out.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; return; }
+        if (!(v > 0)) { out.innerHTML = '<span class="fsh-err">Enter a positive number.</span>'; return; }
         if (mode === 'a') {
           const p = Math.pow(v, 1.5);
           out.innerHTML = `<span class="big">${v} AU → ${p.toFixed(3)} years</span>`
@@ -238,8 +239,8 @@
       let from = 'ly';
       const run = () => {
         const out = document.getElementById('dstOut');
-        const v = parseFloat(document.getElementById('dstIn').value);
-        if (!isFinite(v)) { out.innerHTML = '<span class="fsh-err">Enter a number.</span>'; return; }
+        let v; try { v = H.helpers.readBox(document.getElementById('dstIn').value); } catch (e) { out.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; return; }
+        if (v == null) { out.innerHTML = '<span class="fsh-err">Enter a number.</span>'; return; }
         const km = v * UNITS[from].inKm;
         const fmt = (x) => (x >= 1e6 || (x < 1e-3 && x > 0) ? x.toExponential(4) : x.toLocaleString(undefined, { maximumFractionDigits: 4 }));
         out.innerHTML = `<table class="fsh-sol" style="min-width:auto;margin-top:6px"><tbody>${Object.keys(UNITS).map((k) =>

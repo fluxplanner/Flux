@@ -257,6 +257,8 @@
   /** Physical keyboard: digits, letters (as alpha), operators, arrows, Enter, Backspace, Escape. */
   Calc.prototype.keyboard = function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // Inside the planner, single keys are shortcuts too (2 opens the calendar): a key typed here is the calculator's alone.
+    if (e.key.length === 1 || KEYBOARD[e.key]) e.stopPropagation();
     if (this.off) return;
     const t = e.target;
     if (t && t !== this.el && t.closest && t.closest('button') == null && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;

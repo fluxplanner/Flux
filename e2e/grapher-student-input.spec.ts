@@ -44,6 +44,56 @@ test.describe('the grapher reads maths as students write it', () => {
     }
   });
 
+  test('typed in the maths field: sin^2(x) and sin^-1(x) keep the bracket out of the power', async ({ page }) => {
+    await open(page, 'functions');
+    const row = page.locator('.flg-item--expr').first();
+    await expect(row).toHaveClass(/has-mq/);
+    const type = async (text: string) => {
+      await row.locator('.flg-mq').click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.press('Backspace');
+      await page.keyboard.type(text);
+    };
+    for (const [typed, x, want] of [
+      ['y=sin^2(x)', 1, Math.sin(1) ** 2], ['y=cos^2(x)', 1, Math.cos(1) ** 2], ['y=tan^2(x)', 1, Math.tan(1) ** 2],
+      ['y=sin^2 x', 1, Math.sin(1) ** 2], ['y=3sin^2(2x+1)-1', 1, 3 * Math.sin(3) ** 2 - 1], ['y=sec^2(x)', 1, 1 / Math.cos(1) ** 2],
+      ['y=sin^-1(x)', 0.5, Math.PI / 6], ['y=cos^-1(x)', 0.5, Math.PI / 3], ['y=tan^(-1)(x)', 1, Math.PI / 4],
+      // Unchanged: a power on anything but a function name, and log's base.
+      ['y=x^2+1', 3, 10], ['y=2^(x+1)', 2, 8], ['y=log_2(x)', 8, 3],
+    ] as const) {
+      await type(typed);
+      await expect(row.locator('.flg-err'), typed).toHaveCount(0);
+      expect(await valueAt(page, x), typed).toBeCloseTo(want, 9);
+    }
+
+    await type('y=sin^2(x)');
+    await expect(row.locator('.mq-sup')).toHaveText('2');
+    await expect.poll(() => page.locator('.flg-plot polyline').count()).toBeGreaterThan(0);
+    // Back past ")", x and "(" into the power, and out again.
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
+    await page.keyboard.type('3');
+    await expect(row.locator('.mq-sup')).toHaveText('23');
+    await page.keyboard.press('Backspace');
+    await expect(row.locator('.mq-sup')).toHaveText('2');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+    await page.keyboard.type('+1');
+    expect(await valueAt(page, 1)).toBeCloseTo(Math.sin(1) ** 2 + 1, 9);
+
+    // Saved and opened again, it means the same and can still be edited.
+    await page.evaluate(() => {
+      const g = (window as any).fluxGrapherPage.instance;
+      g.loadDoc(JSON.parse(JSON.stringify(g.doc)), null);
+    });
+    await expect(row).toHaveClass(/has-mq/);
+    await expect(row.locator('.mq-sup')).toHaveText('2');
+    expect(await valueAt(page, 1)).toBeCloseTo(Math.sin(1) ** 2 + 1, 9);
+    await row.locator('.flg-mq').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('+x');
+    await expect(row.locator('.flg-err')).toHaveCount(0);
+    expect(await valueAt(page, 1)).toBeCloseTo(Math.sin(1) ** 2 + 2, 9);
+  });
+
   test('pasted text: x², √x, a real minus and limits in words', async ({ page }) => {
     await open(page, 'functions');
     const box = page.locator('.flg-expr').first();

@@ -28,7 +28,8 @@
     }catch(_){}
   }
 
-  // Each category: units with factor to base, plus label
+  // Each category: units with factor to base, plus label. Factors are the exact
+  // definitions, not rounded ones: 36 km/h has to come out as 10 m/s.
   const CATEGORIES = {
     length: {
       label:'Length', base:'m',
@@ -46,8 +47,8 @@
       units: {
         mg:{label:'Milligrams (mg)', f:1e-6}, g:{label:'Grams (g)', f:0.001},
         kg:{label:'Kilograms (kg)', f:1}, t:{label:'Metric tons (t)', f:1000},
-        oz:{label:'Ounces (oz)', f:0.0283495}, lb:{label:'Pounds (lb)', f:0.453592},
-        ton:{label:'US tons', f:907.185},
+        oz:{label:'Ounces (oz)', f:0.028349523125}, lb:{label:'Pounds (lb)', f:0.45359237},
+        ton:{label:'US tons', f:907.18474},
       },
       formula: (f, t) => `1 ${f} = ${(CATEGORIES.mass.units[f].f / CATEGORIES.mass.units[t].f).toPrecision(6)} ${t}`,
     },
@@ -59,11 +60,12 @@
       convert: (v, f, t) => {
         let c;
         if(f==='C') c=v; else if(f==='F') c=(v-32)*5/9; else if(f==='K') c=v-273.15; else if(f==='R') c=(v-491.67)*5/9;
-        if(t==='C') return c;
-        if(t==='F') return c*9/5 + 32;
-        if(t==='K') return c + 273.15;
-        if(t==='R') return c*9/5 + 491.67;
-        return c;
+        // 0 K is −273.15 °C, but in binary it comes back as 5.7e-14.
+        const clean = (n) => Math.abs(n) < 1e-10 ? 0 : n;
+        if(t==='F') return clean(c*9/5 + 32);
+        if(t==='K') return clean(c + 273.15);
+        if(t==='R') return clean(c*9/5 + 491.67);
+        return clean(c);
       },
       formula: (f, t) => {
         const m = { CF:'°F = °C × 9/5 + 32', FC:'°C = (°F − 32) × 5/9', CK:'K = °C + 273.15', KC:'°C = K − 273.15', FK:'K = (°F − 32) × 5/9 + 273.15' };
@@ -75,10 +77,10 @@
       units: {
         mL:{label:'Milliliters (mL)', f:0.001}, L:{label:'Liters (L)', f:1},
         cm3:{label:'Cubic cm (cm³)', f:0.001}, m3:{label:'Cubic meters (m³)', f:1000},
-        tsp:{label:'Teaspoons (US)', f:0.00492892}, tbsp:{label:'Tablespoons (US)', f:0.0147868},
-        floz:{label:'Fluid oz (US)', f:0.0295735}, cup:{label:'Cups (US)', f:0.236588},
-        pt:{label:'Pints (US)', f:0.473176}, qt:{label:'Quarts (US)', f:0.946353},
-        gal:{label:'Gallons (US)', f:3.78541},
+        tsp:{label:'Teaspoons (US)', f:0.00492892159375}, tbsp:{label:'Tablespoons (US)', f:0.01478676478125},
+        floz:{label:'Fluid oz (US)', f:0.0295735295625}, cup:{label:'Cups (US)', f:0.2365882365},
+        pt:{label:'Pints (US)', f:0.473176473}, qt:{label:'Quarts (US)', f:0.946352946},
+        gal:{label:'Gallons (US)', f:3.785411784},
       },
       formula: (f, t) => `1 ${f} = ${(CATEGORIES.volume.units[f].f / CATEGORIES.volume.units[t].f).toPrecision(6)} ${t}`,
     },
@@ -87,18 +89,18 @@
       units: {
         'mm²':{label:'mm²', f:1e-6}, 'cm²':{label:'cm²', f:1e-4},
         'm²':{label:'m²', f:1}, 'km²':{label:'km²', f:1e6},
-        'in²':{label:'in²', f:0.00064516}, 'ft²':{label:'ft²', f:0.092903},
-        'yd²':{label:'yd²', f:0.836127}, acre:{label:'Acres', f:4046.86},
-        hectare:{label:'Hectares', f:10000}, 'mi²':{label:'mi²', f:2.59e6},
+        'in²':{label:'in²', f:0.00064516}, 'ft²':{label:'ft²', f:0.09290304},
+        'yd²':{label:'yd²', f:0.83612736}, acre:{label:'Acres', f:4046.8564224},
+        hectare:{label:'Hectares', f:10000}, 'mi²':{label:'mi²', f:2589988.110336},
       },
       formula: (f, t) => `1 ${f} = ${(CATEGORIES.area.units[f].f / CATEGORIES.area.units[t].f).toPrecision(6)} ${t}`,
     },
     speed: {
       label:'Speed', base:'m/s',
       units: {
-        'm/s':{label:'Meters/second', f:1}, 'km/h':{label:'Kilometers/hour', f:0.277778},
+        'm/s':{label:'Meters/second', f:1}, 'km/h':{label:'Kilometers/hour', f:1000/3600},
         mph:{label:'Miles/hour', f:0.44704}, 'ft/s':{label:'Feet/second', f:0.3048},
-        knot:{label:'Knots', f:0.514444}, mach:{label:'Mach (sea level)', f:340.29},
+        knot:{label:'Knots', f:1852/3600}, mach:{label:'Mach (sea level)', f:340.29},
       },
       formula: (f, t) => `1 ${f} = ${(CATEGORIES.speed.units[f].f / CATEGORIES.speed.units[t].f).toPrecision(6)} ${t}`,
     },
@@ -107,8 +109,8 @@
       units: {
         Pa:{label:'Pascals (Pa)', f:1}, kPa:{label:'Kilopascals (kPa)', f:1000},
         atm:{label:'Atmospheres (atm)', f:101325}, bar:{label:'Bar', f:100000},
-        psi:{label:'Pounds/in² (psi)', f:6894.76}, mmHg:{label:'mmHg (Torr)', f:133.322},
-        inHg:{label:'inHg', f:3386.39},
+        psi:{label:'Pounds/in² (psi)', f:6894.757293168}, mmHg:{label:'mmHg (Torr)', f:133.322387415},
+        inHg:{label:'inHg', f:3386.388640341},
       },
       formula: (f, t) => `1 ${f} = ${(CATEGORIES.pressure.units[f].f / CATEGORIES.pressure.units[t].f).toPrecision(6)} ${t}`,
     },
@@ -118,7 +120,7 @@
         J:{label:'Joules (J)', f:1}, kJ:{label:'Kilojoules (kJ)', f:1000},
         cal:{label:'Calories (cal)', f:4.184}, kcal:{label:'Kilocalories (kcal)', f:4184},
         Wh:{label:'Watt-hours (Wh)', f:3600}, kWh:{label:'Kilowatt-hours', f:3.6e6},
-        eV:{label:'Electron-volts (eV)', f:1.602e-19}, BTU:{label:'BTU', f:1055.06},
+        eV:{label:'Electron-volts (eV)', f:1.602176634e-19}, BTU:{label:'BTU', f:1055.05585262},
       },
       formula: (f, t) => `1 ${f} = ${(CATEGORIES.energy.units[f].f / CATEGORIES.energy.units[t].f).toPrecision(6)} ${t}`,
     },
@@ -165,6 +167,7 @@
 
   function fmt(n){
     if(!isFinite(n)) return '—';
+    if(n === 0) return '0';
     if(Math.abs(n) < 1e-4 || Math.abs(n) >= 1e9){
       return Number(n).toExponential(6);
     }

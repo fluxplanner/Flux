@@ -39,9 +39,9 @@
       requestAnimationFrame(() => draw({ arr: data, hi: [], sorted: [] }));
     }
 
-    // ── Base converter ───────────────────────────────────────────────────────
+    // ── Base converter (fluxReadWhole: flux-reftool-cs.js) ───────────────────────────────────────────────────────
     function convertBase(val, base) {
-      const n = parseInt(String(val).trim(), base); if (isNaN(n)) throw new Error('Invalid for base ' + base);
+      const n = window.fluxReadWhole(val, base);
       return { dec: n.toString(10), bin: n.toString(2), oct: n.toString(8), hex: n.toString(16).toUpperCase() };
     }
     let cbBase = 10;

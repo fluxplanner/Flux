@@ -53,18 +53,26 @@
       return html + '</div>';
     }
 
-    /** Scale or chord notes from a root, swapped to the practical spelling when it needs double accidentals. */
+    /* What decides whether a root is a real one: the key it belongs to, or the
+       plain triad. G♯ harmonic minor and C°7 need a double accidental, but G♯
+       minor and C° do not, so they are written from the root that was asked for. */
+    const PLAIN = { scale: { 'Harmonic minor': 'Natural minor', 'Melodic minor': 'Natural minor', Blues: 'Minor pentatonic', 'Whole tone': 'Major pentatonic' },
+      chord: { 'Diminished 7': 'Diminished', 'Half-diminished 7': 'Diminished', Augmented: 'Major' } };
+    /** Scale or chord notes from a root, swapped to the practical spelling when the root itself is impractical (D♭ minor). */
     const typeWord = (t) => (/^(Dorian|Phrygian|Lydian|Mixolydian|Locrian)$/.test(t) ? t : t.toLowerCase());
     function spell(rootName, kind, type) {
-      const make = (r) => (kind === 'scale' ? T.scale(r, type) : T.chord(r, type));
+      const make = (r, as) => (kind === 'scale' ? T.scale(r, as || type) : T.chord(r, as || type));
       let root = T.parse(rootName), notes = make(root), note = '';
       if (T.hasDouble(notes)) {
-        const alt = T.respell(root);
+        const doubles = notes.filter((n) => Math.abs(n.a) >= 2);
+        const plain = PLAIN[kind][type];
+        const alt = plain && !T.hasDouble(make(root, plain)) ? null : T.respell(root);
         const altNotes = alt ? make(alt) : null;
         if (altNotes && !T.hasDouble(altNotes)) {
-          const doubles = notes.filter((n) => Math.abs(n.a) >= 2).map(nm);
-          note = `${nm(root)} ${typeWord(type)} would need ${T.andList(doubles)}, so it is written as ${nm(alt)} ${typeWord(type)} — same sounds, easier to read.`;
+          note = `${nm(root)} ${typeWord(type)} would need ${T.andList(doubles.map(nm))}, so it is written as ${nm(alt)} ${typeWord(type)} — same sounds, easier to read.`;
           root = alt; notes = altNotes;
+        } else {
+          note = `${T.andList(doubles.map((n) => `${nm(n)} is played as ${nm(T.respell(n))}`))}.`;
         }
       }
       return { root, notes, note };

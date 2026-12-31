@@ -135,8 +135,8 @@
         'A fixed amount of TIME. Produces a scalloped pattern — effort rises as the payday approaches.'],
       ['A teacher gives surprise pop quizzes at unpredictable times.', 'Variable interval', SCHED,
         'An unpredictable amount of TIME. Produces slow, steady responding — you keep studying.'],
-      ['You check your phone and sometimes there is a new message waiting.', 'Variable ratio', SCHED,
-        'The payoff depends on an unpredictable NUMBER of checks, which is why it is so hard to stop.'],
+      ['You check your phone and sometimes there is a new message waiting.', 'Variable interval', SCHED,
+        'Messages arrive after an unpredictable amount of TIME. Checking more often does not bring one sooner, so it is not a ratio schedule.'],
       ['A cake is checked every 30 minutes until it is done.', 'Fixed interval', SCHED,
         'A fixed amount of TIME must pass before checking can pay off.'],
     ];

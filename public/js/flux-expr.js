@@ -29,12 +29,13 @@
      lookup that might reach somewhere interesting. */
   var FNS = {
     sin: Math.sin, cos: Math.cos, tan: Math.tan,
+    sec: function (v) { return 1 / Math.cos(v); }, csc: function (v) { return 1 / Math.sin(v); }, cot: function (v) { return 1 / Math.tan(v); },
     asin: Math.asin, acos: Math.acos, atan: Math.atan,
     sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh,
     ln: Math.log, log: function (v) { return Math.log(v) / Math.LN10; },
     log2: function (v) { return Math.log(v) / Math.LN2; },
     sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs,
-    exp: Math.exp, sign: Math.sign,
+    exp: Math.exp, sign: Math.sign, sgn: Math.sign,
     floor: Math.floor, ceil: Math.ceil, round: Math.round,
     min: Math.min, max: Math.max, atan2: Math.atan2, pow: Math.pow,
   };
@@ -283,21 +284,46 @@
      door for anything a person typed or pasted as maths — the grapher's rows
      and Pixel's figures both go through it, so they read the same things. */
 
-  var BARE_FNS = ['sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan', 'sqrt', 'cbrt', 'sin', 'cos', 'tan', 'exp', 'abs', 'log', 'ln'];
+  var BARE_FNS = ['sinh', 'cosh', 'tanh', 'asin', 'acos', 'atan', 'sqrt', 'cbrt', 'sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'exp', 'abs', 'log', 'ln'];
   /* A function name with no bracket after it, and the short term it applies
-     to: "sin 2x", "ln x", "sqrt x", "cos^2 x", "sin x1". */
-  var BARE_RE = new RegExp('(^|[^A-Za-z])(' + BARE_FNS.join('|') + ')(\\^\\s*\\d+)?(?!\\s*\\()\\s*'
-    + '(-?(?:\\d+\\.?\\d*|\\.\\d+)?\\s*(?:pi|π|[a-z]\\d*)?(?:\\s*\\^\\s*(?:\\d+\\.?\\d*|[a-z]))?)', 'gi');
+     to: "sin 2x", "ln x", "sqrt x", "cos^2 x", "sin x1", "sin 2πx". log2(,
+     atan2( and sinh( are names of their own, not log of 2 or sin of h. */
+  var BARE_RE = new RegExp('(^|[^A-Za-z])(' + BARE_FNS.join('|') + ')(\\^\\s*\\d+)?(?!\\s*\\(|[2h]\\s*\\()\\s*'
+    + '(-?(?:\\d+\\.?\\d*|\\.\\d+)?\\s*(?:(?:pi|π)(?:\\s*[a-z]\\d*(?![a-z]))?|[a-z]\\d*)?(?:\\s*\\^\\s*(?:\\d+\\.?\\d*|[a-z]))?)', 'gi');
+  /* The same names where a power or a number stands before the bracket:
+     "sin^2(x)", "sin 2(x+1)". */
+  var POWER_RE = new RegExp('(' + BARE_FNS.join('|') + ')(?:\\s*\\^\\s*(\\d+))?(\\s*(?:\\d+\\.?\\d*|\\.\\d+))?\\s*\\(', 'gi');
+  var ENDS_IN_FN = new RegExp('(?:' + BARE_FNS.join('|') + ')(?:\\s*\\^\\s*\\d+)?\\s*$', 'i');
+
+  /** sin^2(x) into (sin(x))^2, and sin 2(x+1) into sin(2(x+1)). */
+  function powersBeforeBrackets(s) {
+    var m;
+    POWER_RE.lastIndex = 0;
+    while ((m = POWER_RE.exec(s))) {
+      var open = POWER_RE.lastIndex - 1;
+      if ((!m[2] && !m[3]) || (!m[2] && /^(log|atan)2$/i.test(m[1] + m[3]))) { POWER_RE.lastIndex = open; continue; }
+      var depth = 0, end = open;
+      for (; end < s.length; end++) { if (s[end] === '(') depth++; else if (s[end] === ')' && --depth === 0) break; }
+      if (end >= s.length) break;                  // no closing bracket: compile() says so
+      var arg = s.slice(open, end + 1);
+      var call = m[1] + (m[3] ? '(' + m[3].trim() + arg + ')' : arg);
+      s = s.slice(0, m.index) + (m[2] ? '(' + call + ')^' + m[2] : call) + s.slice(end + 1);
+      POWER_RE.lastIndex = m.index + m[1].length;  // the inside may hold another
+    }
+    return s;
+  }
 
   /** |x − 1| into abs(x − 1). A bar opens after an operator, a bracket or another opening bar; otherwise it closes. */
   function absBars(s) {
     if (s.indexOf('|') < 0) return s;
-    var out = '', depth = 0, last = '', lastOpen = false;
+    var out = '', open = [], last = '', lastOpen = false;
     for (var i = 0; i < s.length; i++) {
       var c = s[i];
       if (c === '|') {
-        if (depth === 0 || lastOpen || last === '' || /[(+\-*/^=<>,≤≥{]/.test(last)) { out += 'abs('; depth++; lastOpen = true; last = '('; }
-        else { out += ')'; depth--; lastOpen = false; last = ')'; }
+        var afterFn = ENDS_IN_FN.test(out);        // ln|x| is ln(|x|)
+        if (!open.length || lastOpen || last === '' || afterFn || /[(+\-*/^=<>,≤≥{]/.test(last)) {
+          out += afterFn ? '(abs(' : 'abs('; open.push(afterFn ? '))' : ')'); lastOpen = true; last = '(';
+        } else { out += open.pop(); lastOpen = false; last = ')'; }
         continue;
       }
       out += c;
@@ -309,7 +335,7 @@
   /**
    * What a student types, into what compile() reads: a real minus, × and ÷,
    * ² and ³, √, |x|, ½, =< for ≤, and the brackets people leave off
-   * (sin x, ln 2x, cos^2 x). Text that is already plain comes back as it was.
+   * (sin x, ln 2x, cos^2 x), and a power written before one (cos^2(x)). Text that is already plain comes back as it was.
    */
   function tidy(src) {
     var s = String(src == null ? '' : src)
@@ -317,9 +343,11 @@
       .replace(/²/g, '^2').replace(/³/g, '^3').replace(/½/g, '(1/2)')
       .replace(/=</g, '<=').replace(/=>/g, '>=')
       .replace(/\barc(sin|cos|tan)\b/gi, 'a$1')
+      .replace(/(^|[^a-z])(sin|cos|tan)\s*\^\s*(?:-\s*1(?![\d.])|\(\s*-\s*1\s*\))/gi, '$1a$2')   // sin^-1 is arcsin
+      .replace(/log_?10\s*\(/gi, 'log(').replace(/log_2\s*\(/gi, 'log2(')
       .replace(/√\s*\(/g, 'sqrt(').replace(/√\s*(\d*\.?\d*\s*[a-z]?)/gi, 'sqrt($1)')
       .replace(/(^|[^a-z])([xy]{2,})(?![a-z0-9])/gi, function (all, pre, w) { return pre + w.split('').join('*'); });   // 2xy is 2·x·y
-    s = absBars(s);
+    s = powersBeforeBrackets(absBars(s));
     return s.replace(BARE_RE, function (all, pre, name, pow, term) {
       if (!term || !term.trim()) return all;
       return pre + name + '(' + term.trim() + ')' + (pow ? pow.replace(/\s+/g, '') : '');

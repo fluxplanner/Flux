@@ -8,7 +8,7 @@
   function boot() {
     const H = window.fluxStudyHub;
     if (!H || !H.register) { return setTimeout(boot, 60); }
-    const esc = H.helpers.esc;
+    const { esc, readBox, sig } = H.helpers;
 
     function mkCanvas(body, h) {
       const wrap = document.createElement('div'); wrap.className = 'fsh-canvas-wrap';
@@ -20,7 +20,7 @@
     const slider = (id, label, min, max, val, step, unit) => `<div class="fsh-ws-group"><div class="fsh-label"><span>${label}</span><b id="${id}_v">${val}${unit || ''}</b></div><input id="${id}" class="fsh-range" type="range" min="${min}" max="${max}" step="${step || 1}" value="${val}"></div>`;
     const accent = () => { const r = document.getElementById('fshRoot'); return (r && getComputedStyle(r).getPropertyValue('--fsh-accent').trim()) || '#34d0ff'; };
     const $out = (id) => document.getElementById(id);
-    function kv(s) { const o = {}; String(s).split(/[\s,]+/).forEach((t) => { const m = t.split('='); if (m.length === 2) o[m[0].trim()] = parseFloat(m[1]); }); return o; }
+    function kv(s) { const o = {}; String(s).split(/[\s,]+/).forEach((t) => { const m = t.split('='); if (m.length === 2) o[m[0].trim()] = readBox(m[1]); }); return o; }
 
     // ── Projectile motion ──────────────────────────────────────────────────
     function renderProjectile(body) {
@@ -50,48 +50,78 @@
     }
 
     // ── SUVAT solver ───────────────────────────────────────────────────────
+    const near = (a, b) => Math.abs(a - b) <= 0.01 * Math.max(Math.abs(a), Math.abs(b)) + 1e-9;
+    /* Any two values that settle a problem are worked through; anything else the
+       student typed has to agree with the answer, not be written over by it. */
+    function solveFrom(o, names, ways, tooFew) {
+      const given = names.filter((x) => o[x] != null && !isNaN(o[x])); if (given.length < ways[0][0].length) throw new Error(tooFew);
+      let why = null;
+      for (const [set, work] of ways) {
+        if (!set.split('').every((x) => given.includes(x))) continue;
+        let found; try { found = work(o); } catch (e) { why = why || e; continue; }
+        const fits = found.filter((r) => given.every((x) => near(r[x], o[x])));
+        if (fits.length) return fits.map((r) => { const out = {}; names.forEach((x) => { out[x] = given.includes(x) ? o[x] : sig(r[x]); }); return out; });
+        const off = given.find((x) => !near(found[0][x], o[x]));
+        throw new Error(`Those values do not fit together: from ${set.split('').join(', ')}, ${off} comes out as ${sig(found[0][off])}, not ${o[off]}.`);
+      }
+      throw why;
+    }
+    const fail = (m) => { throw new Error(m); };
+    const later = (t) => (t > 0 ? t : fail('Time has to be more than zero for these values.'));
+    /* Both square roots are real motions: thrown up at 20 m/s, a ball is 10 m
+       up twice. Keep the ones that happen after the start, soonest first. */
+    const roots = (o, sq, build) => {
+      if (Math.abs(sq) < 1e-12 * Math.abs(2 * o.a * o.s)) sq = 0; // rounding: it only just gets there
+      if (sq < 0) fail('No motion fits: with that acceleration it never gets that far.');
+      const r = Math.sqrt(sq), all = (r ? [r, -r] : [0]).map(build).filter((x) => x.t > 0 || (x.t === 0 && !o.s)).sort((x, y) => x.t - y.t);
+      if (!all.length) fail('No motion fits: it would have to happen before the start (a negative time).');
+      return all.length > 1 ? all.filter((x) => x.t > 0) : all;
+    };
+    const steady = (u, s, r) => (u ? (s / u > 0 ? [r(s / u)] : fail('No motion fits: it is moving the other way.')) : fail(s ? 'No motion fits: it is not moving.' : 'It is not moving, so any time fits.'));
+    const SUVAT = [
+      ['uva', ({ u, v, a }) => { if (!a) fail(u === v ? 'At a steady speed, give t or s as well.' : 'With no acceleration, u and v must be the same.'); const t = (v - u) / a; if (t < 0) fail('No motion fits: it would have to happen before the start (a negative time).'); return [{ u, v, a, t, s: (u + v) / 2 * t }]; }],
+      ['uvt', ({ u, v, t }) => { later(t); return [{ u, v, a: (v - u) / t, t, s: (u + v) / 2 * t }]; }],
+      ['uvs', ({ u, v, s }) => { const t = u + v ? 2 * s / (u + v) : s ? NaN : fail('Back at the start: give a or t as well.'); if (!(t > 0)) fail('No motion fits those speeds and that displacement.'); return [{ u, v, a: (v - u) / t, t, s }]; }],
+      ['uat', ({ u, a, t }) => { if (t < 0) later(t); return [{ u, v: u + a * t, a, t, s: u * t + 0.5 * a * t * t }]; }],
+      ['uas', (o) => { const { u, a, s } = o; return a ? roots(o, u * u + 2 * a * s, (v) => ({ u, v, a, t: (v - u) / a, s })) : steady(u, s, (t) => ({ u, v: u, a, t, s })); }],
+      ['uts', ({ u, t, s }) => { later(t); const a = 2 * (s - u * t) / (t * t); return [{ u, v: u + a * t, a, t, s }]; }],
+      ['vat', ({ v, a, t }) => { if (t < 0) later(t); return [{ u: v - a * t, v, a, t, s: v * t - 0.5 * a * t * t }]; }],
+      ['vas', (o) => { const { v, a, s } = o; return a ? roots(o, v * v - 2 * a * s, (u) => ({ u, v, a, t: (v - u) / a, s })) : steady(v, s, (t) => ({ u: v, v, a, t, s })); }],
+      ['vts', ({ v, t, s }) => { later(t); const a = 2 * (v * t - s) / (t * t); return [{ u: v - a * t, v, a, t, s }]; }],
+      ['ats', ({ a, t, s }) => { later(t); const u = (s - 0.5 * a * t * t) / t; return [{ u, v: u + a * t, a, t, s }]; }],
+    ];
     function suvatSolve(o) {
-      const k = ['u', 'v', 'a', 't', 's'].filter((x) => o[x] != null && !isNaN(o[x])); if (k.length < 3) throw new Error('Give 3 of u, v, a, t, s');
-      let { u, v, a, t, s } = o; const has = (set) => set.every((x) => k.indexOf(x) !== -1);
-      if (has(['u', 'v', 'a'])) { t = (v - u) / a; s = (v * v - u * u) / (2 * a); }
-      else if (has(['u', 'v', 't'])) { a = (v - u) / t; s = (u + v) / 2 * t; }
-      else if (has(['u', 'v', 's'])) { a = (v * v - u * u) / (2 * s); t = 2 * s / (u + v); }
-      else if (has(['u', 'a', 't'])) { v = u + a * t; s = u * t + 0.5 * a * t * t; }
-      else if (has(['u', 'a', 's'])) { v = Math.sqrt(u * u + 2 * a * s); t = (v - u) / a; }
-      else if (has(['u', 't', 's'])) { a = 2 * (s - u * t) / (t * t); v = u + a * t; }
-      else if (has(['v', 'a', 't'])) { u = v - a * t; s = v * t - 0.5 * a * t * t; }
-      else if (has(['v', 'a', 's'])) { u = Math.sqrt(v * v - 2 * a * s); t = (v - u) / a; }
-      else if (has(['v', 't', 's'])) { a = 2 * (v * t - s) / (t * t); u = v - a * t; }
-      else if (has(['a', 't', 's'])) { u = (s - 0.5 * a * t * t) / t; v = u + a * t; }
-      const r = { u, v, a, t, s }; Object.keys(r).forEach((x) => { r[x] = Math.round(r[x] * 1000) / 1000; }); return r;
+      const [r, other] = solveFrom(o, ['u', 'v', 'a', 't', 's'], SUVAT, 'Give 3 of u, v, a, t, s');
+      if (other) r.also = `It also fits later, at t = ${other.t} s, with u = ${other.u} m/s and v = ${other.v} m/s.`;
+      return r;
     }
     function renderSuvat(body) {
       const f = (id, l, u) => `<div class="fsh-ws-group"><div class="fsh-label"><span>${l}</span></div><input id="sv_${id}" class="fsh-input" placeholder="${u}"></div>`;
       body.innerHTML = `<div class="fsh-card" style="padding:20px"><h3 style="margin:0 0 4px;font-size:16px">Kinematics (SUVAT)</h3><p class="sub" style="color:var(--fsh-mut);font-size:12px;margin:0 0 14px">Enter any three; leave the rest blank to solve for them.</p>
         <div class="fsh-ws-controls">${f('u', 'u — initial velocity', 'm/s')}${f('v', 'v — final velocity', 'm/s')}${f('a', 'a — acceleration', 'm/s²')}${f('t', 't — time', 's')}${f('s', 's — displacement', 'm')}</div>
         <div style="margin-top:14px"><button type="button" class="fsh-btn" id="svGo">Solve</button></div><div class="fsh-out" id="svOut"></div></div>`;
-      const get = (id) => { const x = document.getElementById('sv_' + id).value; return x === '' ? null : parseFloat(x); };
-      document.getElementById('svGo').addEventListener('click', () => { const o = $out('svOut'); try { const r = suvatSolve({ u: get('u'), v: get('v'), a: get('a'), t: get('t'), s: get('s') }); o.innerHTML = `<div class="fsh-sim-readout"><div class="fsh-readout-pill">u<b>${r.u} m/s</b></div><div class="fsh-readout-pill">v<b>${r.v} m/s</b></div><div class="fsh-readout-pill">a<b>${r.a} m/s²</b></div><div class="fsh-readout-pill">t<b>${r.t} s</b></div><div class="fsh-readout-pill">s<b>${r.s} m</b></div></div>`; } catch (e) { o.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; } });
+      const get = (id) => readBox(document.getElementById('sv_' + id).value);
+      document.getElementById('svGo').addEventListener('click', () => { const o = $out('svOut'); try { const r = suvatSolve({ u: get('u'), v: get('v'), a: get('a'), t: get('t'), s: get('s') }); o.innerHTML = `<div class="fsh-sim-readout"><div class="fsh-readout-pill">u<b>${r.u} m/s</b></div><div class="fsh-readout-pill">v<b>${r.v} m/s</b></div><div class="fsh-readout-pill">a<b>${r.a} m/s²</b></div><div class="fsh-readout-pill">t<b>${r.t} s</b></div><div class="fsh-readout-pill">s<b>${r.s} m</b></div></div>${r.also ? `<div class="fsh-note">${esc(r.also)}</div>` : ''}`; } catch (e) { o.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; } });
     }
 
     // ── Ohm's law ──────────────────────────────────────────────────────────
-    function ohms(o) {
-      const k = ['V', 'I', 'R', 'P'].filter((x) => o[x] != null && !isNaN(o[x])); if (k.length < 2) throw new Error('Give any two of V, I, R, P');
-      let { V, I, R, P } = o;
-      if (V != null && I != null) { R = V / I; P = V * I; }
-      else if (V != null && R != null) { I = V / R; P = V * V / R; }
-      else if (I != null && R != null) { V = I * R; P = I * I * R; }
-      else if (V != null && P != null) { I = P / V; R = V * V / P; }
-      else if (I != null && P != null) { V = P / I; R = P / (I * I); }
-      else if (R != null && P != null) { I = Math.sqrt(P / R); V = Math.sqrt(P * R); }
-      const r = { V, I, R, P }; Object.keys(r).forEach((x) => r[x] = Math.round(r[x] * 1000) / 1000); return r;
-    }
+    const over = (a, b, why) => (b ? a / b : fail(why));
+    const noI = 'No current flows, so the resistance cannot be worked out.', noR = 'Resistance has to be more than zero here.', noV = 'With no voltage, give two of the others.';
+    const OHM = [
+      ['VI', ({ V, I }) => ({ V, I, R: over(V, I, noI), P: V * I })],
+      ['VR', ({ V, R }) => ({ V, I: over(V, R, noR), R, P: over(V * V, R, noR) })],
+      ['IR', ({ I, R }) => ({ V: I * R, I, R, P: I * I * R })],
+      ['VP', ({ V, P }) => ({ V, I: over(P, V, noV), R: over(V * V, P, noI), P })],
+      ['IP', ({ I, P }) => ({ V: over(P, I, noI), I, R: over(P, I * I, noI), P })],
+      ['RP', ({ R, P }) => ({ V: Math.sqrt(P * R), I: Math.sqrt(over(P, R, noR)), R, P })],
+    ].map(([set, work]) => [set, (o) => { const r = work(o); if (!(r.R >= 0)) fail('Those values would need a negative resistance.'); return [r]; }]);
+    function ohms(o) { return solveFrom(o, ['V', 'I', 'R', 'P'], OHM, 'Give any two of V, I, R, P')[0]; }
     function renderOhms(body) {
       const f = (id, l) => `<div class="fsh-ws-group"><div class="fsh-label"><span>${l}</span></div><input id="oh_${id}" class="fsh-input"></div>`;
       body.innerHTML = `<div class="fsh-card" style="padding:20px"><h3 style="margin:0 0 4px;font-size:16px">Ohm's law &amp; power</h3><p class="sub" style="color:var(--fsh-mut);font-size:12px;margin:0 0 14px">V = IR, P = VI. Enter any two.</p>
         <div class="fsh-ws-controls">${f('V', 'V — voltage (V)')}${f('I', 'I — current (A)')}${f('R', 'R — resistance (Ω)')}${f('P', 'P — power (W)')}</div>
         <div style="margin-top:14px"><button type="button" class="fsh-btn" id="ohGo">Solve</button></div><div class="fsh-out" id="ohOut"></div></div>`;
-      const get = (id) => { const x = document.getElementById('oh_' + id).value; return x === '' ? null : parseFloat(x); };
+      const get = (id) => readBox(document.getElementById('oh_' + id).value);
       document.getElementById('ohGo').addEventListener('click', () => { const o = $out('ohOut'); try { const r = ohms({ V: get('V'), I: get('I'), R: get('R'), P: get('P') }); o.innerHTML = `<div class="fsh-sim-readout"><div class="fsh-readout-pill">V<b>${r.V} V</b></div><div class="fsh-readout-pill">I<b>${r.I} A</b></div><div class="fsh-readout-pill">R<b>${r.R} Ω</b></div><div class="fsh-readout-pill">P<b>${r.P} W</b></div></div>`; } catch (e) { o.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; } });
     }
 

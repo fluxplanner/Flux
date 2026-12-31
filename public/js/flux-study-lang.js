@@ -79,7 +79,7 @@
       const active = tenses.filter((t) => t.id === tenseOf[lang])[0];
 
       body.innerHTML = `<div class="fsh-card" style="padding:20px"><h3 style="margin:0 0 4px;font-size:16px">🗣 ${esc(L.name)} conjugator</h3>
-        <p class="sub" style="color:var(--fsh-mut);font-size:12px;margin:0 0 14px">${tenses.length} tenses, offline and instant. Every irregular form is written out rather than guessed at.</p>
+        <p class="sub" style="color:var(--fsh-mut);font-size:12px;margin:0 0 14px">${tenses.length} tenses, offline and instant.${lang === 'de' ? ' Common irregular verbs are checked by hand; you are told when a verb is not in that list.' : ''}</p>
         <div class="fsh-field" style="flex-wrap:wrap"><input id="lgVerb" class="fsh-input" value="${esc(L.sample)}" spellcheck="false" autocapitalize="off" autocorrect="off"><button type="button" class="fsh-btn" id="lgGo">Conjugate</button></div>
         <div class="fsh-seg" id="lgTenseSeg" style="margin-top:10px">${tenses.map((t) => `<button type="button" data-t="${esc(t.id)}" class="${t.id === tenseOf[lang] ? 'active' : ''}">${esc(t.name)}</button>`).join('')}</div>
         <div class="fsh-note" style="margin-top:8px">${esc(active.hint)}</div>
@@ -92,7 +92,7 @@
           const en = fromEnglish(lang, typed);
           const r = ENG().conjugate(lang, en || typed, tenseOf[lang]);
           const said = en ? `<p class="fsh-note" style="margin:0 0 6px">“${esc(String(typed).trim())}” in ${esc(L.name)} is <b lang="${lang}">${esc(r.verb)}</b>.</p>` : '';
-          o.innerHTML = said + `<table class="fsh-sol" style="min-width:auto;margin-top:6px"><tbody>${r.pronouns.map((p, i) => `<tr><th style="text-align:left">${esc(p)}</th><td style="background:rgba(54,197,214,.14);color:var(--fsh-ink);font-weight:640">${esc(r.forms[i])}</td></tr>`).join('')}</tbody></table><div class="fsh-note">${esc(r.note)}</div>`;
+          o.innerHTML = said + `<table class="fsh-sol" style="min-width:auto;margin-top:6px"><tbody>${r.pronouns.map((p, i) => `<tr><th style="text-align:left">${esc(p)}</th><td style="background:rgba(54,197,214,.14);color:var(--fsh-ink);font-weight:640">${esc(r.forms[i])}</td></tr>`).join('')}</tbody></table><div class="${r.unchecked ? 'fsh-err' : 'fsh-note'}">${esc(r.note)}</div>`;
         } catch (e) { o.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>${String(typed || '').trim() ? '<div class="fsh-note">You can also type it in English, like “to speak”.</div>' : ''}`; }
       };
       const run = () => show(document.getElementById('lgVerb').value);

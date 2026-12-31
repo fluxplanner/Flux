@@ -12,23 +12,15 @@
 
     // ── Citation builder ─────────────────────────────────────────────────────
     let citeType = 'web';
+    // Formatted by flux-cite-format.js, the same code as Flux Cite.
     function buildCite(t, f) {
-      const A = f.author ? esc(f.author.endsWith('.') ? f.author : f.author + '.') : '';
-      const yr = f.year || 'n.d.';
-      if (t === 'book') {
-        return {
-          MLA: `${A} <i>${esc(f.title || 'Title')}</i>. ${f.publisher ? esc(f.publisher) + ', ' : ''}${esc(f.year || '')}.`,
-          APA: `${A} (${esc(yr)}). <i>${esc(f.title || 'Title')}</i>. ${f.publisher ? esc(f.publisher) + '.' : ''}`,
-        };
-      }
-      return {
-        MLA: `${A} "${esc(f.title || 'Title')}." <i>${esc(f.site || 'Website')}</i>, ${f.year ? esc(f.year) + ', ' : ''}${esc(f.url || '')}.`,
-        APA: `${A} (${esc(yr)}). <i>${esc(f.title || 'Title')}</i>. ${f.site ? esc(f.site) + '. ' : ''}${esc(f.url || '')}`,
-      };
+      const C = window.fluxCite;
+      const cite = (style) => C.html(C.format({ type: t, style, authors: f.author, title: f.title, container: f.site, publisher: f.publisher, year: f.year, url: f.url }));
+      return { MLA: cite('mla'), APA: cite('apa') };
     }
     function renderCite(body) {
       const fld = (id, l) => `<div class="fsh-ws-group"><div class="fsh-label"><span>${l}</span></div><input id="ct_${id}" class="fsh-input"></div>`;
-      body.innerHTML = `<div class="fsh-card" style="padding:20px"><h3 style="margin:0 0 4px;font-size:16px">❝ ❞ Citation builder</h3><p class="sub" style="color:var(--fsh-mut);font-size:12px;margin:0 0 14px">Fill the fields → get MLA 9 and APA 7. Author as “Last, First”.</p>
+      body.innerHTML = `<div class="fsh-card" style="padding:20px"><h3 style="margin:0 0 4px;font-size:16px">❝ ❞ Citation builder</h3><p class="sub" style="color:var(--fsh-mut);font-size:12px;margin:0 0 14px">Fill the fields → get MLA 9 and APA 7. Author as “Last, First”; a name with no comma, like an organisation, is kept whole.</p>
         <div class="fsh-seg" id="ctType" style="margin-bottom:12px"><button type="button" data-t="web" class="${citeType === 'web' ? 'active' : ''}">Website</button><button type="button" data-t="book" class="${citeType === 'book' ? 'active' : ''}">Book</button></div>
         <div class="fsh-ws-controls">${fld('author', 'Author (Last, First)')}${fld('title', 'Title')}${citeType === 'book' ? fld('publisher', 'Publisher') : fld('site', 'Website / container')}${fld('year', 'Year')}${citeType === 'web' ? fld('url', 'URL') : ''}</div>
         <div style="margin-top:14px"><button type="button" class="fsh-btn" id="ctGo">Generate</button></div><div class="fsh-out" id="ctOut"></div></div>`;

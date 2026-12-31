@@ -423,6 +423,15 @@
     for (var i = 0; i < state.alarms.length; i++) if (state.alarms[i].id === id) return state.alarms[i];
     return null;
   }
+  /* The day to stamp on an alarm being armed now: today if its time has gone,
+     so a 07:00 alarm set at 09:00 waits for tomorrow instead of ringing the
+     moment it is saved. One still ahead today gets no stamp, or fireDueAlarms
+     would take it for already rung. */
+  function firedStamp(time) {
+    var now = new Date(), parts = time.split(':');
+    var due = (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+    return now.getHours() * 60 + now.getMinutes() >= due ? localYMD(now) : '';
+  }
   function alarmAdd() {
     var time = (($('fttAlTime') || {}).value || '').trim();
     if (!/^\d{1,2}:\d{2}$/.test(time)) { toast('Pick a time first', 'error'); return; }
@@ -435,10 +444,7 @@
     state.alarms.push({
       id: 'al' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       time: time, days: days, enabled: true, label: label,
-      /* Stamped as already-fired for today. Adding a 07:00 alarm at 09:00 must
-         not ring the moment you save it — that time is in the past, and
-         fireDueAlarms would otherwise consider it due right now. */
-      lastFired: localYMD(new Date()),
+      lastFired: firedStamp(time),
     });
     persist();
     if ($('fttAlLabel')) $('fttAlLabel').value = '';
@@ -449,7 +455,7 @@
     var a = findAlarm(id); if (!a) return;
     a.enabled = !a.enabled;
     // Re-arming mid-day must not instantly ring for a time already gone.
-    if (a.enabled) a.lastFired = localYMD(new Date());
+    if (a.enabled) a.lastFired = firedStamp(a.time);
     persist(); render();
   }
   function alarmDelete(id) {
@@ -631,8 +637,9 @@
 
     if (fsMode === 'stopwatch') {
       setFsText('fttFsTime', fmtDur(swElapsed(), true));
+      // Newest first, each the total when it was pressed: this lap is what it added.
       var laps = state.stopwatch.laps || [];
-      setFsText('fttFsSub', laps.length ? 'Lap ' + laps.length + ' · ' + fmtDur(laps[laps.length - 1], true) : '');
+      setFsText('fttFsSub', laps.length ? 'Lap ' + laps.length + ' · ' + fmtDur(laps[0] - (laps[1] || 0), true) : '');
       setFsText('fttFsToggle', state.stopwatch.startedAt ? 'Pause' : (state.stopwatch.accumMs ? 'Resume' : 'Start'));
       return;
     }
