@@ -11,11 +11,14 @@
     const esc = H.helpers.esc;
 
     // ── Punnett square ───────────────────────────────────────────────────────
-    function gametes(geno) {
+    function genesOf(geno) {
       geno = geno.replace(/\s/g, ''); if (!geno) throw new Error('Enter a genotype like Aa or AaBb');
       if (geno.length % 2) throw new Error('Genotype must be allele pairs (e.g. Aa, AaBb)');
       const genes = [];
-      for (let i = 0; i < geno.length; i += 2) { const a = geno[i], b = geno[i + 1]; if (!/[A-Za-z]/.test(a) || !/[A-Za-z]/.test(b)) throw new Error('Use letters only'); if (a.toLowerCase() !== b.toLowerCase()) throw new Error('Each gene needs two alleles of the SAME letter, e.g. Aa'); genes.push([a, b]); }
+      for (let i = 0; i < geno.length; i += 2) { const a = geno[i], b = geno[i + 1]; if (!/[A-Za-z]/.test(a) || !/[A-Za-z]/.test(b)) throw new Error('Use letters only'); if (a.toLowerCase() !== b.toLowerCase()) throw new Error('Each gene needs two alleles of the SAME letter, e.g. Aa'); if (genes.some((g) => g[0].toLowerCase() === a.toLowerCase())) throw new Error('Write each gene once, e.g. AaBb'); genes.push([a, b]); }
+      return genes;
+    }
+    function gametes(genes) {
       let combos = ['']; genes.forEach(([a, b]) => { const nx = []; combos.forEach((c) => { nx.push(c + a); nx.push(c + b); }); combos = nx; });
       return combos;
     }
@@ -24,7 +27,11 @@
     function phenoKey(geno) { let k = ''; for (let i = 0; i < geno.length; i += 2) { const a = geno[i], b = geno[i + 1]; k += (a === a.toUpperCase() || b === b.toUpperCase()) ? a.toUpperCase() + '_' : a.toLowerCase() + a.toLowerCase(); } return k; }
     function punnett(cross) {
       const m = String(cross).split(/[x×*]/i); if (m.length !== 2) throw new Error('Use "Aa x Aa"');
-      const ga = gametes(m[0]), gb = gametes(m[1]);
+      const g1 = genesOf(m[0]), g2 = genesOf(m[1]);
+      // The second parent's genes are lined up with the first's: BbAa is the same parent as AaBb.
+      const match = g1.map(([a]) => g2.find((g) => g[0].toLowerCase() === a.toLowerCase()));
+      if (g1.length !== g2.length || match.some((g) => !g)) throw new Error('Both parents need the same genes, e.g. Aa x aa or AaBb x AaBb');
+      const ga = gametes(g1), gb = gametes(match);
       const cells = ga.map((a) => gb.map((b) => offspring(a, b)));
       const geno = {}, pheno = {};
       cells.forEach((row) => row.forEach((c) => { geno[c] = (geno[c] || 0) + 1; const p = phenoKey(c); pheno[p] = (pheno[p] || 0) + 1; }));
@@ -76,14 +83,14 @@
       { id: 'er', n: 'Endoplasmic reticulum', f: 'Rough ER makes proteins; smooth ER makes lipids.', x: 300, y: 215, r: 26, c: '#34d0ff', both: true },
       { id: 'golgi', n: 'Golgi apparatus', f: 'Modifies, packages and ships proteins in vesicles.', x: 320, y: 110, r: 24, c: '#f4a13f', both: true },
       { id: 'ribo', n: 'Ribosomes', f: 'Build proteins by translating mRNA.', x: 150, y: 110, r: 16, c: '#37c98a', both: true },
-      { id: 'lyso', n: 'Lysosome', f: 'Digests waste with enzymes (mainly animal cells).', x: 160, y: 270, r: 18, c: '#e069b4', both: false },
+      { id: 'lyso', n: 'Lysosome', f: 'Digests waste with enzymes (mainly animal cells).', x: 160, y: 270, r: 18, c: '#e069b4', animal: true },
       { id: 'chloro', n: 'Chloroplast', f: 'Photosynthesis — captures light to make glucose.', x: 300, y: 280, r: 26, c: '#5eecb6', plant: true },
       { id: 'vacuole', n: 'Vacuole', f: 'Large central store of water & turgor (plant cells).', x: 210, y: 270, r: 38, c: '#b16cf0', plant: true },
     ];
     let cellMode = 'animal', cellSel = 'nucleus';
     function renderCell(body) {
-      const show = ORG.filter((o) => o.both || (cellMode === 'plant' && o.plant) || (cellMode === 'animal' && o.both));
-      const sel = ORG.find((o) => o.id === cellSel) || ORG[0];
+      const show = ORG.filter((o) => o.both || o[cellMode]);
+      const sel = show.find((o) => o.id === cellSel) || show[0]; cellSel = sel.id; // a chloroplast is not in an animal cell
       const wall = cellMode === 'plant' ? `<rect x="14" y="14" width="412" height="332" rx="40" fill="none" stroke="#5eecb6" stroke-width="6" opacity=".5"></rect>` : '';
       const blobs = show.map((o) => `<g class="fsh-ring-seg" data-id="${o.id}"><circle cx="${o.x}" cy="${o.y}" r="${o.r}" fill="${o.c}" opacity="${o.id === cellSel ? 0.95 : 0.7}" stroke="${o.id === cellSel ? '#fff' : 'rgba(0,0,0,.3)'}" stroke-width="${o.id === cellSel ? 2.5 : 1}"></circle><text class="fsh-ring-label" x="${o.x}" y="${o.y}" style="font-size:9px">${esc(o.n.split(' ')[0])}</text></g>`).join('');
       body.innerHTML = `<div class="fsh-card" style="padding:20px"><h3 style="margin:0 0 4px;font-size:16px">Cell explorer</h3><p class="sub" style="color:var(--fsh-mut);font-size:12px;margin:0 0 14px">Tap an organelle to see what it does.</p>

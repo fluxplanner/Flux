@@ -265,7 +265,7 @@
 [data-theme="light"] .more-sheet-section{ border-top-color: rgba(0,0,0,.07); }
 [data-theme="light"] .more-sheet-row{ background: rgba(0,0,0,.02); }
 [data-theme="light"] .more-sheet-row:active{ background: rgba(0,0,0,.05); }
-[data-theme="light"] .more-sheet-overlay{ background: rgba(0,0,0,.35); }
+[data-theme="light"] .more-sheet-overlay{ background: rgba(0,0,0,.55); }
 
 /* Hide the bottom sheet completely on tablet/desktop */
 @media (min-width: 769px){

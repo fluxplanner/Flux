@@ -117,7 +117,7 @@ test('imports what students actually paste', () => {
 
   const csv = 'term,definition\n"H2O","water, the compound"\nNaCl,salt';
   const rows = F.parseImport(csv);
-  assert.equal(rows[1].def, 'water, the compound');
+  assert.equal(rows[0].def, 'water, the compound', 'the heading row is not a card');
 
   const alternating = 'Paris\nFrance\nRome\nItaly';
   assert.deepEqual(plain(F.parseImport(alternating).map((c) => c.def)), ['France', 'Italy']);
@@ -309,4 +309,136 @@ test('a whole Quizlet page, copied and pasted, gives the set’s cards', () => {
 test('after moving to another set inside Quizlet, the stale page data is not mistaken for it', () => {
   assert.deepEqual(plain(Q.cards(qzPage(), '999999')), { cards: [], skipped: 0 }, 'the bookmark falls back to the visible terms instead');
   assert.equal(Q.message({ error: 'no-cards' }).includes('could not find'), true);
+});
+
+test('importing keeps numbers that belong to the term', () => {
+  const terms = (t) => plain(F.parseImport(t)).map((c) => c.term);
+  assert.deepEqual(terms('1776\tDeclaration of Independence\n1492\tColumbus sails'), ['1776', '1492']);
+  assert.deepEqual(terms('3D printer\tbuilds in layers\n1st Amendment\tfree speech\n-5\tbelow zero'), ['3D printer', '1st Amendment', '-5']);
+  assert.deepEqual(terms('1. atom\tsmallest\n2) cell\tunit\n- gene\tDNA\n• 4. ion\tcharged'), ['atom', 'cell', 'gene', 'ion'], 'list markers still go');
+});
+
+test('our own CSV export imports without its heading row', () => {
+  assert.deepEqual(plain(F.parseImport('term,definition\natom,smallest bit\ncell,unit of life')).map((c) => c.term), ['atom', 'cell']);
+});
+
+test('a sign or a number is part of the answer', () => {
+  const v = (g, e) => F.check(g, e).verdict;
+  for (const [g, e] of [['5', '-5'], ['x+y', 'x-y'], ['km', 'km/h'], ['1', '1/2'], ['20,000', '10,000'], ['1915-1918', '1914-1918'], ['it is 5 degrees', 'It is -5 degrees'], ['कु', 'कि'], ['Na', 'Na+']]) {
+    assert.equal(v(g, e), 'wrong', `${g} for ${e}`);
+  }
+  for (const [g, e] of [['(3, 4)', '(3, 4)'], ['3,4', '(3, 4)'], ['∞', '∞'], ['x - y', 'x-y'], ['−5', '-5'], ['km / h', 'km/h'], ['10000', '10,000'], ['1914–1918', '1914-1918'], ['कि', 'कि'], ['he', 'he/she'], ['la', 'el/la'], ['WWII ended', 'WWII ended (1945)'], ['co op', 'co-op'], ['X ray', 'x-ray']]) {
+    assert.equal(v(g, e), 'correct', `${g} for ${e}`);
+  }
+  assert.equal(v('كتاب', 'كِتَاب'), 'accent', 'vowel marks are optional, with a note');
+  assert.equal(v('the battel of 1066', 'The battle of 1066'), 'typo', 'a slip in a word next to the right number');
+});
+
+test('Easy never lands after the exam, learning or not', () => {
+  const card = { s: { state: 'learning', S: 3, D: 5, last: T0 - MIN, reps: 1 } };
+  const examAt = T0 + 3.5 * DAY;
+  assert.ok(F.preview(card, T0, { examAt })[F.EASY].due <= examAt);
+});
+
+test('a backup brings back a deck deleted since, and keeps newer edits', () => {
+  store.clear();
+  const a = F.newDeck({ title: 'A', cards: [{ term: 'x', def: 'y' }] }), b = F.newDeck({ title: 'B', cards: [{ term: 'p', def: 'q' }] });
+  F.putDeck(a); F.putDeck(b);
+  const backup = plain(F.decks()).map((d) => ({ ...d, updated: d.updated - 1000 }));
+  F.removeDeck(a.id);
+  F.putDeck({ ...F.getDeck(b.id), title: 'B edited' });
+  assert.equal(F.restoreDecks([...backup, { junk: true }]), 2);
+  assert.deepEqual(plain(F.decks()).map((d) => d.title).sort(), ['A', 'B edited']);
+  store.clear();
+});
+
+test('signs and numbers are the answer: a different one is wrong, another way of writing it is right', () => {
+  const ok = (given, expected) => F.check(given, expected).ok;
+  for (const [expected, given] of [
+    ['1.5', '1.50'], ['0.5', '.5'], ['3.14', '3,14'], ['-5', '\u22125'], ['-5', 'minus 5'], ['10,000', '10 000'], ['\u221e', '\u221e'],
+    ['Ca\u00b2\u207a', 'Ca2+'], ['CO\u2082', 'CO2'], ['x\u00b2', 'x^2'], ['F = ma', 'F=m*a'], ['U-235', 'U235'], ['B12', 'B-12'], ['1914-1918', '1914 to 1918'],
+    ['T-cell', 'T cell'], ['pre-', 'pre'], ['mitochondria', 'mitocondria'],
+  ]) assert.ok(ok(given, expected), given + ' is right for ' + expected);
+  for (const [expected, given] of [
+    ['1.5', '15'], ['-5', '5'], ['5', '-5'], ['Na+', 'Na'], ['Na', 'Na+'], ['HCO3-', 'HCO3'], ['Fe3+', 'Fe2+'], ['\u221e', '8'],
+    ['(3, 4)', '(4, 3)'], ['mass \u00d7 acceleration', 'mass / acceleration'], ['between 1 and 2', 'between 2 and 1'], ['C', 'C++'],
+  ]) assert.ok(!ok(given, expected), given + ' is wrong for ' + expected);
+});
+
+test('merging a returned copy never takes one term for another', () => {
+  const mine = F.newDeck({ cards: [['5', 'five'], ['Na', 'sodium'], ['iron(II)', 'Fe2+'], ['Co', 'cobalt'], ['bank', 'money'], ['bank', 'river'], ['The cell', 'unit of life']].map(([term, def]) => ({ term, def })) });
+  const theirs = F.newDeck({ cards: [['-5', 'minus five'], ['Na+', 'sodium ion'], ['iron(III)', 'Fe3+'], ['CO', 'carbon monoxide'], ['\u221e', 'infinity'], ['constructor', 'builds'], ['bank', 'money'], ['bank', 'river'], ['cell', 'smallest unit of life']].map(([term, def]) => ({ term, def })) });
+  const res = F.mergeInto(mine, theirs, { takeChanges: true });
+  assert.deepEqual(plain(res), { added: 6, changed: 1 });
+  const def = (t) => plain(mine.cards.filter((c) => c.term === t).map((c) => c.def));
+  assert.deepEqual([def('5'), def('Na'), def('iron(II)'), def('Co'), def('bank')], [['five'], ['sodium'], ['Fe2+'], ['cobalt'], ['money', 'river']]);
+  assert.deepEqual(def('The cell'), ['smallest unit of life']);
+});
+
+test('match: cards that share a definition or a term can be paired either way, and the rest still can', () => {
+  const tiles = () => [
+    { key: '1', side: 'term', text: 'ser' }, { key: '1', side: 'def', text: 'to be' },
+    { key: '2', side: 'term', text: 'estar' }, { key: '2', side: 'def', text: 'to be' },
+    { key: '3', side: 'term', text: 'ir' }, { key: '3', side: 'def', text: 'to go' },
+  ];
+  let t = tiles();
+  assert.equal(F.matchPair(t, 0, 5), false);
+  assert.equal(F.matchPair(t, 0, 2), false, 'two terms');
+  assert.equal(F.matchPair(t, 3, 0), true);
+  assert.equal(F.matchPair(t, 2, 1), true, 'the other one still has its pair');
+  t = [{ key: 'a', side: 'term', text: 'bank' }, { key: 'a', side: 'def', text: 'money' }, { key: 'b', side: 'term', text: 'bank' }, { key: 'b', side: 'def', text: 'river' }];
+  assert.equal(F.matchPair(t, 0, 3), true);
+  assert.equal(F.matchPair(t, 1, 2), true);
+});
+
+test('two tabs with one deck: each saves only what it changed', () => {
+  store.clear();
+  const d = F.newDeck({ title: 'D', cards: [{ term: 'a', def: '1' }, { term: 'b', def: '2' }, { term: 'c', def: '3' }] });
+  F.putDeck(d);
+  const learn = F.getDeck(d.id), edit = F.getDeck(d.id);
+  const [a, b] = learn.cards;
+  edit.cards[0].def = 'edited';
+  edit.cards[1].star = true;
+  edit.cards.splice(2, 1);
+  edit.cards.push(F.newCard({ term: 'new', def: '4' }));
+  edit.title = 'Renamed';
+  F.putDeck(edit);
+  F.review(a, F.GOOD, T0);
+  assert.equal(F.putDeck(learn), true);
+  let now = F.getDeck(d.id);
+  assert.equal(now.title, 'Renamed');
+  assert.deepEqual(plain(now.cards.map((c) => [c.term, c.def])), [['a', 'edited'], ['b', '2'], ['new', '4']]);
+  assert.equal(now.cards[0].s.state, 'learning');
+  assert.equal(now.cards[1].star, true);
+  assert.equal(learn.cards[0], a, 'Learn keeps the card it is showing');
+  assert.equal(a.def, 'edited');
+  // Undo in Learn takes the progress back, and nothing else.
+  delete a.s;
+  F.review(b, F.GOOD, T0);
+  F.putDeck(learn);
+  now = F.getDeck(d.id);
+  assert.equal(now.cards[0].s, undefined);
+  assert.equal(now.cards[0].def, 'edited');
+  // The editor saves a tidied copy, again and again.
+  edit.cards[0].def = 'edited twice';
+  F.putDeck({ ...edit, cards: edit.cards.map((c) => ({ ...c })) }, edit);
+  F.review(b, F.GOOD, T0 + DAY);
+  F.putDeck(learn);
+  edit.desc = 'about';
+  F.putDeck({ ...edit, cards: edit.cards.map((c) => ({ ...c })) }, edit);
+  now = F.getDeck(d.id);
+  assert.deepEqual([now.desc, now.cards[0].def, now.cards[1].s.state], ['about', 'edited twice', 'review']);
+  // Deleted in one tab: the other does not bring it back.
+  F.removeDeck(d.id);
+  assert.equal(F.putDeck(learn), false);
+  assert.equal(F.getDeck(d.id), null);
+  store.clear();
+});
+
+test('a numeral, label or abbreviation is never a spelling slip', () => {
+  const ok = (given, expected) => F.check(given, expected).ok;
+  for (const [given, expected] of [['iron(III)', 'iron(II)'], ['iron (III) oxide', 'iron(II) oxide'], ['World War I', 'World War II'], ['World War II', 'World War I'],
+    ['Vitamin B', 'Vitamin D'], ['NADH', 'NADPH'], ['hepatitis B', 'Hepatitis C']]) assert.equal(ok(given, expected), false, `${given} for ${expected}`);
+  for (const [given, expected] of [['iron(ii)', 'iron(II)'], ['world war ii', 'World War II'], ['Wrold War II', 'World War II'], ['vitamn D', 'Vitamin D'], ['nadph', 'NADPH'],
+    ['mitochondira', 'mitochondria'], ['photosynthsis', 'PHOTOSYNTHESIS'], ['a volcanoe', 'A volcano'], ['iron', 'iron(II)']]) assert.equal(ok(given, expected), true, `${given} for ${expected}`);
 });

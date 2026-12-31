@@ -372,7 +372,12 @@
     var startBtn = modal.querySelector('[data-fsm-start]');
     var groupName = modal.querySelector('#fsmGroupName');
 
-    function close() { modal.remove(); }
+    function close() {
+      modal.remove();
+      if (window.FluxOverlays) window.FluxOverlays.pop('fsmPickerModal');
+    }
+    // On the shared stack, so Escape closes it like every other window.
+    if (window.FluxOverlays) window.FluxOverlays.push('fsmPickerModal', close);
     modal.addEventListener('click', function (ev) { if (ev.target === modal) close(); });
     modal.querySelector('[data-fsm-close]').addEventListener('click', close);
 

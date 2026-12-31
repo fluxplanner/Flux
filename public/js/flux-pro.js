@@ -863,6 +863,7 @@ document.addEventListener('keydown', e=>{
   if(e.metaKey || e.ctrlKey || e.altKey) return;
   const tag = (e.target && e.target.tagName||'').toLowerCase();
   if(tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+  if(e.target && e.target.closest && e.target.closest('.t84')) return; // typing on the calculator
   if(document.querySelector('.modal.show, .modal[style*="display: flex"]')) return;
   if(e.key === 'f' || e.key === 'F'){ e.preventDefault(); toggleFocusMode(); }
   else if(e.key === 'Escape' && document.body.dataset.fluxFocusMode === 'on'){ e.preventDefault(); toggleFocusMode(); }

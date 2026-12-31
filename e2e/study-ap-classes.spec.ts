@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoScenario, revealStudyToolByText } from './helpers';
+import { gotoScenario, revealStudyToolByText, showAllSubjects } from './helpers';
 
 /*
  * Course-level tools layered onto existing subjects.
@@ -41,6 +41,7 @@ test.describe('AP course tools sit on their parent subject', () => {
   test.beforeEach(async ({ page }) => {
     await gotoScenario(page, 'student-semester');
     await page.evaluate(() => (window as unknown as { nav: (t: string) => void }).nav('toolbox'));
+    await showAllSubjects(page);
     await expect(page.locator('.fsh-pill').first()).toBeVisible();
   });
 

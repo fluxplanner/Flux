@@ -239,6 +239,7 @@
     "public/js/flux-formula-sheet.js",
     "public/js/flux-study-cs.js",
     "public/js/flux-study-econ.js",
+    "public/js/flux-cite-format.js",
     "public/js/flux-study-english.js",
     "public/js/flux-study-rhetoric.js",
     "public/js/flux-study-literature.js",

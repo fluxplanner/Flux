@@ -56,3 +56,19 @@ test('saved Keyboard is cleaned: bad notes and clefs dropped, clefs stay with th
   assert.equal(bad.clef, 'auto');
   assert.deepEqual(Array.from(bad.played), []);
 });
+
+test('transposition is spelled by interval in both directions', () => {
+  vm.runInContext(readFileSync(new URL('../../public/js/flux-music-theory.js', import.meta.url), 'utf8'), sandbox);
+  const M = sandbox.window.FluxMusicTheory;
+  const move = (note, semis) => M.name(C.transposed(M.parse(note), semis));
+  assert.equal(move('C', 3), 'E\u266d', 'concert C for clarinet in A');
+  assert.equal(move('C', -3), 'A');
+  assert.equal(move('E\u266d', 2), 'F');
+  assert.equal(move('B', 9), 'G\u266f', 'concert B for alto saxophone');
+  assert.equal(move('F', -7), 'B\u266d');
+  assert.equal(move('E', 7), 'B');
+  // Every instrument: writing a note and then playing it gives the note back, spelling and all.
+  for (const [, semis] of C.TRANSPOSE) for (const note of ['C', 'D\u266d', 'D', 'E\u266d', 'E', 'F', 'F\u266f', 'G', 'A\u266d', 'A', 'B\u266d', 'B']) {
+    assert.equal(M.name(C.transposed(C.transposed(M.parse(note), -semis), semis)), note);
+  }
+});

@@ -14,6 +14,8 @@ const coreSrc = readFileSync(new URL('../../public/js/flux-tutor-core.js', impor
 const sandbox = { window: {}, URL };
 vm.createContext(sandbox);
 vm.runInContext(coreSrc, sandbox);
+// Marking shares Flashcards' rule for signs and numbers; teacher.html loads both.
+vm.runInContext(readFileSync(new URL('../../public/js/flux-flash-core.js', import.meta.url), 'utf8'), sandbox);
 const T = sandbox.window.FluxTutor;
 /** VM objects have the VM's prototypes; deepEqual wants plain ones. */
 const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -358,6 +360,23 @@ test('checkAnswer: a different word is never a spelling slip; the same words in 
   assert.equal(v('28 July 1914', '28 July 1915'), 'partial');
   const g = T.gradePracticeTest([{ id: 'p1', type: 'written', answer: '28 July 1914', accept: ['28 July 1914'], others: [] }], { p1: 'July 28, 1914' });
   assert.equal(g.right, 1);
+});
+
+test('checkAnswer: signs, decimals and charges are part of the answer, however it is written', () => {
+  const check = (answer, given) => T.checkAnswer({ type: 'written', answer, accept: [answer], others: [] }, given);
+  for (const [answer, given] of [
+    ['1.5', '15'], ['15', '1.5'], ['3.14', '314'], ['-5', '5'], ['5', '-5'], ['Na+', 'Na'], ['Na', 'Na+'], ['HCO3-', 'HCO3'], ['Ca2+', 'Ca+'], ['\u221e', '8'],
+    ['x-5', 'x5'], ['1/2', '12'], ['2^3', '23'], ['-5 metres', '5 metres'], ['1.5 metres', '5.1 metres'], ['(3, 4)', '(4, 3)'], ['3:1', '1:3'], ['x > y', 'x < y'],
+    ['mass \u00d7 acceleration', 'mass / acceleration'], ['iron(II)', 'iron(III)'], ['0.05', '0.5'],
+  ]) assert.ok(!T.isRight(check(answer, given).verdict), given + ' is not ' + answer);
+  assert.equal(check('-5 metres', '5 metres').score, 0, 'the words alone earn nothing when the sign is wrong');
+  for (const [answer, given] of [
+    ['1.5', '1.50'], ['0.5', '.5'], ['3.14', '3,14'], ['-5', '\u22125'], ['-5', 'minus 5'], ['-5 \u00b0C', '-5\u00b0C'], ['10,000', '10000'], ['\u221e', '\u221e'],
+    ['Na\u207a', 'na+'], ['Ca2+', 'Ca^2+'], ['CO\u2082', 'CO2'], ['x\u00b2', 'x^2'], ['F = ma', 'f=m*a'], ['Carbon-14', 'carbon 14'], ['B12', 'B-12'],
+    ['1914\u20131918', '1914-1918'], ['T-cell', 't cell'], ['self-esteem', 'self esteem'], ['28 July 1914', 'July 28, 1914'], ['Photosynthesis', 'photosynthsis'],
+  ]) assert.ok(T.isRight(check(answer, given).verdict), given + ' is right for ' + answer);
+  assert.equal(T.checkAnswer({ type: 'mc', answer: '5', options: ['5', '-5'] }, '-5').verdict, 'incorrect');
+  assert.equal(T.checkAnswer({ type: 'match', pairs: [{ conceptId: 'a', term: 'Na+' }, { conceptId: 'b', term: 'Na' }] }, { a: 'Na', b: 'Na' }).right, 1);
 });
 
 test('key terms: a first line is a title, labels and notation are not terms, and long vocabulary lists are kept whole', () => {

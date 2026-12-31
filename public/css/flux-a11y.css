@@ -59,6 +59,23 @@ html.flux-high-contrast.high-contrast {
   --border2: rgba(255, 255, 255, 0.5);
 }
 
+/* On a light background the strongest contrast is black, not white. */
+html.flux-high-contrast.flux-high-contrast-light body.high-contrast {
+  --text: #000000;
+  --muted: #333333;
+  --muted2: #262626;
+  --border: rgba(0, 0, 0, 0.5);
+  --border2: rgba(0, 0, 0, 0.7);
+}
+
+html.flux-high-contrast.flux-high-contrast-light body.high-contrast .card {
+  border-color: rgba(0, 0, 0, 0.5) !important;
+}
+
+html.flux-high-contrast.flux-high-contrast-light body.high-contrast .nav-item {
+  color: #111111 !important;
+}
+
 #fluxA11ySuiteCard {
   display: none;
 }

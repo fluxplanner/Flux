@@ -575,6 +575,32 @@
     r.appendChild(i); r.appendChild(x);
     return r;
   }
+  // By id: another tab or a sync may have reloaded the record while the
+  // window was open, and then the object it was opened with is not in it.
+  function put(list, rec) {
+    var i = data[list].findIndex(function (x) { return x.id === rec.id; });
+    if (i < 0) data[list].push(rec); else data[list][i] = rec;
+  }
+  function drop(list, id) {
+    data.gone[id] = Date.now();
+    data[list] = data[list].filter(function (x) { return x.id !== id; });
+  }
+  /* A dose already taken today stays taken when its time is changed: ticks
+     are kept by time, so it would otherwise ask for the same dose again. */
+  function moveTicks(id, before, next) {
+    var tk = data.taken[today()]; if (!tk) return;
+    var old = before.length ? before : [''], now = next.length ? next : [''];
+    var free = now.filter(function (t) { return old.indexOf(t) < 0; });
+    function mins(t) { return t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : 0; }
+    old.forEach(function (t) {
+      var at = tk[id + '@' + t];
+      if (now.indexOf(t) >= 0 || !free.length || !(at > 0)) return;
+      var to = free.reduce(function (a, b) { return Math.abs(mins(b) - mins(t)) < Math.abs(mins(a) - mins(t)) ? b : a; });
+      free.splice(free.indexOf(to), 1);
+      // The old tick is taken back, not removed, so a sync cannot return it.
+      tk[id + '@' + to] = at; tk[id + '@' + t] = -Date.now();
+    });
+  }
   function openMed(m) {
     editingMed = m;
     medForm.reset();
@@ -583,7 +609,7 @@
     var t = document.getElementById('medTimes'); t.textContent = '';
     var lbl = el('span', null, 'When to take it'); lbl.style.fontWeight = '600'; lbl.style.fontSize = '.92rem';
     t.appendChild(lbl);
-    ((m && m.times.length) ? m.times : ['08:00']).forEach(function (v) { t.appendChild(timeRow(v)); });
+    (m ? m.times : ['08:00']).forEach(function (v) { t.appendChild(timeRow(v)); });
     document.getElementById('medDel').hidden = !m;
     medDlg.showModal();
   }
@@ -595,12 +621,13 @@
       .filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
     var rec = { id: editingMed ? editingMed.id : uid(), name: medForm.name.value.trim(), dose: medForm.dose.value.trim(), times: times, note: medForm.note.value.trim(), at: Date.now() };
     if (!rec.name) return;
-    if (editingMed) data.meds[data.meds.indexOf(editingMed)] = rec; else data.meds.push(rec);
+    if (editingMed) moveTicks(rec.id, editingMed.times, rec.times);
+    put('meds', rec);
     save(); render(); toast('Saved');
   });
   document.getElementById('medDel').addEventListener('click', function () {
     if (!editingMed || !confirm('Delete ' + editingMed.name + '? Its ticks stay in your history.')) return;
-    data.gone[editingMed.id] = Date.now(); data.meds.splice(data.meds.indexOf(editingMed), 1);
+    drop('meds', editingMed.id);
     medDlg.close('cancel'); save(); render(); toast('Deleted');
   });
 
@@ -670,12 +697,12 @@
     var rec = { id: editingAppt ? editingAppt.id : uid(), title: apptForm.title.value.trim(), date: apptForm.date.value, time: apptForm.time.value,
       place: apptForm.place.value.trim(), bring: apptForm.bring.value.trim(), questions: draftQs, at: Date.now() };
     if (!rec.title || !rec.date) return;
-    if (editingAppt) data.appts[data.appts.indexOf(editingAppt)] = rec; else data.appts.push(rec);
+    put('appts', rec);
     save(); render(); toast('Saved');
   });
   document.getElementById('apptDel').addEventListener('click', function () {
     if (!editingAppt || !confirm('Delete ' + editingAppt.title + '?')) return;
-    data.gone[editingAppt.id] = Date.now(); data.appts.splice(data.appts.indexOf(editingAppt), 1);
+    drop('appts', editingAppt.id);
     apptDlg.close('cancel'); save(); render(); toast('Deleted');
   });
 
@@ -723,12 +750,12 @@
     if (msDlg.returnValue !== 'save') return;
     var rec = { id: editingMs ? editingMs.id : uid(), title: msForm.title.value.trim(), date: msForm.date.value, note: msForm.note.value.trim(), at: Date.now() };
     if (!rec.title || !rec.date) return;
-    if (editingMs) data.milestones[data.milestones.indexOf(editingMs)] = rec; else data.milestones.push(rec);
+    put('milestones', rec);
     save(); render(); toast('Milestone lit');
   });
   document.getElementById('msDel').addEventListener('click', function () {
     if (!editingMs || !confirm('Delete this milestone?')) return;
-    data.gone[editingMs.id] = Date.now(); data.milestones.splice(data.milestones.indexOf(editingMs), 1);
+    drop('milestones', editingMs.id);
     msDlg.close('cancel'); save(); render(); toast('Deleted');
   });
 

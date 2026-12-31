@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoScenario } from './helpers';
+import { gotoScenario, showAllSubjects } from './helpers';
 
 /*
  * The sliding highlight behind the active Study Tools sub-tab must actually sit
@@ -48,6 +48,7 @@ test('an icon turning into an SVG does not change its tab width', async ({ page 
   await page.setViewportSize({ width: 1280, height: 900 });
   await gotoScenario(page, 'student-semester');
   await page.evaluate(() => (window as unknown as { nav: (t: string) => void }).nav('toolbox'));
+  await showAllSubjects(page);
   await expect(page.locator('#fshChemTabs')).toBeVisible();
 
   for (const sid of ['art', 'psychology', 'biology']) {
@@ -109,6 +110,7 @@ test('the highlight slides between sub-tabs rather than jumping', async ({ page 
   await page.setViewportSize({ width: 1280, height: 900 });
   await gotoScenario(page, 'student-semester');
   await page.evaluate(() => (window as unknown as { nav: (t: string) => void }).nav('toolbox'));
+  await showAllSubjects(page);
   await expect(page.locator('#fshChemTabs')).toBeVisible();
 
   const res = await page.evaluate(async () => {
@@ -176,6 +178,7 @@ test('the highlight sits under the tab it highlights, on every sub-tab of every 
   await page.setViewportSize({ width: 1280, height: 900 });
   await gotoScenario(page, 'student-semester');
   await page.evaluate(() => (window as unknown as { nav: (t: string) => void }).nav('toolbox'));
+  await showAllSubjects(page);
   await expect(page.locator('#toolbox.panel.active')).toBeVisible();
   await expect(page.locator('#fshChemTabs')).toBeVisible();
 
@@ -289,6 +292,7 @@ test('the unit highlight slides between units rather than jumping', async ({ pag
   await page.setViewportSize({ width: 1280, height: 900 });
   await gotoScenario(page, 'student-semester');
   await page.evaluate(() => (window as unknown as { nav: (t: string) => void }).nav('toolbox'));
+  await showAllSubjects(page);
   await expect(page.locator('#fshChemTabs')).toBeVisible();
 
   const res = await page.evaluate(async () => {
@@ -369,6 +373,7 @@ test('rapid umbrella switching builds one panel, not one per click', async ({ pa
   await page.setViewportSize({ width: 1280, height: 900 });
   await gotoScenario(page, 'student-semester');
   await page.evaluate(() => (window as unknown as { nav: (t: string) => void }).nav('toolbox'));
+  await showAllSubjects(page);
   await expect(page.locator('#fshGroups')).toBeVisible();
   await page.waitForTimeout(600);
 

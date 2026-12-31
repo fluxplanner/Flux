@@ -45,6 +45,11 @@
         + '<td><button type="button" class="ft-btn small" data-delr="' + i + '" aria-label="Remove mark">✕</button></td></tr>';
     }).join('');
   }
+  /* New category names in the marks' menus, without rebuilding the rows: the
+     change comes from leaving a box, maybe for a mark the person is going to. */
+  function drawCatMenus() {
+    T.$$('#scRows select[data-k="cat"]').forEach(function (m) { m.innerHTML = opt(st.rows[+m.getAttribute('data-r')].cat); });
+  }
   function totals() {
     var real = grade(st.rows.filter(function (r) { return !r.wi; })), wi = grade(st.rows);
     var hasWi = st.rows.some(function (r) { return r.wi; });
@@ -66,8 +71,9 @@
   }
   function drawClass() { drawCats(); drawRows(); totals(); }
 
-  /* GPA */
-  var LETTERS = [['A+', 97, 4.0], ['A', 93, 4.0], ['A-', 90, 3.7], ['B+', 87, 3.3], ['B', 83, 3.0], ['B-', 80, 2.7], ['C+', 77, 2.3], ['C', 73, 2.0], ['C-', 70, 1.7], ['D+', 67, 1.3], ['D', 65, 1.0], ['F', 0, 0]];
+  /* GPA. D- has no percentage of its own here (NaN never matches), so typed
+     percentages keep the bands they had. */
+  var LETTERS = [['A+', 97, 4.0], ['A', 93, 4.0], ['A-', 90, 3.7], ['B+', 87, 3.3], ['B', 83, 3.0], ['B-', 80, 2.7], ['C+', 77, 2.3], ['C', 73, 2.0], ['C-', 70, 1.7], ['D+', 67, 1.3], ['D', 65, 1.0], ['D-', NaN, 0.7], ['F', 0, 0]];
   function points(g, lvl, scale) {
     if (scale === 'ib') { var n = Math.round(num(g)); return n >= 1 && n <= 7 ? n : NaN; }
     var s = String(g).trim().toUpperCase(), base = NaN;
@@ -104,7 +110,7 @@
     else if (t.hasAttribute('data-r')) st.rows[+t.getAttribute('data-r')][k] = v;
     else if (t.hasAttribute('data-g')) st.gpa[+t.getAttribute('data-g')][k] = v;
     save();
-    if (t.hasAttribute('data-g')) drawGpa(); else { if (t.hasAttribute('data-c')) drawCats(); totals(); }
+    if (t.hasAttribute('data-g')) drawGpa(); else { if (t.hasAttribute('data-c')) { drawCats(); drawCatMenus(); } totals(); }
   });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -118,8 +124,9 @@
     save(); drawClass(); drawGpa();
   });
   ['#tgGoal', '#tgCat', '#tgMax'].forEach(function (s) { $(s).addEventListener('input', totals); $(s).addEventListener('change', totals); });
-  $('#gpScale').addEventListener('change', function () { save(); drawGpa(); });
+  $('#gpScale').addEventListener('change', function () { drawGpa(); save(); });
   if (st.gpaScale) $('#gpScale').value = st.gpaScale;
   if (!st.rows.length) st.rows.push({ name: '', cat: 0, s: '', m: 100, wi: false });
   drawClass(); drawGpa();
+  window.fluxScore = { points: points };
 })();

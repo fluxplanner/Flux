@@ -885,7 +885,7 @@
             : notes
                 .map(
                   (n) => `
-          <div class="card" style="margin-bottom:10px;cursor:pointer" data-mn-id="${esc(n.id)}">
+          <div class="card" style="margin-bottom:10px;cursor:pointer" data-mn-id="${esc(n.id)}" role="button" tabindex="0">
             <div style="font-weight:800">${esc(n.title)}</div>
             <div style="font-size:.75rem;color:var(--muted2)">${esc(String(n.meeting_date))}</div>
           </div>`
@@ -893,48 +893,93 @@
                 .join('')
         }
       </div>`;
-    el.querySelector('#mnNew')?.addEventListener('click', openNewMeetingNoteModal);
+    el.querySelector('#mnNew')?.addEventListener('click', () => openNewMeetingNoteModal());
+    el.querySelectorAll('[data-mn-id]').forEach((card) => {
+      const open = () => openNewMeetingNoteModal(notes.find((n) => String(n.id) === card.dataset.mnId));
+      card.addEventListener('click', open);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      });
+    });
   }
 
-  function openNewMeetingNoteModal() {
+  /** A new note, or with `note` (a meeting_notes row) that note, to read, change or delete. */
+  function openNewMeetingNoteModal(note) {
     if (document.getElementById('mnModalRoot')) return;
+    const existing = note && note.id ? note : null;
     const root = document.createElement('div');
     root.id = 'mnModalRoot';
     root.style.cssText =
       'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:6200;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;backdrop-filter:blur(8px)';
     root.innerHTML = `
-      <div style="background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:22px;width:100%;max-width:520px;margin-top:24px">
-        <h3 style="font-size:1rem;font-weight:800;margin-bottom:14px">New meeting note</h3>
-        <div class="mrow"><label>Title *</label><input id="mn_title" placeholder="PLC, IEP, …"></div>
-        <div class="mrow"><label>Date</label><input id="mn_date" type="date" value="${localDay()}"></div>
-        <div class="mrow"><label>Notes</label><textarea id="mn_body" style="min-height:100px;resize:none"></textarea></div>
+      <div role="dialog" aria-modal="true" aria-labelledby="mn_heading" style="background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:22px;width:100%;max-width:520px;margin-top:24px">
+        <h3 id="mn_heading" style="font-size:1rem;font-weight:800;margin-bottom:14px">${existing ? 'Meeting note' : 'New meeting note'}</h3>
+        <div class="mrow"><label for="mn_title">Title *</label><input id="mn_title" placeholder="PLC, IEP, …" value="${esc(existing?.title || '')}"></div>
+        <div class="mrow"><label for="mn_date">Date</label><input id="mn_date" type="date" value="${esc(existing ? String(existing.meeting_date || '').slice(0, 10) : localDay())}"></div>
+        <div class="mrow"><label for="mn_body">Notes</label><textarea id="mn_body" style="min-height:${existing ? 200 : 100}px;resize:vertical"></textarea></div>
         <button type="button" id="mn_save" class="edu-action-btn primary" style="width:100%;margin-top:10px">Save</button>
+        ${existing ? '<button type="button" id="mn_delete" class="onboard-skip-btn" style="width:100%;margin-top:8px;color:var(--red)">Delete note</button>' : ''}
         <button type="button" id="mn_cancel" class="onboard-skip-btn" style="width:100%;margin-top:8px">Cancel</button>
       </div>`;
     document.body.appendChild(root);
-    root.addEventListener('click', (e) => {
-      if (e.target === root) root.remove();
+    const titleEl = root.querySelector('#mn_title');
+    const dateEl = root.querySelector('#mn_date');
+    const bodyEl = root.querySelector('#mn_body');
+    bodyEl.value = existing?.body || '';
+    const before = [titleEl.value, dateEl.value, bodyEl.value].join('\n');
+    const close = () => { root.remove(); window.FluxOverlays?.pop('mnModalRoot'); };
+    // Leaving with typed text is easy to do by accident: a tap outside, or Escape.
+    const leave = () => {
+      if ([titleEl.value, dateEl.value, bodyEl.value].join('\n') !== before && !confirm('Close without saving this note?')) return;
+      close();
+    };
+    window.FluxOverlays?.push('mnModalRoot', () => {
+      leave();
+      // Kept open: Escape has to find it again.
+      if (root.isConnected) setTimeout(() => window.FluxOverlays?.push('mnModalRoot', leave), 0);
     });
-    root.querySelector('#mn_cancel').addEventListener('click', () => root.remove());
-    root.querySelector('#mn_save').addEventListener('click', async () => {
+    const failed = (what, error) => {
+      console.warn('[Flux] meeting_notes ' + what + ' failed', error);
+      if (typeof showToast === 'function') showToast('Could not ' + what + ' the note: ' + (error.message || 'try again'), 'error');
+    };
+    root.addEventListener('click', (e) => {
+      if (e.target === root) leave();
+    });
+    root.querySelector('#mn_cancel').addEventListener('click', close);
+    root.querySelector('#mn_save').addEventListener('click', async (e) => {
       const client = sb();
-      const title = root.querySelector('#mn_title')?.value?.trim();
-      if (!client || !title) return;
-      const { error } = await client.from('meeting_notes').insert({
-        user_id: currentUser.id,
-        title,
-        meeting_date: root.querySelector('#mn_date')?.value || localDay(),
-        body: root.querySelector('#mn_body')?.value?.trim() || null,
-      });
-      if (error) {
-        console.warn('[Flux] meeting_notes insert failed', error);
-        if (typeof showToast === 'function') showToast('Could not save notes: ' + (error.message || 'try again'), 'error');
+      const title = titleEl.value.trim();
+      if (!title) {
+        titleEl.focus();
+        if (typeof showToast === 'function') showToast('Give the note a title first.', 'info');
         return;
       }
-      root.remove();
+      if (!client) return;
+      const row = { title, meeting_date: dateEl.value || localDay(), body: bodyEl.value.trim() || null };
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const { error } = existing
+        ? await client.from('meeting_notes').update({ ...row, updated_at: new Date().toISOString() }).eq('id', existing.id).eq('user_id', currentUser.id)
+        : await client.from('meeting_notes').insert({ user_id: currentUser.id, ...row });
+      btn.disabled = false;
+      if (error) { failed('save', error); return; }
+      close();
       if (typeof showToast === 'function') showToast('Saved', 'success');
       renderMeetingNotesPanel();
     });
+    root.querySelector('#mn_delete')?.addEventListener('click', async (e) => {
+      const client = sb();
+      if (!client || !confirm('Delete this meeting note? This cannot be undone.')) return;
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const { error } = await client.from('meeting_notes').delete().eq('id', existing.id).eq('user_id', currentUser.id);
+      btn.disabled = false;
+      if (error) { failed('delete', error); return; }
+      close();
+      if (typeof showToast === 'function') showToast('Note deleted', 'success');
+      renderMeetingNotesPanel();
+    });
+    titleEl.focus();
   }
 
   async function renderPDPanel() {
@@ -966,7 +1011,8 @@
           </div>
         </div>
         ${(items || []).map((i) => {
-          const typeLabel = { course:'Course', workshop:'Workshop', conference:'Conference', observation:'Observation', book:'Book', other:'Other' }[i.pd_type] || (i.pd_type || 'Other');
+          const typeLabel = { course:'Course', workshop:'Workshop', conference:'Conference', webinar:'Webinar', certification:'Certification', book:'Book', other: i.notes === PD_OBSERVATION ? PD_OBSERVATION : 'Other' }[i.pd_type] || (i.pd_type || 'Other');
+          const day = i.end_date || i.start_date;
           const statusColor = i.status === 'completed' ? 'var(--green)' : i.status === 'in_progress' ? 'var(--accent)' : 'var(--muted2)';
           return `<div class="card flux-wb-card" style="margin-bottom:8px;display:flex;align-items:flex-start;gap:12px">
             <div style="flex:1;min-width:0">
@@ -976,13 +1022,25 @@
                 <span>·</span>
                 <span class="pd-type-badge ${esc(i.pd_type || 'other')}">${esc(typeLabel)}</span>
                 ${i.hours ? `<span>· ${i.hours}h</span>` : ''}
-                ${i.completed_date ? `<span>· ${esc(i.completed_date)}</span>` : ''}
+                ${day ? `<span>· ${esc(day)}</span>` : ''}
               </div>
             </div>
           </div>`;
         }).join('') || `<div style="text-align:center;padding:24px;color:var(--muted2)"><div class="flux-empty-icon" style="font-size:1.8rem;margin-bottom:8px"></div><div style="font-size:.85rem">No PD activities yet — add your first one above.</div></div>`}
       </div>`;
     el.querySelector('#pdAdd')?.addEventListener('click', openAddPDModal);
+  }
+
+  /* The table has start_date and end_date, and no "observation" type: sending
+     anything else is refused, and the entry was never saved. */
+  const PD_OBSERVATION = 'Peer observation';
+  function pdRowFields(type, status, date) {
+    const observed = type === 'observation';
+    return {
+      pd_type: observed ? 'other' : type || 'course',
+      notes: observed ? PD_OBSERVATION : null,
+      [status === 'completed' ? 'end_date' : 'start_date']: date || null,
+    };
   }
 
   function openAddPDModal() {
@@ -1044,8 +1102,7 @@
         title,
         hours: parseFloat(r.querySelector('#pd_hours')?.value) || 0,
         status: r.querySelector('#pd_status')?.value || 'completed',
-        pd_type: r.querySelector('#pd_type')?.value || 'course',
-        completed_date: r.querySelector('#pd_date')?.value || null,
+        ...pdRowFields(r.querySelector('#pd_type')?.value, r.querySelector('#pd_status')?.value, r.querySelector('#pd_date')?.value),
       });
       if (pdErr) {
         console.warn('[Flux] professional_development insert failed', pdErr);
@@ -1678,22 +1735,22 @@
       <div class="card">
         <h3>Professional details</h3>
         <p style="font-size:.78rem;color:var(--muted2);margin:-8px 0 12px">Room, department, and contact info. Also editable under <strong>School Info</strong> in Work mode.</p>
-        <div class="mrow"><label for="tsiDepartment">Department</label>
-          <input id="tsiDepartment" type="text" placeholder="e.g. Math, Counseling" value="${esc(info.department || '')}">
+        <div class="mrow"><label for="tspDepartment">Department</label>
+          <input id="tspDepartment" type="text" placeholder="e.g. Math, Counseling" value="${esc(info.department || '')}">
         </div>
-        <div class="mrow"><label for="tsiRoom">Room</label>
-          <input id="tsiRoom" type="text" placeholder="e.g. 204" value="${esc(info.room || '')}">
+        <div class="mrow"><label for="tspRoom">Room</label>
+          <input id="tspRoom" type="text" placeholder="e.g. 204" value="${esc(info.room || '')}">
         </div>
-        <div class="mrow"><label for="tsiOfficeHours">Office / prep hours</label>
-          <input id="tsiOfficeHours" type="text" placeholder="Mon-Wed 3:00-4:00pm" value="${esc(info.officeHours || '')}">
+        <div class="mrow"><label for="tspOfficeHours">Office / prep hours</label>
+          <input id="tspOfficeHours" type="text" placeholder="Mon-Wed 3:00-4:00pm" value="${esc(info.officeHours || '')}">
         </div>
-        <div class="mrow"><label for="tsiPronouns">Pronouns (optional)</label>
-          <input id="tsiPronouns" type="text" value="${esc(info.pronouns || '')}">
+        <div class="mrow"><label for="tspPronouns">Pronouns (optional)</label>
+          <input id="tspPronouns" type="text" value="${esc(info.pronouns || '')}">
         </div>
-        <div class="mrow"><label for="tsiWebsite">Class website</label>
-          <input id="tsiWebsite" type="url" placeholder="https://example.com" value="${esc(info.website || '')}">
+        <div class="mrow"><label for="tspWebsite">Class website</label>
+          <input id="tspWebsite" type="url" placeholder="https://example.com" value="${esc(info.website || '')}">
         </div>
-        <button id="tsiSaveBtn" type="button" style="width:100%;margin-top:10px" onclick="typeof saveTeacherSchoolInfo==='function'&&saveTeacherSchoolInfo()">Save details</button>
+        <button id="tspSaveBtn" type="button" style="width:100%;margin-top:10px" onclick="typeof saveTeacherSchoolInfo==='function'&&saveTeacherSchoolInfo('tsp')">Save details</button>
       </div>
       <div class="card">
         <h3>Workspace activity</h3>

@@ -8,12 +8,14 @@
  *   1. STATIC: reverse-map FluxI18n.STRINGS (which already ships real es/fr/ar
  *      translations) into source-English → target-phrase dictionaries, then
  *      translate matching text nodes directly.
- *   2. AI FALLBACK (optional): batch any visible English strings the static map
- *      doesn't cover through the Flux AI proxy, cache results in localStorage
- *      keyed by (locale, text). Off unless enable_locale_ai_fallback flag is on.
- *   3. LIVE: a cooperative MutationObserver re-translates nodes Flux renders
+ *   2. LIVE: a cooperative MutationObserver re-translates nodes Flux renders
  *      after the initial pass. We tag translated nodes + skip our own writes to
  *      avoid feedback loops.
+ *
+ * Only the built-in dictionary is used and nothing leaves the device. It used to
+ * send every phrase it did not know to Flux AI by itself, and could not tell a
+ * label from a task name, a class or a message, so it sent those too. Phrases
+ * the dictionary lacks stay in English.
  *
  * Translation is reversible: we stash each node's original English in a WeakMap,
  * so switching back to English restores source text without a reload.
@@ -22,13 +24,13 @@
  *   .translatePage(locale?)   translate the whole document to locale (or current)
  *   .restoreEnglish()         undo all translations in place
  *   .refresh()                re-run on current locale (after big re-renders)
- *   .stats()                  { applied, missed, cached }  (debugging)
+ *   .stats()                  { applied, missed, misses }  (debugging)
  * ──────────────────────────────────────────────────────────────────────────── */
 (function () {
   'use strict';
 
-  const AI_FALLBACK_FLAG = 'enable_locale_ai_fallback';
-  const CACHE_PREFIX = 'flux_i18n_aicache_v1_'; // + locale
+  // Left by the version that sent phrases to Flux AI; it can hold people's own text.
+  const OLD_AI_CACHE = /flux_i18n_aicache_v1_/;
 
   // Attributes/props whose *value* is user-visible and worth translating.
   const ATTR_TARGETS = ['placeholder', 'title', 'aria-label'];
@@ -38,16 +40,27 @@
     'SCRIPT', 'STYLE', 'CODE', 'PRE', 'KBD', 'SAMP', 'TEXTAREA', 'INPUT',
     'SELECT', 'OPTION', 'NOSCRIPT', 'SVG', 'PATH', 'CANVAS', 'VIDEO', 'AUDIO',
   ]);
-  // Skip subtrees explicitly marked do-not-translate (user content, monospace data).
-  const SKIP_SELECTOR = '[data-no-i18n], [translate="no"], .notranslate, .mono, [contenteditable="true"], #aiInput, .ai-input-field';
+  // Skip subtrees marked do-not-translate, monospace data, and wherever other people's words are shown.
+  const SKIP_SELECTOR = [
+    '[data-no-i18n]', '[translate="no"]', '.notranslate', '.mono', '[contenteditable="true"]', '#aiInput', '.ai-input-field',
+    // staff messages
+    '.fsm-msg-bubble', '.fsm-msg-sender', '.fsm-convo-title', '.fsm-convo-preview', '.fsm-thread-title', '.fsm-person-name',
+    // message previews, submissions and announcements
+    '.msg-preview', '.tmsg-name', '.tmsg-preview', '.tsub-student', '.tsub-task', '.tann-title', '.tdue-title', '.ca-title',
+    // classes, counselors, appointments and meeting notes
+    '.class-name', '.class-meta', '.counselor-name', '.counselor-bio', '.appt-reason', '.appt-notes', '.cm-note-title', '.cm-note-body',
+    '[data-mn-id]', '.ao-walk-name', '.ao-walk-meta', '.ao-sub-name', '.ao-sub-cover', '.ao-sub-meta', '.ao-dir-name', '.ao-dir-meta',
+    // names of people, tasks and notes
+    '#sidebarName', '#mobName', '.task-text', '.note-title', '.dash-mob-task-name', '.flux-gap-row-name', '.task-folder',
+  ].join(', ');
 
   const originals = new WeakMap();   // textNode → original English
   const attrOriginals = new WeakMap(); // element → { attr: originalValue }
   let _observer = null;
   let _currentLocale = 'en-US';
   let _dict = null;                  // active source→target map
-  let _stats = { applied: 0, missed: 0, cached: 0 };
-  let _misses = new Set();           // uncovered English phrases (for AI fallback)
+  let _stats = { applied: 0, missed: 0 };
+  let _misses = new Set();           // uncovered English phrases (for stats)
   let _writing = false;             // guard so observer ignores our own writes
 
   /* ───────── helpers ───────── */
@@ -55,9 +68,6 @@
   function fi() { return window.FluxI18n; }
   function localeEnabled() {
     try { return !!(fi() && fi().enabled && fi().enabled()); } catch (_) { return false; }
-  }
-  function aiFallbackEnabled() {
-    try { return !!window.FluxFeatureFlags?.isEnabled(AI_FALLBACK_FLAG, false); } catch (_) { return false; }
   }
   function norm(s) {
     // Normalize whitespace for matching but remember original spacing separately.
@@ -90,32 +100,42 @@
     return map;
   }
 
-  /* ───────── AI cache ───────── */
+  /* ───────── text people wrote ─────────
+     A task called "Close" or a class called "Study" is a name, not a button,
+     and stays as it was typed. SKIP_SELECTOR covers the places that show other
+     people's words; for the person's own, a phrase that is about to be
+     translated is first looked up in their planner. */
+  const OWN_FIELDS = ['tasks', 'notes', 'classes', 'events', 'weeklyEvents', 'habits', 'goals', 'colleges',
+    'extras', 'ecSchools', 'ecGoals', 'schoolInfo', 'profile', 'teacherClasses', 'teacherNotes', 'readingLog',
+    'flashDecks', 'countdown', 'smartLists', 'citationHelper', 'timeTools', 'mindMapTasks', 'recurringSeries'];
+  const OWN_PROPS = /^(name|title|text|label|subject|teacher|room|location|notes?|body|desc|description|front|back|author|quote|school|counselor|locker|students|subtasks)$/;
+  let _own = null;                 // phrases the person wrote; rebuilt for each pass that needs it
 
-  function loadCache(localeId) {
+  function ownPhrases() {
+    if (_own) return _own;
+    const out = new Set();
+    const take = (v, wrote, depth) => {
+      if (typeof v === 'string') { if (wrote && v.length <= 200) out.add(norm(v)); return; }
+      if (!v || typeof v !== 'object' || depth > 6) return;
+      if (Array.isArray(v)) v.forEach((x) => take(x, wrote, depth + 1));
+      else Object.keys(v).forEach((k) => take(v[k], OWN_PROPS.test(k), depth + 1));
+    };
     try {
-      const raw = (window.FluxStorage && window.FluxStorage.load)
-        ? window.FluxStorage.load(CACHE_PREFIX + localeId, null)
-        : JSON.parse(localStorage.getItem(CACHE_PREFIX + localeId) || 'null');
-      return raw && typeof raw === 'object' ? raw : {};
-    } catch (_) { return {}; }
-  }
-  function saveCache(localeId, obj) {
-    try {
-      if (window.FluxStorage && window.FluxStorage.save) window.FluxStorage.save(CACHE_PREFIX + localeId, obj);
-      else localStorage.setItem(CACHE_PREFIX + localeId, JSON.stringify(obj));
+      const data = typeof window.getCloudPayload === 'function' ? window.getCloudPayload() : {};
+      OWN_FIELDS.forEach((k) => take(data[k], false, 0));
     } catch (_) {}
+    _own = out;
+    return out;
   }
 
   /* ───────── core: translate one text string ───────── */
 
-  function translateText(text, dict, cache) {
+  function translateText(text, dict) {
     const key = norm(text);
     if (!key) return null;
     // Don't translate pure numbers, codes, times, single punctuation.
     if (/^[\d\s.,:;!?%$#@()\-+/*=]+$/.test(key)) return null;
-    if (dict.has(key)) { _stats.applied++; return reSpace(text, dict.get(key)); }
-    if (cache && cache[key]) { _stats.cached++; return reSpace(text, cache[key]); }
+    if (dict.has(key) && !ownPhrases().has(key)) { _stats.applied++; return reSpace(text, dict.get(key)); }
     _stats.missed++;
     _misses.add(key);
     return null;
@@ -155,7 +175,7 @@
     return false;
   }
 
-  function walkAndTranslate(root, dict, cache) {
+  function walkAndTranslate(root, dict) {
     if (!root) return;
     // 1) Text nodes
     const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -171,7 +191,7 @@
     textNodes.forEach((n) => {
       if (!originals.has(n)) originals.set(n, n.nodeValue);
       const src = originals.get(n);
-      const out = translateText(src, dict, cache);
+      const out = translateText(src, dict);
       if (out != null && out !== n.nodeValue) n.nodeValue = out;
     });
 
@@ -193,7 +213,7 @@
         let store = attrOriginals.get(el);
         if (!store) { store = {}; attrOriginals.set(el, store); }
         if (!(attr in store)) store[attr] = v;
-        const out = translateText(store[attr], dict, cache);
+        const out = translateText(store[attr], dict);
         if (out != null && out !== v) el.setAttribute(attr, out.trim());
       });
     });
@@ -207,16 +227,12 @@
     if (/^en/i.test(locale)) { restoreEnglish(); startObserver(); return; }
     if (!localeEnabled()) return;
     _dict = buildDict(locale);
-    const cache = loadCache(locale);
-    _stats = { applied: 0, missed: 0, cached: 0 };
+    _stats = { applied: 0, missed: 0 };
     _misses = new Set();
+    _own = null;
     _writing = true;
-    try { walkAndTranslate(document.body, _dict, cache); } finally { _writing = false; }
+    try { walkAndTranslate(document.body, _dict); } finally { _writing = false; }
     startObserver();
-    // Fire AI fallback for misses if enabled (async, best-effort).
-    if (aiFallbackEnabled() && _misses.size) {
-      scheduleAIFallback(locale);
-    }
   }
 
   function restoreEnglish() {
@@ -260,7 +276,6 @@
       if (_writing) return;                 // ignore our own writes
       if (/^en/i.test(_currentLocale)) return;
       if (!_dict) return;
-      const cache = loadCache(_currentLocale);
       const roots = new Set();
       mutations.forEach((m) => {
         if (m.type === 'childList') {
@@ -272,16 +287,17 @@
         }
       });
       if (!roots.size) return;
+      _own = null;
       _writing = true;
       try {
         roots.forEach((node) => {
           if (node.nodeType === 3) {
             if (shouldSkip(node)) return;
             if (!originals.has(node)) originals.set(node, node.nodeValue);
-            const out = translateText(originals.get(node), _dict, cache);
+            const out = translateText(originals.get(node), _dict);
             if (out != null && out !== node.nodeValue) node.nodeValue = out;
           } else {
-            walkAndTranslate(node, _dict, cache);
+            walkAndTranslate(node, _dict);
           }
         });
       } finally { _writing = false; }
@@ -294,87 +310,6 @@
     _observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
-  /* ───────── AI batch fallback (optional, cached) ───────── */
-
-  let _aiTimer = null;
-  let _aiInFlight = false;          // don't overlap requests
-  let _aiFailures = 0;             // consecutive failures → circuit breaker
-  let _aiDisabledUntil = 0;       // timestamp; skip fallback until then
-  const AI_MAX_FAILURES = 3;
-  const AI_BACKOFF_MS = 5 * 60 * 1000; // 5 min cool-off after repeated failures
-  const _aiSent = new Set();       // phrases already sent this session (don't resend)
-
-  function scheduleAIFallback(locale) {
-    if (Date.now() < _aiDisabledUntil) return; // circuit open
-    clearTimeout(_aiTimer);
-    _aiTimer = setTimeout(() => runAIFallback(locale), 800);
-  }
-
-  async function runAIFallback(locale) {
-    if (_aiInFlight) return;
-    if (Date.now() < _aiDisabledUntil) return;
-    const url = (window.API && window.API.ai) || '';
-    if (!url || !_misses.size) return;
-    const cache = loadCache(locale);
-    // Only send phrases we don't already have cached AND haven't sent this
-    // session (prevents re-sending strings the model returned untranslated).
-    const pending = [..._misses].filter((p) => !cache[p] && !_aiSent.has(p)).slice(0, 60);
-    if (!pending.length) return;
-    pending.forEach((p) => _aiSent.add(p));
-    const langName = ({ 'es-US': 'Spanish', 'fr-FR': 'French', 'ar-SA': 'Arabic' })[locale] || locale;
-    _aiInFlight = true;
-    try {
-      const headers = (typeof window.fluxAuthHeaders === 'function')
-        ? await window.fluxAuthHeaders() : { 'Content-Type': 'application/json' };
-      const sys = `You are a UI string translator. Translate each numbered English UI string to ${langName}. Keep it short and natural for an app interface. Preserve any {placeholder} tokens, punctuation, and emoji exactly. Respond ONLY with a JSON object mapping the original string to its translation. No commentary.`;
-      const userMsg = pending.map((p, i) => `${i + 1}. ${p}`).join('\n');
-      const res = await fetch(url, {
-        method: 'POST', headers,
-        body: JSON.stringify({ system: sys, messages: [{ role: 'user', content: userMsg }] }),
-      });
-      if (!res.ok) {
-        // Track failures; open the circuit after repeated errors so we stop
-        // hammering a broken/rate-limited endpoint.
-        _aiFailures++;
-        if (_aiFailures >= AI_MAX_FAILURES) {
-          _aiDisabledUntil = Date.now() + AI_BACKOFF_MS;
-          _aiFailures = 0;
-          console.warn('[FluxI18nDOM] AI translation fallback paused 5m after repeated errors');
-        }
-        _aiInFlight = false;
-        return;
-      }
-      _aiFailures = 0; // success resets the breaker
-      const data = await res.json().catch(() => null);
-      const txt = data && data.content && data.content[0] && data.content[0].text;
-      if (txt) {
-        let parsed = null;
-        try {
-          const jsonStart = txt.indexOf('{');
-          const jsonEnd = txt.lastIndexOf('}');
-          if (jsonStart >= 0 && jsonEnd > jsonStart) parsed = JSON.parse(txt.slice(jsonStart, jsonEnd + 1));
-        } catch (_) { parsed = null; }
-        if (parsed && typeof parsed === 'object') {
-          let added = 0;
-          Object.keys(parsed).forEach((k) => {
-            const nk = norm(k);
-            if (nk && typeof parsed[k] === 'string' && parsed[k].trim()) { cache[nk] = parsed[k].trim(); added++; }
-          });
-          if (added) {
-            saveCache(locale, cache);
-            refresh(); // re-run so freshly-cached strings get applied
-          }
-        }
-      }
-    } catch (_) {
-      // Network/parse error — count toward the circuit breaker too.
-      _aiFailures++;
-      if (_aiFailures >= AI_MAX_FAILURES) { _aiDisabledUntil = Date.now() + AI_BACKOFF_MS; _aiFailures = 0; }
-    } finally {
-      _aiInFlight = false;
-    }
-  }
-
   /* ───────── wire to locale changes + boot ───────── */
 
   document.addEventListener('flux-locale-change', (e) => {
@@ -382,7 +317,12 @@
     translatePage(loc);
   });
 
+  function forgetOldAiCache() {
+    try { Object.keys(localStorage).filter((k) => OLD_AI_CACHE.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (_) {}
+  }
+
   function boot() {
+    forgetOldAiCache();
     if (!localeEnabled()) return;
     const loc = (fi() && fi().getLocale && fi().getLocale()) || 'en-US';
     if (!/^en/i.test(loc)) {

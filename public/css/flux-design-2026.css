@@ -747,3 +747,12 @@ h2.fx-head-date { font-size: 2em; margin: .67em 0; }
 }
 /* Nothing to mark done until there are sub-tasks. */
 #editModal #editSubtasks:placeholder-shown + .btn-sec { display: none; }
+
+/* ── Phone: the three task buttons share one row ────────────────────────────
+   Stacked, they pushed the first task most of a screen down. They still wrap
+   on the narrowest phones rather than squeeze. */
+@media (max-width: 768px) {
+  #dashboard .dash-toolbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  #dashboard .dash-toolbar-views:not(:has(button)) { display: none !important; }
+  #dashboard .dash-toolbar > .pw-entry { flex: 1 1 auto; justify-content: center; padding-inline: 10px; white-space: nowrap; }
+}

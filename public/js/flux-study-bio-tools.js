@@ -34,7 +34,11 @@
     const label = (t, first) => `<div class="fsh-label"${first ? '' : ' style="margin-top:16px"'}><span>${esc(t)}</span></div>`;
     const fig = (drawing, caption) => `<div class="fsh-card" style="padding:14px;margin-top:10px;background:rgba(255,255,255,.03)">
       ${drawing}${caption ? `<div class="fsh-note" style="margin-top:8px">${caption}</div>` : ''}</div>`;
-    const num = (id) => parseFloat((document.getElementById(id) || {}).value);
+    /* The number boxes in one go: blank is null. If one cannot be read, the
+       reason goes in the output line and there is nothing to work with. */
+    const nums = (out, ...ids) => {
+      try { return ids.map((id) => H.helpers.readBox((document.getElementById(id) || {}).value)); } catch (e) { out.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; return null; }
+    };
 
     /* One place for the SVG boilerplate. Strokes take their colour from the
        hub's own custom properties rather than fixed greys, so every diagram
@@ -98,8 +102,9 @@
 
       document.getElementById('mgGo').addEventListener('click', () => {
         const out = document.getElementById('mgOut');
-        const I = num('mgI'), A = num('mgA'), M = num('mgM');
-        const blanks = [['image', I], ['actual', A], ['magnification', M]].filter((x) => !isFinite(x[1]));
+        const got = nums(out, 'mgI', 'mgA', 'mgM'); if (!got) return;
+        const [I, A, M] = got;
+        const blanks = [['image', I], ['actual', A], ['magnification', M]].filter((x) => x[1] == null);
         if (blanks.length !== 1) { out.innerHTML = '<span class="fsh-err">Leave exactly one box empty.</span>'; return; }
         /* Image comes in as millimetres and actual size as micrometres, so one
            of the two has to be scaled before they can be divided. Doing it here
@@ -175,8 +180,9 @@
       let from = 'nm';
       const run = () => {
         const out = document.getElementById('unOut');
-        const v = num('unIn');
-        if (!isFinite(v)) { out.innerHTML = '<span class="fsh-err">Enter a number.</span>'; return; }
+        const got = nums(out, 'unIn'); if (!got) return;
+        const v = got[0];
+        if (v == null) { out.innerHTML = '<span class="fsh-err">Enter a number.</span>'; return; }
         const m = v * LEN[from];
         const fmt = (x) => (x !== 0 && (Math.abs(x) >= 1e6 || Math.abs(x) < 1e-4) ? x.toExponential(3) : x.toLocaleString(undefined, { maximumFractionDigits: 6 }));
         out.innerHTML = `<table class="fsh-sol" style="min-width:auto;margin-top:6px"><tbody>${Object.keys(LEN).map((k) =>
@@ -388,8 +394,9 @@
 
       document.getElementById('liGo').addEventListener('click', () => {
         const out = document.getElementById('liOut');
-        const n1 = num('liN1'), n2 = num('liN2'), n3 = num('liN3');
-        if (![n1, n2, n3].every((x) => isFinite(x) && x > 0)) { out.innerHTML = '<span class="fsh-err">All three numbers must be above zero.</span>'; return; }
+        const got = nums(out, 'liN1', 'liN2', 'liN3'); if (!got) return;
+        const [n1, n2, n3] = got;
+        if (!got.every((x) => x > 0)) { out.innerHTML = '<span class="fsh-err">All three numbers must be above zero.</span>'; return; }
         if (n3 > n2) { out.innerHTML = '<span class="fsh-err">You cannot recapture more marked animals than you caught in the second sample.</span>'; return; }
         const N = (n1 * n2) / n3;
         out.innerHTML = `<span class="big">about ${Math.round(N).toLocaleString()} individuals</span>`
@@ -445,7 +452,8 @@
     ['Affected people in every generation, each with an affected parent', 'It is dominant. A dominant allele cannot skip a generation, because you cannot carry it without showing it.'],
     ['Far more affected males than females', 'Suspect X-linked recessive. Males have only one X, so a single copy shows, while a female needs two.'],
     ['An affected father with an unaffected daughter', 'Rules out X-linked dominant — an affected father gives his only X to every daughter, so all of them would be affected.'],
-    ['An affected father and an affected son', 'Rules out X-linked anything. Fathers pass sons a Y, not an X, so an X-linked trait can never go father to son.'],
+    ['An affected daughter with an unaffected father', 'Rules out X-linked recessive — she needs the allele on both X chromosomes, and one of them came from him, so he would show it.'],
+    ['An affected father and an affected son', 'Does not rule out X-linked on its own. The father gave his son a Y, not an X — but the mother may have given him the allele, and she can be an unaffected carrier.'],
     ['Only males, in every generation, father to every son', 'Y-linked. Rare, and easy to spot for exactly that reason.'],
   ])}
 
@@ -453,13 +461,13 @@
         ${table(['Pattern', 'Skips generations?', 'Sex bias', 'The giveaway'], [
     ['Autosomal recessive', 'Yes', 'None', 'Unaffected parents with an affected child'],
     ['Autosomal dominant', 'No', 'None', 'Every affected person has an affected parent'],
-    ['X-linked recessive', 'Yes', 'Mostly males', 'Affected males, carrier mothers, never father to son'],
-    ['X-linked dominant', 'No', 'More females', 'An affected father has all affected daughters and no affected sons'],
+    ['X-linked recessive', 'Yes', 'Mostly males', 'Affected males with carrier mothers; a father never passes it to his son'],
+    ['X-linked dominant', 'No', 'More females', 'An affected father and unaffected mother: all daughters affected, no sons'],
     ['Y-linked', 'No', 'Males only', 'Father to every son, and no daughters ever'],
   ], 640)}
 
         ${label('How to actually answer one')}
-        <div class="fsh-note">Find a couple whose child differs from both of them — that settles dominant against recessive immediately. Then check whether any affected father has an affected son; if he does, it is autosomal. Only then start assigning genotypes, writing down the ones you are certain of first and using a dash for an unknown allele, as in A–. Work outwards from the individuals you are sure about.</div>`);
+        <div class="fsh-note">Find a couple whose child differs from both of them — that settles dominant against recessive immediately. Then test X-linked: for recessive, look for an affected daughter with an unaffected father; for dominant, an affected father with an unaffected daughter. Either one rules it out. Only then start assigning genotypes, writing down the ones you are certain of first and using a dash for an unknown allele, as in A–. Work outwards from the individuals you are sure about.</div>`);
     }
 
     // ══ Viral replication ══════════════════════════════════════════════════

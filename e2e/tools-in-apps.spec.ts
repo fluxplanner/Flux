@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoScenario } from './helpers';
+import { gotoScenario, showAllSubjects } from './helpers';
 
 /**
  * The free tool pages are not Suite apps (Azfer, 2026-11-18): each opens
@@ -44,6 +44,7 @@ test('the planner Study tools hold the rest, drawn inline at full height', async
   await page.setViewportSize({ width: 1400, height: 950 });
   await gotoScenario(page, 'student-semester');
   await page.evaluate(() => (window as any).nav('toolbox'));
+  await showAllSubjects(page);
   await expect(page.locator('#fshGroups')).toBeVisible();
   for (const [sid, tid, file] of [['organise', 'page-score', 'score.html'], ['labgraph', 'page-units', 'units.html'], ['english', 'page-cite', 'cite.html']]) {
     await page.evaluate(([s, t]) => (window as any).fluxStudyHub.openTool(s, t), [sid, tid]);

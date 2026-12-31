@@ -110,8 +110,8 @@ test('every kind of edit on one device reaches the other', async ({ browser }) =
   await tab(b, 'safety');
   await b.locator('[data-action=contact-open][data-id]', { hasText: 'Audit contact' }).click();
   await b.locator('#sheet [data-action=contact-delete]').click();
-  const confirm = b.locator('#sheet').getByRole('button', { name: /Delete|Remove/ }).last();
-  if (await confirm.isVisible().catch(() => false)) await confirm.click();
+  // The question arrives once the contact sheet has slid away, so wait for it.
+  await b.locator('#sheet [data-sheet-confirm]').click();
   await expect.poll(async () => (await record(a)).contacts.some((c: any) => c.name === 'Audit contact'),
     { timeout: 60_000 }).toBe(false);
 });

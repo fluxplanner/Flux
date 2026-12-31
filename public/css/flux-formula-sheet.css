@@ -132,7 +132,7 @@
    cannot reach is worse than one that is always visible. */
 @media (max-width: 768px) {
   .ffs-copy { opacity: .55; }
-  .ffs-items { grid-template-columns: 1fr; }
+  .ffs-items { grid-template-columns: minmax(0, 1fr); }
   #app .ffs .ffs-search { max-width: none; flex: 1 1 100%; }
 }
 

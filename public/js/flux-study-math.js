@@ -254,14 +254,17 @@
         ctx.strokeStyle = 'rgba(255,122,89,.85)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.stroke();
         ctx.strokeStyle = acc; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.shadowColor = acc; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(px, py, 6, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-        const s = Math.sin(rad), c = Math.cos(rad), t = Math.abs(c) < 1e-9 ? '∞' : (s / c).toFixed(3);
-        document.getElementById('ucOut').innerHTML = `<div class="fsh-readout-pill">angle<b>${ang}° · ${(rad).toFixed(3)} rad</b></div><div class="fsh-readout-pill">sin<b>${s.toFixed(3)}</b></div><div class="fsh-readout-pill">cos<b>${c.toFixed(3)}</b></div><div class="fsh-readout-pill">tan<b>${t}</b></div>`;
+        const s = Math.sin(rad), c = Math.cos(rad), f3 = (x) => (Math.abs(x) < 5e-4 ? 0 : x).toFixed(3); // no "-0.000"
+        const t = Math.abs(c) < 1e-9 ? '∞' : f3(s / c);
+        document.getElementById('ucOut').innerHTML = `<div class="fsh-readout-pill">angle<b>${ang}° · ${(rad).toFixed(3)} rad</b></div><div class="fsh-readout-pill">sin<b>${f3(s)}</b></div><div class="fsh-readout-pill">cos<b>${f3(c)}</b></div><div class="fsh-readout-pill">tan<b>${t}</b></div>`;
       }
       document.getElementById('ucAng').addEventListener('input', draw); requestAnimationFrame(draw);
     }
 
     // ── Matrix calculator ───────────────────────────────────────────────────
-    function parseMatrix(txt) { const rows = txt.trim().split('\n').map((r) => r.trim().split(/[\s,]+/).map(Number)).filter((r) => r.length && r.every((x) => !isNaN(x))); if (!rows.length) throw new Error('Enter numbers, one row per line'); const n = rows[0].length; if (!rows.every((r) => r.length === n)) throw new Error('Rows must be equal length'); return rows; }
+    // A trailing comma or blank line is not a 0, and a typo is an error rather than a number left out.
+    const parseNums = (txt) => String(txt).split(/[\s,]+/).filter(Boolean).map(H.helpers.readBox);
+    function parseMatrix(txt) { const rows = txt.split('\n').map(parseNums).filter((r) => r.length); if (!rows.length) throw new Error('Enter numbers, one row per line'); const n = rows[0].length; if (!rows.every((r) => r.length === n)) throw new Error('Rows must be equal length'); return rows; }
     function det(M) { const n = M.length; if (n !== M[0].length) throw new Error('Determinant needs a square matrix'); const A = M.map((r) => r.slice()); let d = 1; for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r; if (Math.abs(A[p][i]) < 1e-12) return 0; if (p !== i) { [A[i], A[p]] = [A[p], A[i]]; d = -d; } d *= A[i][i]; for (let r = i + 1; r < n; r++) { const f = A[r][i] / A[i][i]; for (let c = i; c < n; c++) A[r][c] -= f * A[i][c]; } } return d; }
     function inverse(M) { const n = M.length; if (n !== M[0].length) throw new Error('Inverse needs a square matrix'); const A = M.map((r, i) => r.concat(Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)))); for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r; if (Math.abs(A[p][i]) < 1e-12) throw new Error('Matrix is singular (no inverse)'); [A[i], A[p]] = [A[p], A[i]]; const pv = A[i][i]; for (let c = 0; c < 2 * n; c++) A[i][c] /= pv; for (let r = 0; r < n; r++) { if (r === i) continue; const f = A[r][i]; for (let c = 0; c < 2 * n; c++) A[r][c] -= f * A[i][c]; } } return A.map((r) => r.slice(n).map((x) => Math.round(x * 1e6) / 1e6)); }
     const matHTML = (M) => `<table class="fsh-sol" style="min-width:auto;margin-top:8px"><tbody>${M.map((r) => `<tr>${r.map((x) => `<td style="background:rgba(255,255,255,.05);color:var(--fsh-ink)">${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -294,7 +297,7 @@
       body.innerHTML = `<div class="fsh-card" style="padding:20px"><h3 style="margin:0 0 4px;font-size:16px">𝝈 Statistics</h3><p class="sub" style="color:var(--fsh-mut);font-size:12px;margin:0 0 14px">Paste numbers (spaces, commas or new lines).</p>
         <textarea id="stIn" class="fsh-input" style="min-height:80px;font-family:monospace" spellcheck="false">12, 15, 14, 10, 18, 20, 13, 16</textarea>
         <div class="fsh-field" style="margin-top:10px"><button type="button" class="fsh-btn" id="stGo">Summarise</button></div><div class="fsh-out" id="stOut"></div></div>`;
-      document.getElementById('stGo').addEventListener('click', () => { const o = document.getElementById('stOut'); try { const nums = document.getElementById('stIn').value.split(/[\s,]+/).map(Number).filter((x) => !isNaN(x)); const s = stats(nums); o.innerHTML = `<div class="fsh-sim-readout">${[['n', s.n], ['mean', s.mean], ['median', s.median], ['sd', s.sd], ['min', s.min], ['max', s.max], ['Q1', s.q1], ['Q3', s.q3], ['IQR', s.iqr], ['range', s.range], ['Σ', s.sum]].map((p) => `<div class="fsh-readout-pill">${p[0]}<b>${p[1]}</b></div>`).join('')}</div>`; } catch (e) { o.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; } });
+      document.getElementById('stGo').addEventListener('click', () => { const o = document.getElementById('stOut'); try { const nums = parseNums(document.getElementById('stIn').value); const s = stats(nums); o.innerHTML = `<div class="fsh-sim-readout">${[['n', s.n], ['mean', s.mean], ['median', s.median], ['sd', s.sd], ['min', s.min], ['max', s.max], ['Q1', s.q1], ['Q3', s.q3], ['IQR', s.iqr], ['range', s.range], ['Σ', s.sum]].map((p) => `<div class="fsh-readout-pill">${p[0]}<b>${p[1]}</b></div>`).join('')}</div>`; } catch (e) { o.innerHTML = `<span class="fsh-err">${esc(e.message)}</span>`; } });
     }
 
     // ── Normal distribution ──────────────────────────────────────────────────
@@ -347,7 +350,7 @@
       { id: 'graph', name: 'Grapher', icon: '📈', desc: 'graph plot function equation curve slider regression desmos', render: (b) => { if (window.FluxGrapher) { window.FluxGrapher.mount(b, { mode: 'simple', only: 'functions' }); } else { b.innerHTML = '<div class="fsh-card" style="padding:24px">Grapher still loading — reopen in a moment.</div>'; } }, ai: { name: 'graphEval', description: 'Evaluate f(x). Arg: "x^2+1 @ 3" (expr @ x).', params: { expr: 'string', x: 'number' }, run: (a) => { const m = String(a).split('@'); const fn = compile(m[0]); return +fn(parseFloat(m[1] || 0)).toFixed(6); } } },
       { id: 'unit', name: 'Unit circle', icon: '🧭', desc: 'unit circle sin cos tan trigonometry angle', render: renderUnitCircle },
       { id: 'matrix', name: 'Matrix', icon: '⊞', desc: 'matrix determinant inverse transpose', render: renderMatrix },
-      { id: 'stats', name: 'Statistics', icon: '𝝈', desc: 'statistics mean median standard deviation quartiles', render: renderStats, ai: { name: 'statsSummary', description: 'Summary statistics. Arg: "12 15 14 10".', params: { numbers: 'list' }, run: (a) => stats(String(a).split(/[\s,]+/).map(Number).filter((x) => !isNaN(x))) } },
+      { id: 'stats', name: 'Statistics', icon: '𝝈', desc: 'statistics mean median standard deviation quartiles', render: renderStats, ai: { name: 'statsSummary', description: 'Summary statistics. Arg: "12 15 14 10".', params: { numbers: 'list' }, run: (a) => stats(parseNums(a)) } },
       { id: 'normal', name: 'Normal', icon: '🔔', desc: 'normal distribution probability z-score bell curve', render: renderNormal },
     ]);
     /* The lab half of the same grapher, as its own science subject. Kept here

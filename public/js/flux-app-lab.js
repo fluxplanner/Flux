@@ -11,6 +11,16 @@
   T.tabs($('[role="tablist"]'), 'flux_lab_tab');
   var f = function (v) { return isFinite(v) ? String(+v.toPrecision(4)) : '—'; };
   var lastWork = '';
+  /* A typed uncertainty as an amount: "0.6", "± 0,6" (decimal comma), or "5%"
+     of the value x. Blank is none. Anything else is NaN, so it is reported
+     rather than counted as zero. */
+  function amount(text, x) {
+    var s = String(text).trim().replace(/^(±|\+\/?-)\s*/, ''); if (!s) return 0;
+    var pct = /%$/.test(s); s = s.replace(/\s*%$/, '');
+    if (/^\d*,\d+$/.test(s) && !/^[1-9]\d{0,2},\d{3}$/.test(s)) s = s.replace(',', '.');
+    var n = s === '' ? NaN : Math.abs(Number(s));
+    return isFinite(n) ? (pct ? n / 100 * Math.abs(x) : n) : NaN;
+  }
 
   function unc() {
     var out = $('#lbOut'), c;
@@ -24,16 +34,18 @@
           + '<td><input aria-label="Uncertainty in ' + T.esc(v) + '" data-k="d" inputmode="decimal" value="' + T.esc(s.d == null ? '' : s.d) + '"></td><td class="lb-pct"></td></tr>';
       }).join('');
     }
-    var scope = {}, d = {}, missing = [];
+    var scope = {}, d = {}, missing = [], unread = [];
     [].slice.call($('#lbVars').querySelectorAll('tr')).forEach(function (r) {
       var v = r.getAttribute('data-v'), x = r.querySelector('[data-k="x"]').value.trim(), dx = r.querySelector('[data-k="d"]').value.trim();
       st.vals[v] = { x: x, d: dx };
       if (x === '' || !isFinite(+x)) missing.push(v); else scope[v] = +x;
-      d[v] = Math.abs(+dx) || 0;
-      r.querySelector('.lb-pct').textContent = isFinite(+x) && +x ? f(d[v] / Math.abs(+x) * 100) + '%' : '—';
+      d[v] = amount(dx, +x);
+      if (scope[v] != null && !isFinite(d[v])) unread.push(v + ' (“' + dx + '”)');
+      r.querySelector('.lb-pct').textContent = isFinite(+x) && +x && isFinite(d[v]) ? f(d[v] / Math.abs(+x) * 100) + '%' : '—';
     });
     save();
     if (missing.length) { out.innerHTML = '<span class="ft-muted">Give a value for ' + T.esc(missing.join(', ')) + '.</span>'; return; }
+    if (unread.length) { out.innerHTML = '<span class="ft-err">The uncertainty in ' + T.esc(unread.join(', ')) + ' is not a number. Write it like 0.6 or 5%.</span>'; return; }
     var y;
     try { y = c.fn(scope); } catch (e) { out.innerHTML = '<span class="ft-err">' + T.esc(e.message) + '</span>'; return; }
     if (!isFinite(y)) { out.innerHTML = '<span class="ft-err">The formula gives no number with these values.</span>'; return; }
@@ -120,4 +132,5 @@
   });
   $('#rpKind').value = st.kind; $('#rpTitle').value = st.title || '';
   report(); unc();
+  window.fluxLab = { amount: amount };
 })();
