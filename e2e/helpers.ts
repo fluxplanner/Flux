@@ -361,6 +361,9 @@ export async function bootSignedIn(page: Page, opts: {
       const row = { user_id: BOOT_UID, role: 'student', display_name: 'Boot Tester' };
       return json(200, single ? row : [row]);
     }
+    // Already has a confirmed recovery email: without one, the "add your email"
+    // pop-up opens a few seconds in and covers whatever a test is pressing.
+    if (url.includes('/functions/v1/account-recovery')) return json(200, { ok: true, email: 'boot@example.com', verified: true, canSend: true });
     if (url.includes('/auth/v1/user')) return json(200, user);
     if (url.includes('/auth/v1/token')) return json(200, session);
     return json(200, single ? null : []);

@@ -73,3 +73,47 @@
   background:rgba(124,92,255,.08);
 }
 .lx-help-btn:disabled{ opacity:.6; cursor:default; }
+
+/* ── Password boxes: Show button and live checklist (flux-password-fields.js) ──
+   Shared by the sign-in card and the reset dialog. The input keeps room on
+   the right so a long password never runs under the button. */
+.fpw{ position:relative; display:block; }
+#loginScreen .lx-field .fpw input, .frc-modal .fpw input.frc-input{ padding-right:68px !important; }
+#loginScreen .lx-field .fpw{ margin-top:7px; }
+#loginScreen .lx-field .fpw input{ margin:0 !important; }
+#loginScreen .lx-field > label{ display:block; }
+#loginScreen .lx-field .fpw-rules{ margin-bottom:16px; }
+button.fpw-toggle.fpw-toggle{
+  position:absolute; right:4px; top:0; bottom:0; margin:auto 0; height:44px; min-height:0; min-width:56px;
+  padding:0 10px !important; border:0 !important; border-radius:9px !important;
+  background:none !important; box-shadow:none !important;
+  color:inherit !important; font:700 .78rem/1 inherit; font-family:inherit; cursor:pointer;
+}
+button.fpw-toggle.fpw-toggle:hover{ text-decoration:underline; }
+.fpw-rules{ list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; font-size:.76rem; font-weight:500; line-height:1.4; }
+.fpw-rules[hidden]{ display:none; }
+.fpw-rules li::before{ content:'○'; display:inline-block; width:1.4em; }
+.fpw-rules li.ok{ color:#7ee0b5; }
+.fpw-rules li.ok::before{ content:'✓'; font-weight:800; }
+.frc-modal .fpw-rules{ margin:0; color:var(--muted, #8b93b5); }
+.frc-modal .fpw-rules li.ok{ color:var(--green, #10b981); }
+.fpw-sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+/* ── "Forgot your password?" takes the form's place ── */
+#loginEmailSection.is-forgot > :is(#loginEmailForm, .lx-toggle, .lx-help){ display:none; }
+#loginForgot[hidden], #loginForgot [hidden], .lx-terms[hidden]{ display:none !important; }
+.lx-sent{ margin-bottom:14px; font-size:.88rem; line-height:1.5; color:#c9d3ea; }
+.lx-sent p{ margin:0 0 10px; }
+.lx-sent strong{ color:#eef0f7; overflow-wrap:anywhere; }
+#loginScreen .lx-terms{ margin:11px 0 0; text-align:center; font-size:.76rem; line-height:1.5; color:var(--lx-muted); }
+#loginScreen .lx-terms a{ color:inherit; text-decoration:underline; }
+
+/* The three steps of a reset, joined so it is plain what comes next. Shared by
+   the sign-in card and the reset dialog. */
+.lx-steps{ list-style:none; display:flex; margin:0 0 18px; padding:0; counter-reset:lxs; font-size:.76rem; font-weight:600; line-height:1.2; }
+.lx-steps li{ flex:1; position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; counter-increment:lxs; opacity:.7; }
+.lx-steps li::before{ content:counter(lxs); width:24px; height:24px; border-radius:50%; display:grid; place-items:center; border:1.5px solid currentColor; box-sizing:border-box; }
+.lx-steps li + li::after{ content:''; position:absolute; top:11px; right:calc(50% + 16px); width:calc(100% - 32px); height:2px; background:currentColor; opacity:.35; }
+.lx-steps li.done::before{ content:'✓'; }
+.lx-steps li.on{ opacity:1; }
+.lx-steps li.on::before{ background:var(--accent, #00c2ff); border-color:var(--accent, #00c2ff); color:#04121b; }

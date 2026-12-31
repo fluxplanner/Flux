@@ -4,14 +4,15 @@
  * The browser side of supabase/functions/account-recovery. Three jobs:
  *
  *   1. Settings → Account → "Recovery email": add or change the one
- *      real address kept beside an account. It is used for a reset link and
- *      nothing else, and it only counts once the person has clicked the
- *      confirmation link sent to it.
+ *      real address kept beside an account. It is used for reset links and
+ *      "your password was changed" notices, nothing else, and it only counts
+ *      once the person has clicked the confirmation link sent to it. Until
+ *      then a bar at the top of the planner says so (syncBar).
  *   2. The links in those emails land on index.html#flux-verify=… and
  *      index.html#flux-reset=…  They are handled here, and the token is taken
  *      out of the address bar straight away so it is not left in history.
  *   3. requestReset(name), called by the sign-in screen's "Forgot your
- *      password?" button.
+ *      password?" step.
  *
  * The browser keeps one thing: when someone last chose Later. Every button here carries a class: the
  * planner turns a class-less button into a primary pill.
@@ -77,7 +78,7 @@
     if (!status || !input) return;
     var has = !!(st && st.email);
     if (!has) {
-      status.textContent = 'Add an email so you can reset a forgotten password yourself. It is used for that and nothing else.';
+      status.textContent = 'Add an email so you can reset a forgotten password yourself. It is used for that, and to tell you if your password changes. Nothing else.';
     } else if (st.verified) {
       status.textContent = 'Reset links go to ' + st.email + '. Confirmed.';
     } else if (st.canSend === false || st.sent === false) {
@@ -94,7 +95,7 @@
     if (!force && Date.now() - lastStatusAt < 20000) return;
     lastStatusAt = Date.now();
     var r = await call('status', null, true);
-    if (r.ok) paint(r);
+    if (r.ok) { paint(r); syncBar(r); }
   }
 
   async function withButton(id, busyText, fn) {
@@ -115,6 +116,7 @@
       if (el('recPassword')) el('recPassword').value = '';
       if (!r.ok && r.code !== 'send_failed') { setMsg(r.error, 'bad'); return; }
       paint(r);
+      syncBar(r);
       if (r.ok && r.verified) setMsg('That address is already confirmed.', 'ok');
       else if (r.ok && r.sent === false) setMsg('Saved.', 'ok');
       else if (r.ok) setMsg('Check ' + r.email + ' and click the link to confirm it. If it is not in your inbox, look in your spam folder.', 'ok');
@@ -163,7 +165,7 @@
   function promptIfMissing(userId) {
     if (!userId || promptedFor === userId) return;
     promptedFor = userId;
-    if (Date.now() - laterAt(userId) < ASK_AGAIN_MS) return;
+    syncBar(null);
     /* Let sign-up finish saving the address it was given first. The save also
        sends the confirmation email and can take over 6 seconds, so wait for
        the save itself: a fixed delay asked people for the email they had just
@@ -171,26 +173,33 @@
     setTimeout(async function () {
       if (signupSave) {
         var s = await signupSave;
-        if (s.ok || s.code === 'send_failed') return; // saved either way
+        if (s.ok || s.code === 'send_failed') { syncBar(s); return; } // saved either way
       }
       if (el(MODAL_ID)) return;
       var r = await call('status', null, true);
-      if (!r.ok || r.email) return;
-      showAddEmail();
+      if (!r.ok) return;
+      if (r.email) syncBar(r);
+      else if (Date.now() - laterAt(userId) >= ASK_AGAIN_MS) showAddEmail();
     }, 4000);
   }
 
-  function showAddEmail() {
-    var ov = modal('Add an email to your account',
-      '<p class="frc-text">If you forget your password, Flux can email you a link to set a new one. The address is used for that and nothing else. Without one, only the person who runs Flux can get you back in.</p>' +
+  /** `current` is the address being replaced; without it this is the first-time question, which Later puts off. */
+  function showAddEmail(current) {
+    var ov = modal(current ? 'Change your email' : 'Add an email to your account',
+      '<p class="frc-text">' + (current ? '' : 'If you forget your password, Flux can email you a link to set a new one. ') +
+        'The address is only used to reset your password and to tell you if it changes.' +
+        (current ? '' : ' Without one, only the person who runs Flux can get you back in.') + '</p>' +
       '<label class="frc-field">Email<input type="email" class="frc-input" id="frcEmail" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>' +
       '<label class="frc-field">Your Flux password<input type="password" class="frc-input" id="frcPw" autocomplete="current-password"></label>' +
       '<div class="frc-msg" id="frcMsg" role="status" aria-live="polite"></div>' +
-      '<div class="frc-foot"><button type="button" class="frc-btn frc-btn--ghost" id="frcLater">Later</button>' +
-      '<button type="button" class="frc-btn frc-btn--primary" id="frcSave">Save email</button></div>');
+      '<div class="frc-foot">' +
+        (current ? '<button type="button" class="frc-btn frc-btn--ghost" id="frcCancel">Cancel</button>'
+          : '<button type="button" class="frc-btn frc-btn--ghost" id="frcLater">Later</button>') +
+        '<button type="button" class="frc-btn frc-btn--primary" id="frcSave">Save email</button></div>');
     var msg = ov.querySelector('#frcMsg');
     var btn = ov.querySelector('#frcSave');
-    ov.querySelector('#frcEmail').value = signupEmail; // typed once already, if sign-up could not save it
+    ov.querySelector('#frcEmail').value = current || signupEmail; // typed once already, if sign-up could not save it
+    if (current) ov.querySelector('#frcCancel').addEventListener('click', closeModal);
     async function submit() {
       var email = ov.querySelector('#frcEmail').value.trim();
       var pw = ov.querySelector('#frcPw').value;
@@ -203,15 +212,82 @@
       // send_failed still saved the address; the Settings card can resend.
       if (!r.ok && r.code !== 'send_failed') { msg.textContent = r.error; return; }
       lastStatusAt = 0;
+      syncBar(r);
       if (r.sent) note('Check your email', 'We sent a link to ' + email + '. Click it to confirm the address. If it is not in your inbox, look in your spam folder.');
       else closeModal();
     }
     function later() { rememberLater(promptedFor); closeModal(); }
-    ov.querySelector('#frcLater').addEventListener('click', later);
+    if (!current) ov.querySelector('#frcLater').addEventListener('click', later);
     btn.addEventListener('click', submit);
-    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') later(); else if (e.key === 'Enter' && e.target.id !== 'frcLater') { e.preventDefault(); submit(); } });
-    try { ov.querySelector(signupEmail ? '#frcPw' : '#frcEmail').focus(); } catch (e) {}
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (current) closeModal(); else later(); } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submit(); } });
+    try { ov.querySelector(signupEmail && !current ? '#frcPw' : '#frcEmail').focus(); } catch (e) {}
   }
+
+  /* ── 5. "Confirm your email" bar ─────────────────────────────────────── */
+
+  var BAR_ID = 'fluxConfirmEmailBar';
+  var barClosed = false; // closed for this visit; it is back on the next open
+  var barCheckedAt = 0;
+
+  /**
+   * Show or remove the bar to match a status or set_email reply. A reset link
+   * only ever goes to a confirmed address, so an unconfirmed one is as good as
+   * none, and the person would find that out only once locked out.
+   */
+  function syncBar(st) {
+    var bar = el(BAR_ID);
+    var email = st && st.email;
+    var needed = !!email && !st.verified && st.canSend !== false && !(st.ok && st.sent === false);
+    if (!needed) { if (bar) bar.remove(); return; }
+    if (bar && bar.getAttribute('data-email') === email) return;
+    if (bar) bar.remove();
+    var host = el('noticesSubbar');
+    if (barClosed || !host) return;
+    bar = document.createElement('div');
+    bar.id = BAR_ID;
+    bar.className = 'frc-bar';
+    bar.setAttribute('data-email', email);
+    bar.innerHTML =
+      '<div class="frc-bar-text" role="status"><strong>Confirm your email.</strong> ' +
+        '<span id="frcBarMsg">Click the link sent to ' + esc(email) + ', or you cannot reset a forgotten password. Not there? Check spam.</span></div>' +
+      '<div class="frc-bar-actions">' +
+        '<button type="button" class="frc-bar-btn" id="frcBarSend">Send again</button>' +
+        '<button type="button" class="frc-bar-btn" id="frcBarChange">Change email</button>' +
+        '<button type="button" class="frc-bar-btn" id="frcBarClose">Not now</button>' +
+      '</div>';
+    host.appendChild(bar);
+    el('frcBarSend').addEventListener('click', resend);
+    el('frcBarChange').addEventListener('click', function () { showAddEmail(email); });
+    el('frcBarClose').addEventListener('click', function () { barClosed = true; bar.remove(); });
+  }
+
+  /** Another confirmation email to the address already saved. No password: it
+      changes nothing, and the server takes the address from the account. */
+  async function resend() {
+    var btn = el('frcBarSend');
+    if (!btn) return;
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    var r = await call('resend_verify', null, true);
+    var msg = el('frcBarMsg');
+    if (!btn.isConnected || !msg) return;
+    if (r.ok && r.verified) { syncBar(r); return; }
+    msg.textContent = r.ok ? 'Sent to ' + r.email + '. Only the newest link works. Look in your spam folder too.' : r.error;
+    btn.textContent = r.ok ? 'Sent' : 'Send again';
+    // Long enough for the email to arrive before asking for another.
+    setTimeout(function () { btn.disabled = false; btn.textContent = 'Send again'; }, r.ok ? 60000 : 3000);
+  }
+
+  /* The link usually opens in another tab: look again on the way back here. */
+  document.addEventListener('visibilitychange', async function () {
+    if (document.hidden || !el(BAR_ID) || Date.now() - barCheckedAt < 5000) return;
+    barCheckedAt = Date.now();
+    var r = await call('status', null, true);
+    if (r.ok) syncBar(r);
+  });
+
+  /** After a password change made while signed in: the server emails a notice. */
+  function passwordChanged() { return call('password_changed', null, true); }
 
   /* The card asks for its status when it scrolls into view, so it needs no
      hook into how Settings is opened. */
@@ -261,10 +337,19 @@
     if (r.ok) {
       note('Email confirmed', 'Reset links for your Flux account will go to ' + r.email + '. You can close this and carry on.');
       lastStatusAt = 0;
+      syncBar(null);
       refresh(true);
     } else {
       note('That link did not work', r.error + ' You can send a new one from Settings, under Account.');
     }
+  }
+
+  /** A new-password box with its Show button (flux-password-fields.js). */
+  function newPasswordField(label, id, rulesId) {
+    return '<div class="frc-field"><label for="' + id + '">' + label + '</label><span class="fpw">' +
+      '<input type="password" class="frc-input" id="' + id + '" autocomplete="new-password"' +
+        (rulesId ? ' data-pw-rules="' + rulesId + '" aria-describedby="' + rulesId + '"' : '') + '>' +
+      '<button type="button" class="fpw-toggle" data-pw-toggle aria-label="Show password">Show</button></span></div>';
   }
 
   async function handleReset(token) {
@@ -275,8 +360,10 @@
     }
     var ov = modal('Choose a new password',
       '<p class="frc-text">For the Flux account <strong>' + esc(check.username) + '</strong>.</p>' +
-      '<label class="frc-field">New password<input type="password" class="frc-input" id="frcPw1" autocomplete="new-password"></label>' +
-      '<label class="frc-field">Type it again<input type="password" class="frc-input" id="frcPw2" autocomplete="new-password"></label>' +
+      '<ol class="lx-steps"><li class="done">Your name</li><li class="done">Check email</li><li class="on" aria-current="step">New password</li></ol>' +
+      newPasswordField('New password', 'frcPw1', 'frcPwRules') +
+      '<ul class="fpw-rules" id="frcPwRules" aria-label="Your password needs"></ul>' +
+      newPasswordField('Type it again', 'frcPw2') +
       '<div class="frc-msg" id="frcMsg" role="status" aria-live="polite"></div>' +
       '<div class="frc-foot">' +
         '<button type="button" class="frc-btn frc-btn--ghost" id="frcCancel">Cancel</button>' +
@@ -284,6 +371,7 @@
       '</div>');
     var msg = ov.querySelector('#frcMsg');
     var saveBtn = ov.querySelector('#frcSave');
+    if (window.FluxPasswordFields) window.FluxPasswordFields.paint(ov.querySelector('#frcPw1'));
     ov.querySelector('#frcCancel').addEventListener('click', closeModal);
     async function submit() {
       var a = ov.querySelector('#frcPw1').value;
@@ -312,7 +400,7 @@
       });
     }
     saveBtn.addEventListener('click', submit);
-    ov.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submit(); } });
     try { ov.querySelector('#frcPw1').focus(); } catch (e) {}
   }
 
@@ -345,6 +433,6 @@
 
   window.FluxRecovery = {
     save: save, refresh: refresh, promptIfMissing: promptIfMissing,
-    requestReset: requestReset, setAfterSignup: setAfterSignup,
+    requestReset: requestReset, setAfterSignup: setAfterSignup, passwordChanged: passwordChanged,
   };
 })();

@@ -158,6 +158,7 @@
     "public/js/flux-ics-timetable-import.js",
     "public/js/flux-paste-import-core.js",
     "public/js/flux-paste-import.js",
+    "public/js/flux-password-fields.js",
     "public/js/flux-recovery.js",
     "public/js/flux-sport-practice-pack.js",
     "public/js/flux-google-docs.js",
