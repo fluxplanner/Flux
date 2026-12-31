@@ -125,7 +125,7 @@
 <link rel="preload" href="public/fonts/jetbrains-mono-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Flux CSS — 139 per-page stylesheets bundled into one minified file in exact cascade order (see scripts/web-bundle-manifest.json "css"; rebuild: npm run build:web). Google Fonts stays a separate <link> above. -->
 <!-- NB: Flux Pulse layout intentionally NOT loaded (pulse-layout.css + pulse-perf.css removed — caused lag). -->
-<link rel="stylesheet" href="public/bundles/flux.62e6a117.css">
+<link rel="stylesheet" href="public/bundles/flux.19d24bff.css">
 <!-- Scroll story on the sign-in screen (kept out of the bundle: landing pages load it too). -->
 <link rel="stylesheet" href="public/css/flux-scroll-story.css?v=cb163716">
 <!-- The bundle already hides #app, but if it fails to load without JS the
@@ -272,9 +272,12 @@
               <label class="lx-field" for="loginUsername">Name
                 <input type="text" id="loginUsername" name="loginUsername" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your name">
               </label>
-              <label class="lx-field" for="loginPassword">Password
-                <input type="password" id="loginPassword" name="loginPassword" autocomplete="current-password" placeholder="••••••••">
-              </label>
+              <!-- Show button and checklist: flux-password-fields.js. A div, not
+                   a wrapping label, so the button is not read as the box's name. -->
+              <div class="lx-field"><label for="loginPassword">Password</label>
+                <span class="fpw"><input type="password" id="loginPassword" name="loginPassword" autocomplete="current-password" placeholder="••••••••" data-pw-rules="loginPwRules"><button type="button" class="fpw-toggle" data-pw-toggle aria-label="Show password">Show</button></span>
+                <ul class="fpw-rules" id="loginPwRules" aria-label="Your password needs" hidden></ul>
+              </div>
               <!-- Shown once, right after an account is created. With no email
                    on file there is no reset link, so a forgotten password
                    really is unrecoverable without Azfer. -->
@@ -295,15 +298,15 @@
                    check available. Shown on sign-up only; toggleAuthMode still
                    drives this wrapper by id. -->
               <div id="loginNameRow" style="display:none">
-                <label class="lx-field" for="loginPassword2">Confirm password
-                  <input type="password" id="loginPassword2" name="loginPassword2" autocomplete="new-password" placeholder="Type it again">
-                </label>
+                <div class="lx-field"><label for="loginPassword2">Confirm password</label>
+                  <span class="fpw"><input type="password" id="loginPassword2" name="loginPassword2" autocomplete="new-password" placeholder="Type it again"><button type="button" class="fpw-toggle" data-pw-toggle aria-label="Show password">Show</button></span>
+                </div>
                 <!-- Required, but not how you sign in. It is kept beside the
                      account for one purpose: sending a link to set a new
                      password (flux-recovery.js). It counts only after the
                      person clicks the confirmation link sent to it. -->
                 <label class="lx-field" for="loginRecoveryEmail">Email
-                  <input type="email" id="loginRecoveryEmail" name="loginRecoveryEmail" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Only used to reset your password">
+                  <input type="email" id="loginRecoveryEmail" name="loginRecoveryEmail" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="For resetting your password">
                 </label>
                 <!-- Shown while the owner has sign-ups set to invite code, or when
                      the page was opened from an invite link (?invite=CODE). -->
@@ -322,6 +325,7 @@
                 <span class="login-email-btn-label">Sign in</span>
                 <span class="lx-submit-arrow" aria-hidden="true">→</span>
               </button>
+              <p class="lx-terms" id="loginTerms" hidden>By creating an account you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
             </form>
             <div class="lx-toggle">
               <span id="loginToggleText">Don't have an account?</span>
@@ -333,9 +337,29 @@
                  inside the app — they cannot sign in to ask. This writes to a
                  table the owner alone can read. -->
             <div class="lx-help">
-              <button type="button" class="lx-help-btn" id="loginHelpBtn" onclick="fluxRequestPasswordHelp()">
-                Forgot your password? Request a reset
+              <button type="button" class="lx-help-btn" id="loginHelpBtn" onclick="fluxOpenForgot()">
+                Forgot your password?
               </button>
+            </div>
+            <!-- Takes the place of the form above while it is open
+                 (fluxOpenForgot in app.js). -->
+            <div id="loginForgot" hidden>
+              <ol class="lx-steps" id="forgotSteps"><li class="on" aria-current="step">Your name</li><li>Check email</li><li>New password</li></ol>
+              <form class="lx-form" id="loginForgotForm" novalidate onsubmit="event.preventDefault();fluxRequestPasswordHelp()">
+                <label class="lx-field" for="forgotUsername">Name
+                  <input type="text" id="forgotUsername" name="forgotUsername" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="The name you sign in with">
+                </label>
+                <button type="submit" class="lx-submit" id="forgotSendBtn">Send reset link</button>
+              </form>
+              <div id="loginForgotSent" hidden>
+                <div class="lx-sent" role="status">
+                  <p>If <strong id="forgotSentName"></strong> has a confirmed email, a reset link is on its way to it. It can take a few minutes.</p>
+                  <p><strong>Look in your spam folder too.</strong> Only the newest link works.</p>
+                  <p>No confirmed email? We've been told, and will get you back in as soon as we can.</p>
+                </div>
+                <button type="button" class="lx-help-btn" id="forgotAgainBtn" onclick="fluxRequestPasswordHelp()">Send again</button>
+              </div>
+              <div class="lx-toggle"><button type="button" class="lx-toggle-btn" onclick="fluxCloseForgot()">Back to sign in</button></div>
             </div>
           </div>
 
@@ -2641,13 +2665,14 @@
               <button type="button" id="pwSaveBtn" class="btn-sec" style="width:100%;margin-top:8px" onclick="fluxChangePassword()">Change password</button>
             </div>
             <!-- Recovery email (flux-recovery.js). The one real address kept
-                 beside an account, for a password reset link and nothing else.
+                 beside an account, for password resets and password-change notices
+                 and nothing else.
                  The current password is asked for, for the same reason the card
                  above asks: a minute at an unlocked laptop must not be enough to
                  point someone's account at another inbox. -->
             <div class="fx-pw" id="fluxRecoveryCard" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
               <div class="slabel" style="margin-bottom:2px">Recovery email</div>
-              <div class="ssub" id="recStatus" style="margin-bottom:10px">Add an email so you can reset a forgotten password yourself. It is used for that and nothing else.</div>
+              <div class="ssub" id="recStatus" style="margin-bottom:10px">Add an email so you can reset a forgotten password yourself. It is used for that, and to tell you if your password changes. Nothing else.</div>
               <div class="fx-pw-row"><input type="email" id="recEmail" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com" aria-label="Recovery email"></div>
               <div class="fx-pw-row"><input type="password" id="recPassword" autocomplete="current-password" placeholder="Current password" aria-label="Current password"></div>
               <div id="recMsg" class="fx-pw-msg" role="status" aria-live="polite"></div>
@@ -3064,8 +3089,8 @@
 <!-- Load scripts: motion catalog (Anime.js v4 + 21st-style CSS pairs), then main animations -->
 <!-- Bundled: 197 per-file scripts collapsed into 3 (see scripts/build-web-bundles.mjs + web-bundle-manifest.json; run npm run build:web to rebuild) -->
 <script type="module" src="public/bundles/flux-vendor.93e9fdea.js"></script>
-<script defer src="public/bundles/flux-core.6ab0ad06.js"></script>
-<script defer src="public/bundles/flux-features.a3754097.js"></script>
+<script defer src="public/bundles/flux-core.96100deb.js"></script>
+<script defer src="public/bundles/flux-features.1bcbf2a7.js"></script>
 <!-- flux-pulse-layout.js + flux-pulse-perf.js REMOVED (Pulse layout retired) -->
 
 <!-- Feedback modal (vanilla; Radix/shadcn-style dialog pattern) -->

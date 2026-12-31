@@ -276,8 +276,8 @@ test.describe('Name + password sign-in', () => {
 
   test('asking for help with an empty name says so instead of sending', async ({ page }) => {
     await page.evaluate(() => {
-      const u = document.querySelector('#loginUsername') as HTMLInputElement;
-      u.value = '';
+      (document.querySelector('#loginUsername') as HTMLInputElement).value = '';
+      (window as unknown as { fluxOpenForgot: () => void }).fluxOpenForgot();
       (window as unknown as { fluxRequestPasswordHelp: () => void }).fluxRequestPasswordHelp();
     });
     await page.waitForTimeout(400);
