@@ -10,6 +10,25 @@
   var err = function (out, e) { out.innerHTML = '<span class="ft-err">' + T.esc(e && e.message ? e.message : String(e)) + '</span>'; };
   var tidy = function (s) { try { return C.pretty(s); } catch (e) { return s; } };
 
+  /* A typed mass: "12.5", "12.5 g", "1,400". Anything left over makes it NaN,
+     where parseFloat would read "1,400" as 1. */
+  function mass(text) {
+    var s = String(text == null ? '' : text).trim().replace(/\s*g(\s*\/\s*mol)?$/i, '');
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+    return /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN;
+  }
+  /** "C 40.0" on each line → [{ s, v }]. A line that cannot be read is an error, never left out. */
+  function percents(text) {
+    var rows = [];
+    text.split(/\n+/).forEach(function (l) {
+      if (!l.trim()) return;
+      var m = l.trim().match(/^([A-Z][a-z]?)\s*[:=]?\s*([\d.,]+)\s*(?:%|g)?$/), v = m ? mass(m[2]) : NaN;
+      if (!isFinite(v)) throw new Error('“' + l.trim() + '” could not be read. Write one element per line, like “C 40.0”.');
+      rows.push({ s: m[1], v: v });
+    });
+    return rows;
+  }
+
   $('#eqForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var out = $('#eqOut');
@@ -40,9 +59,10 @@
     e.preventDefault();
     var out = $('#empOut');
     try {
-      var rows = $('#empIn').value.split(/\n+/).map(function (l) { var m = l.trim().match(/^([A-Z][a-z]?)\s*[:=]?\s*([\d.]+)\s*%?$/); return m ? { s: m[1], v: +m[2] } : null; }).filter(Boolean);
+      var rows = percents($('#empIn').value);
       if (!rows.length) throw new Error('Write one element per line, like “C 40.0”.');
-      var M = parseFloat($('#empM').value);
+      var M = mass($('#empM').value);
+      if ($('#empM').value.trim() && !(M > 0)) throw new Error('“' + $('#empM').value.trim() + '” is not a molar mass in g/mol.');
       var r = C.empirical(rows, M > 0 ? { M: M } : null);
       out.innerHTML = '<div class="ft-big">Empirical formula: ' + T.esc(r.pretty) + '</div>'
         + (r.molecular ? '<div class="ft-big">Molecular formula: ' + T.esc(r.molecular.pretty) + '</div><p class="ft-muted">' + f2(M) + ' ÷ ' + f2(r.M) + ' = ' + r.molecular.n + ' empirical units.</p>' : '')
@@ -52,11 +72,12 @@
     } catch (x) { err(out, x); }
   });
 
-  var limEq = null;
+  var limEq = null, limFrom = null;   // the balanced equation, and the text it came from
   function loadLim() {
     var out = $('#limOut');
+    limFrom = $('#limIn').value;
     try {
-      limEq = C.balance($('#limIn').value);
+      limEq = C.balance(limFrom);
       $('#limMasses').innerHTML = limEq.left.map(function (s, i) {
         return '<label class="ft-field">Mass of ' + T.esc(tidy(s.text)) + ' (g)<input type="text" inputmode="decimal" data-i="' + i + '"></label>';
       }).join('');
@@ -67,12 +88,12 @@
   $('#limForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var out = $('#limOut');
-    if (!limEq) loadLim();
+    if (!limEq || $('#limIn').value !== limFrom) loadLim();
     if (!limEq) return;
     try {
       var rows = limEq.left.map(function (s, i) {
-        var m = parseFloat(($('#limMasses [data-i="' + i + '"]') || {}).value);
-        if (!(m > 0)) throw new Error('Give a mass for ' + tidy(s.text) + '.');
+        var typed = String(($('#limMasses [data-i="' + i + '"]') || {}).value || '').trim(), m = mass(typed);
+        if (!(m > 0)) throw new Error('Give a mass for ' + tidy(s.text) + (typed ? ' in grams: “' + typed + '” could not be read.' : '.'));
         var M = C.molarMass(s.text).total, n = m / M;
         return { s: s, m: m, M: M, n: n, per: n / s.coef };
       });
@@ -92,5 +113,6 @@
     } catch (x) { err(out, x); }
   });
   loadLim();
+  window.fluxBalance = { mass: mass, percents: percents };
   $('#eqForm').dispatchEvent(new Event('submit', { cancelable: true }));
 })();

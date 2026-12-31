@@ -33,7 +33,7 @@
   const FUNCS = ['sqrt', 'sin', 'cos', 'tan', 'exp', 'log', 'ln'];
   /* Symbols written with more than one letter on the sheets. Anything else
      is a product of single letters: "mgh" is m·g·h, "PV" is P·V. */
-  const NAMES = ['pOH', 'pKa', 'pKb', 'GPE', 'EMF', 'emf', 'pH', 'KE', 'PE', 'Ek', 'Ep'];
+  const NAMES = ['pOH', 'pKa', 'pKb', 'GPE', 'EMF', 'emf', 'pH', 'KE', 'PE', 'SA', 'LA', 'Ek', 'Ep'];
   const GREEK = 'αβγδεζηθικλμνξορστυφχψωΓΘΛΞΦΨΩ';
   const UNSUPPORTED = /[\[\]Σ±∓≤≥<>%∝≈]/;
 
@@ -108,8 +108,10 @@
     return out;
   }
 
-  /** Evaluate tokens. scope maps symbol names to numbers; trig works in degrees. */
-  function evaluate(tokens, scope) {
+  /** Evaluate tokens. scope maps symbol names to numbers; trig works in degrees.
+      noise, if given, collects in .max the largest amount added or taken away:
+      a sum smaller than its rounding error is really zero. */
+  function evaluate(tokens, scope, noise) {
     let p = 0;
     const peek = () => tokens[p];
     const next = () => tokens[p++];
@@ -147,7 +149,16 @@
       let v = unary();
       for (;;) {
         const t = peek();
-        if (t && t.t === 'op' && (t.v === '*' || t.v === '/')) { next(); const r = unary(); v = t.v === '*' ? v * r : v / r; }
+        if (t && t.t === 'op' && (t.v === '*' || t.v === '/')) {
+          const at = p;
+          next();
+          let r = unary();
+          /* Letters written together under a slash are one denominator: Eₐ/RT
+             is Eₐ ÷ (RT). A plain fraction in front stays a fraction: 4/3πr³. */
+          const fraction = p === at + 2 && tokens[at - 1].t === 'num' && tokens[at + 1].t === 'num';
+          if (t.v === '/' && !fraction) while (isAtomStart(peek()) && !peek().pre) r *= power();
+          v = t.v === '*' ? v * r : v / r;
+        }
         else if (isAtomStart(t)) v *= power();          // implicit: mgh, 2as, (u + v)t
         else return v;
       }
@@ -156,7 +167,7 @@
       let v = term();
       for (;;) {
         const t = peek();
-        if (t && t.t === 'op' && (t.v === '+' || t.v === '-')) { next(); const r = term(); v = t.v === '+' ? v + r : v - r; }
+        if (t && t.t === 'op' && (t.v === '+' || t.v === '-')) { next(); const r = term(); if (noise) noise.max = Math.max(noise.max, Math.abs(v), Math.abs(r)); v = t.v === '+' ? v + r : v - r; }
         else return v;
       }
     }
@@ -165,13 +176,17 @@
     return v;
   }
 
-  /** "9.81", "3e8", "3.0×10⁸", "3 x 10^8", "-4.2", "½" → number, or NaN. */
+  /** "9.81", "1,500", "3e8", "3.0×10⁸", "3 x 10^8", "-4.2", "½" → number, or NaN.
+      The one number reader for every Study tool: all of the text must be the
+      number, so "4.7k" and "1 2" are NaN and never 4.7 or 1. */
   function readNumber(text) {
-    const t = String(text == null ? '' : text).trim().replace(/\s*[xX]\s*10/, '×10');
+    let t = String(text == null ? '' : text).trim().replace(/\s*[xX]\s*10/, '×10');
+    if (/^[+\-−]?\d{1,3}(,\d{3})+(?![\d,])/.test(t)) t = t.replace(/,(?=\d{3})/g, '');
     if (!t) return NaN;
     try {
       const toks = tokenize(t);
       if (toks.some((k) => k.t === 'sym')) return NaN;
+      if (toks.some((k, i) => i && isAtomEnd(toks[i - 1]) && isAtomStart(k) && k.t !== 'const')) return NaN;
       const v = evaluate(toks, {});
       return Number.isFinite(v) ? v : NaN;
     } catch (e) { return NaN; }
@@ -241,35 +256,52 @@
     }).join('').trim();
   }
 
-  /** Find x with f(x) = 0: scan for a sign change (positive side first), then bisect. */
-  function solve(f) {
+  /**
+   * Find x that makes both sides equal. sides(x) → { f: left − right, size: the
+   * largest amount involved }. Scans for a sign change (positive side first),
+   * then bisects. The range has to hold an electron's mass and a star's.
+   */
+  function solve(sides) {
     const pos = [], neg = [];
-    for (let k = -12; k <= 12; k += 0.125) { pos.push(Math.pow(10, k)); neg.push(-Math.pow(10, k)); }
+    for (let k = -60; k <= 60; k += 0.125) { pos.push(Math.pow(10, k)); neg.push(-Math.pow(10, k)); }
+    // Below rounding error, judged against the numbers in the formula and not a fixed size.
+    const nil = (s) => Math.abs(s.f) <= 1e-13 * s.size;
     const bisect = (a, b, fa) => {
       for (let it = 0; it < 200; it++) {
-        const mid = (a + b) / 2, fm = f(mid);
+        const mid = (a + b) / 2, fm = sides(mid).f;
         if (!Number.isFinite(fm)) return null;
-        if (fm === 0 || Math.abs(b - a) <= 1e-15 * Math.max(1, Math.abs(mid))) return mid;
+        if (fm === 0 || Math.abs(b - a) <= 1e-15 * Math.abs(mid)) return mid;
         if ((fa < 0) === (fm < 0)) { a = mid; fa = fm; } else b = mid;
       }
       return (a + b) / 2;
     };
-    for (const run of [[0].concat(pos), [0].concat(neg)]) {
-      let px = run[0], pf = f(px);
-      for (let i = 1; i < run.length; i++) {
-        const x = run[i], fx = f(x);
+    const at0 = sides(0);
+    const zero = Number.isFinite(at0.f) && nil(at0);
+    const scan = (run) => {
+      let px = 0, pf = zero ? NaN : at0.f, leaving = zero;
+      for (const x of run) {
+        const s = sides(x), fx = s.f;
+        // Next to a root at 0 everything still rounds to 0: not a root of its own.
+        if (leaving && nil(s)) continue;
+        leaving = false;
         if (Number.isFinite(pf) && Number.isFinite(fx)) {
           if (fx === 0) return x;
           if ((pf < 0) !== (fx < 0)) {
             const r = bisect(px, x, pf);
             // A sign change across a pole (1/x) is not a root: check it lands near zero.
-            if (r != null && Math.abs(f(r)) < 1e-6 * (1 + Math.abs(pf) + Math.abs(fx))) return r;
+            if (r != null) {
+              const at = sides(r);
+              if (nil(at) || Math.abs(at.f) < 1e-6 * (Math.abs(pf) + Math.abs(fx))) return r;
+            }
           }
         }
         px = x; pf = fx;
       }
-    }
-    return null;
+      return null;
+    };
+    const up = scan(pos);
+    if (up != null) return up;
+    return zero ? 0 : scan(neg);
   }
 
   /**
@@ -300,8 +332,12 @@
       if (lone(L, R)) value = evaluate(R, scope);
       else if (lone(R, L)) value = evaluate(L, scope);
       else {
-        const f = (x) => { const sc = Object.assign({}, scope); sc[u] = x; return evaluate(L, sc) - evaluate(R, sc); };
-        value = solve(f);
+        value = solve((x) => {
+          const sc = Object.assign({}, scope), noise = { max: 0 };
+          sc[u] = x;
+          const l = evaluate(L, sc, noise), r = evaluate(R, sc, noise);
+          return { f: l - r, size: Math.max(noise.max, Math.abs(l), Math.abs(r)) };
+        });
         if (value == null) return { error: `No value of ${u} makes this true with those numbers.` };
       }
     } catch (e) {

@@ -59,7 +59,8 @@
           <label class="ft-field">Type<select id="ciType"><option value="web">Website</option><option value="book">Book</option><option value="journal">Journal article</option></select></label>
           <label class="ft-field">Style<select id="ciStyle"><option value="mla">MLA 9</option><option value="apa">APA 7</option><option value="chicago">Chicago</option><option value="harvard">Harvard</option></select></label>
         </div>
-        <label class="ft-field">Authors, one per line (Last, First)<textarea id="ciAuthors" class="ft-in" rows="3" style="min-height:76px"></textarea></label>
+        <label class="ft-field">Authors, one per line (Last, First)<textarea id="ciAuthors" class="ft-in" rows="3" style="min-height:76px" aria-describedby="ciAuthorsHint"></textarea></label>
+        <p class="ft-muted" id="ciAuthorsHint">A line with no comma is kept as one whole name, like World Health Organization.</p>
         <div class="ft-row">
           <label class="ft-field">Title<input id="ciTitle" type="text"></label>
           <label class="ft-field" data-for="web journal">Website or journal<input id="ciContainer" type="text"></label>
@@ -103,8 +104,9 @@
   <script src="public/data/products.js?v=db932f79"></script>
   <script src="public/js/flux-hub.js?v=01d5d29c"></script>
   <script src="public/js/flux-suite-timer.js?v=998cda1e"></script>
-  <script src="public/js/flux-tool-kit.js?v=91bafb05"></script>
-  <script src="public/js/flux-app-cite.js?v=e677961a"></script>
+  <script src="public/js/flux-tool-kit.js?v=411ef5a1"></script>
+  <script src="public/js/flux-cite-format.js?v=45a5f5af"></script>
+  <script src="public/js/flux-app-cite.js?v=da0df73d"></script>
 <script src="public/js/flux-glow.js?v=c936be12"></script>
 </body>
 </html>

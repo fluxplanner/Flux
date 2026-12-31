@@ -138,6 +138,11 @@
     try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
   }
 
+  /** What this device holds for one half's working copy, exactly as stored. */
+  function storedText(kind) {
+    try { return localStorage.getItem(WORK_KEYS[kind]) + '\n' + localStorage.getItem(WORK_KEYS[kind] + '_cloud'); } catch (e) { return ''; }
+  }
+
   function str(v, max) {
     if (v == null) return '';
     return String(v).slice(0, max || 200);
@@ -1263,6 +1268,7 @@
       this.doc = normaliseDoc(readJSON(WORK_KEYS[this.kind], null), this.kind);
       const c = readJSON(WORK_KEYS[this.kind] + '_cloud', null);
       if (c && typeof c.id === 'string') this.cloud = { id: c.id, title: str(c.title, 120) };
+      this._stored = storedText(this.kind);
     }
     this.syncScope();
     this.syncParams();
@@ -1289,8 +1295,11 @@
   };
   Grapher.prototype.persistLocal = function () {
     if (this.surface !== 'planner') return;
+    clearTimeout(this._saveT);
+    this._saveT = 0;
     writeJSON(WORK_KEYS[this.kind], this.doc);
     writeJSON(WORK_KEYS[this.kind] + '_cloud', this.cloud);
+    this._stored = storedText(this.kind);
   };
 
   /* ── Undo and redo ──────────────────────────────────────────────────
@@ -2122,6 +2131,15 @@
     const input = row.querySelector('.flg-expr');
     const it = this.item(id);
     if (!input || !it) return;
+    /* Typing in the middle of the text box when the field arrives: the field
+       can only put the cursor at the end, so it waits until they leave. */
+    if (document.activeElement === input && input.selectionEnd < input.value.length) {
+      if (!input._mathLater) {
+        input._mathLater = true;
+        input.addEventListener('blur', () => { input._mathLater = false; if (row.isConnected) this.mountRowMath(row); }, { once: true });
+      }
+      return;
+    }
     const host = document.createElement('span');
     host.className = 'flg-mq';
     input.after(host);
@@ -4883,14 +4901,15 @@
     this._savedDoc = s.saved;
   };
 
-  Grapher.prototype.destroy = function () {
+  /** `discard`: the stored copy has moved on without this one, so leave it be. */
+  Grapher.prototype.destroy = function (discard) {
     this.stopPlay();
     closePop();
     clearTimeout(this._saveT);
     clearTimeout(this._histT);
     if (this._onKey) document.removeEventListener('keydown', this._onKey);
     if (this._manOff) document.removeEventListener('pointerdown', this._manOff, true);
-    if (this.surface === 'planner') this.persistLocal();
+    if (this.surface === 'planner' && !discard) this.persistLocal();
     if (this._ro) this._ro.disconnect();
     if (this._onResize) window.removeEventListener('resize', this._onResize);
     if (this._raf) cancelAnimationFrame(this._raf);
@@ -4984,11 +5003,65 @@
     setTimeout(done, 700);
   }
 
+  /* Study tools redraws its panel by throwing the old one away and calling
+     mount again: a second tap on the open tab, coming back to the subject.
+     Building a new grapher each time read the stored copy, which is up to
+     350ms behind the typing, so a reading typed just before a redraw
+     vanished, and the next one typed was saved over it. So the grapher that
+     is open is kept and moved into the new panel as it is: readings, cursor,
+     undo and zoom. LIVE holds one for each `only`, with the box that was
+     being typed in. */
+  const LIVE = {};
+  function noteFocus(e) {
+    Object.keys(LIVE).forEach((k) => {
+      const v = LIVE[k], inside = v.shell.contains(e.target);
+      if (!inside) v.focus = null;
+      else if (e.type === 'focusin') v.focus = e.target;
+    });
+  }
+
+  /** The page is going (closed, reloaded, app switched): save what the last keystroke left waiting. */
+  function saveWaiting() {
+    Object.keys(LIVE).forEach((k) => {
+      const inst = LIVE[k].instance;
+      if (inst && inst._saveT && storedText(inst.kind) === inst._stored) inst.persistLocal();
+    });
+  }
+
+  /** Put the grapher that is already open into `host`. Null if there is none,
+      or if the stored copy was changed elsewhere (another tab, signing out). */
+  function moveOpen(host, key) {
+    const live = LIVE[key], inst = live && live.instance;
+    if (!inst) return null;
+    if (storedText(inst.kind) !== inst._stored) {
+      delete LIVE[key];
+      inst.destroy(true);
+      return null;
+    }
+    const box = live.focus;
+    // A maths field's own textarea keeps no selection worth restoring: MathQuill holds the cursor.
+    const caret = box && box.tagName === 'INPUT' && box.selectionStart != null ? [box.selectionStart, box.selectionEnd, box.selectionDirection] : null;
+    host.replaceChildren(live.shell);
+    inst.mountMath();
+    inst.draw();
+    // Taken out of the page, the box lost the keyboard. Give it back, unless
+    // the person has moved on to something else.
+    const now = document.activeElement;
+    if (box && box.isConnected && (!now || now === document.body)) {
+      box.focus();
+      if (caret) { try { box.setSelectionRange(caret[0], caret[1], caret[2]); } catch (e) { /* not a text box */ } }
+    }
+    return live;
+  }
+
   /* `only` pins the planner copy to one half: Maths → Grapher is Functions,
      Science → Science toolkit is Measurements. Without it (older callers) both
      halves sit behind the switch as before. */
   function mountPlanner(host, only) {
     only = only === 'functions' || only === 'data' ? only : null;
+    const key = only || 'both';
+    const open = moveOpen(host, key);
+    if (open) return open;
     host.innerHTML = '<div class="flg-shell flg-shell--planner' + (only ? ' flg-shell--' + only : '') + '">'
       + '<div class="flg-pbar">'
       +   (only
@@ -5054,12 +5127,19 @@
     });
 
     show(only || readMode());
+    if (!Object.keys(LIVE).length) {   // the same listener again is ignored
+      document.addEventListener('focusin', noteFocus, true);
+      document.addEventListener('pointerdown', noteFocus, true);
+      window.addEventListener('pagehide', saveWaiting);
+      document.addEventListener('visibilitychange', saveWaiting);
+    }
+    const live = LIVE[key] = { shell: host.firstElementChild, focus: null, get instance() { return inst; } };
     try {
       if (window.FluxGraphCloud && FluxGraphCloud.onDeleted) {
-        FluxGraphCloud.onDeleted((id, title) => { if (inst && host.isConnected) inst.forgetCloud(id, title); });
+        FluxGraphCloud.onDeleted((id, title) => { if (inst && LIVE[key] === live) inst.forgetCloud(id, title); });
       }
     } catch (e) {}
-    return { get instance() { return inst; } };
+    return live;
   }
 
   /** Study tools → Grapher calls mount(el, { mode: 'simple' }). */

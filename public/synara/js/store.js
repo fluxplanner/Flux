@@ -807,7 +807,9 @@ export function updateMed(id, patch) {
 
     if (Array.isArray(patch.times)) {
       const next = normTimes(patch.times);
-      if (next.join() === currentTimes(med).join()) return;
+      const before = currentTimes(med);
+      if (next.join() === before.join()) return;
+      moveTakenDoses(s, med.id, today, before, next);
 
       const last = med.schedule[med.schedule.length - 1];
       if (last.from === today) {
@@ -821,6 +823,28 @@ export function updateMed(id, patch) {
       }
     }
   });
+}
+
+/**
+ * A dose already taken today stays taken when its time is changed.
+ * Doses are logged by time, so without this an 8:00 dose moved to 8:30
+ * reads as overdue and asks for a tablet that was already swallowed.
+ * Only "taken" moves: a missed dose given a later time can still be taken.
+ */
+function moveTakenDoses(s, id, day, before, next) {
+  const log = s.doses[day];
+  if (!log) return;
+  const free = next.filter((t) => !before.includes(t));
+  for (const time of before) {
+    const entry = log[doseKey(id, time)];
+    if (next.includes(time) || !free.length) continue;
+    if (!entry || (entry.status !== 'taken' && entry.status !== 'late')) continue;
+    const gap = (t) => Math.abs(minutesOf(t) - minutesOf(time));
+    const to = free.reduce((a, b) => (gap(b) < gap(a) ? b : a));
+    free.splice(free.indexOf(to), 1);
+    log[doseKey(id, to)] = entry;
+    delete log[doseKey(id, time)];
+  }
 }
 
 /**

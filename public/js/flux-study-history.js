@@ -13,11 +13,12 @@
 
     // ── Timeline builder ─────────────────────────────────────────────────────
     const TL_KEY = 'flux_study_timeline';
-    const loadTL = () => { try { return JSON.parse(localStorage.getItem(TL_KEY)) || []; } catch (e) { return []; } };
+    // null until the student first changes the timeline; an emptied one is [] and stays empty.
+    const loadTL = () => { try { const v = JSON.parse(localStorage.getItem(TL_KEY)); return Array.isArray(v) ? v : null; } catch (e) { return null; } };
     const saveTL = (a) => { try { localStorage.setItem(TL_KEY, JSON.stringify(a)); } catch (e) {} };
     function renderTimeline(body) {
       let evs = loadTL();
-      if (!evs.length) evs = [{ year: -3100, text: 'Writing invented (Mesopotamia)' }, { year: 776, text: 'First Olympic Games' }, { year: 1492, text: 'Columbus reaches the Americas' }, { year: 1789, text: 'French Revolution begins' }, { year: 1969, text: 'Apollo 11 Moon landing' }];
+      if (!evs) evs = [{ year: -3100, text: 'Writing invented (Mesopotamia)' }, { year: -776, text: 'First Olympic Games' }, { year: 1492, text: 'Columbus reaches the Americas' }, { year: 1789, text: 'French Revolution begins' }, { year: 1969, text: 'Apollo 11 Moon landing' }];
       function draw() {
         evs.sort((a, b) => a.year - b.year);
         const rows = evs.map((e, i) => `<div class="fsh-ws-q"><span class="num" style="width:auto;padding:0 8px;border-radius:9px">${esc(yrLabel(e.year))}</span><span class="eq" style="flex:1">${esc(e.text)}</span><button type="button" class="fsh-iconbtn" data-del="${i}" style="width:30px;height:30px;font-size:14px" aria-label="Delete">✕</button></div>`).join('');

@@ -14,7 +14,7 @@ const [outDir = '.ui-crawl', parallel = '5'] = process.argv.slice(2);
 const BASE = process.env.BASE || 'http://localhost:4395';
 fs.mkdirSync(outDir, { recursive: true });
 
-const b = await chromium.launch();
+const b = await chromium.launch(process.env.PW_EXEC ? { executablePath: process.env.PW_EXEC } : {});
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
 await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
 const p = await ctx.newPage();
@@ -48,7 +48,7 @@ for (const s of subs) {
 await b.close();
 
 const job = (name, panel, extra, exclude) => ({
-  name, panel, scope: `#${panel}.panel`, exclude: exclude || null, max: 300, famCap: 6,
+  name, panel, scope: `#${panel}.panel`, exclude: exclude || null, max: 600, famCap: +(process.env.FAM_CAP || 6),
   enter: [{ eval: `window.nav('${panel}')`, wait: 1200 }, ...(extra ? [{ click: extra, wait: 1000 }] : [])],
   reEnterSteps: extra ? [{ click: extra, wait: 900 }] : [],
 });
@@ -65,7 +65,7 @@ for (const t of tools) {
   const steps = [{ eval: `window.fluxStudyHub.selectSubject(${JSON.stringify(t.sub)})`, wait: 1000 }];
   if (t.unit) steps.push({ click: `#fshUnits .fsh-unit[data-unit="${t.unit}"]`, wait: 700 });
   steps.push({ click: `#fshChemTabs .fsh-chem-tab[${t.attr}="${t.id}"]`, wait: 1400 });
-  jobs.push({ name: `study/${t.subName}/${t.unitName}/${t.name}`, panel: 'toolbox', scope: '#fshStage', exclude: '#fshUnits, .fsh-tabs-wrap', max: 160, famCap: 5,
+  jobs.push({ name: `study/${t.subName}/${t.unitName}/${t.name}`, panel: 'toolbox', scope: '#fshStage', exclude: '#fshUnits, .fsh-tabs-wrap', max: 400, famCap: +(process.env.FAM_CAP || 5),
     enter: [{ eval: "window.nav('toolbox')", wait: 1000 }, ...steps], reEnterSteps: steps });
 }
 

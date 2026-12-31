@@ -291,6 +291,13 @@
     const p = mod(m, 12);
     return SHARP_NAMES[p] === FLAT_NAMES[p] ? SHARP_NAMES[p] : SHARP_NAMES[p] + ' / ' + FLAT_NAMES[p];
   }
+  /** Letters up for 0–11 semitones, as instruments transpose: a minor 3rd is two letters, a major 6th five. */
+  const LETTERS_UP = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
+  /** A note moved by an instrument's interval, spelled by letter: C up a minor 3rd is E♭, never D♯. */
+  function transposed(note, semis) {
+    const T = window.FluxMusicTheory, up = ((semis % 12) + 12) % 12;
+    return T.step(note, LETTERS_UP[up], up);
+  }
   /** A pressed key as a spelled note with an octave (sharps for black keys). */
   function spellMidi(m, preferFlat) {
     const p = mod(m, 12);
@@ -1380,9 +1387,7 @@
       }).join('')}`).join('');
       const row = TRANSPOSE[tr.i];
       const shift = tr.dir === 'sounding' ? row[1] : -row[1];
-      const base = T().parse(tr.note);
-      const outMidi = 60 + NATURAL[base.l] + base.a + shift;
-      const out = spellMidi(outMidi, /♭/.test(tr.note) || [-2, -9, -14, -7].includes(row[1]));
+      const out = transposed(T().parse(tr.note), shift);
         body.innerHTML = card('Transposition', 'Reading your part, or writing one for a player: pick the instrument and the direction.',
         `<div class="fc-row">${`<select id="trI" class="fc-select" aria-label="Instrument">${TRANSPOSE.map((r, i) => `<option value="${i}"${i === tr.i ? ' selected' : ''}>${esc(r[0])}</option>`).join('')}</select>`}
           ${selectHTML('trN', tr.note, ROOTS, 'Note')}${segHTML('trDir', tr.dir, [['sounding', 'Written → sounds'], ['written', 'Concert → write']])}</div>
@@ -1571,5 +1576,5 @@
     };
   }
 
-  window.FluxComposer = { mount, staffSVG, placeRising, midiOf, spellMidi, tempoWord, staffPos, cleanKb };
+  window.FluxComposer = { mount, staffSVG, placeRising, midiOf, spellMidi, transposed, TRANSPOSE, tempoWord, staffPos, cleanKb };
 })();

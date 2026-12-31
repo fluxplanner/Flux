@@ -310,7 +310,7 @@ function seizureForm() {
           <input class="input" type="number" inputmode="numeric" name="mins" min="0" max="120"
                  value="${mins}" aria-label="Minutes" />
           <span class="unit">min</span>
-          <input class="input" type="number" inputmode="numeric" name="secs" min="0" max="59"
+          <input class="input" type="number" inputmode="numeric" name="secs" min="0"
                  value="${secs}" aria-label="Seconds" />
           <span class="unit">sec</span>
         </div>
@@ -361,8 +361,9 @@ function readSeizureDraft() {
   }
   if (v.mins !== undefined || v.secs !== undefined) {
     const mins = clamp(Number(v.mins) || 0, 0, 120);
-    const secs = clamp(Number(v.secs) || 0, 0, 59);
-    draft.duration = mins * 60 + secs;
+    // "0 min 90 sec" is a minute and a half, not 59 seconds.
+    const secs = Math.max(0, Number(v.secs) || 0);
+    draft.duration = clamp(Math.round(mins * 60 + secs), 0, 7200);
   }
 }
 

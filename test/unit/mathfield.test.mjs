@@ -58,6 +58,11 @@ test('what MathQuill holds reads back as the text the grapher understands', () =
     ['y=\\sin 2x+1', 'y=sin(2x)+1'],
     ['y=\\sin^{-1}\\left(x\\right)', 'y=asin(x)'],
     ['y=\\sin^2\\left(x\\right)', 'y=(sin(x))^2'],
+    ['y=\\sin^{\\left(-1\\right)}\\left(x\\right)', 'y=asin(x)'],
+    ['y=\\sec^2\\left(x\\right)', 'y=(sec(x))^2'],
+    // A power with nothing after it yet is kept, not dropped.
+    ['y=\\sin^2', 'y=sin^2'],
+    ['y=\\sin^{2x}', 'y=sin^(2x)'],
     ['y=\\sqrt{x+1}', 'y=sqrt(x+1)'],
     ['y=\\sqrt[3]{x}', 'y=cbrt(x)'],
     ['y=x\\left\\{0<x<3\\right\\}', 'y=x{0<x<3}'],
@@ -91,6 +96,7 @@ test('plain text shown in MathQuill and read back means the same thing', () => {
     'ln(x)/ln(2)', 'x%3', 'asin(x/4)', 'x^(1/2)', '2^x*3', '10^-x', 'x^-2', '3(x+1)', 'x(x+1)', 'tau x',
     '4.5e2 x', 'max(x,1)', 'floor(x)', 'a^2x', 'x^2x', 'sin(x)^2', '2 3x', 'x 2', 'm x + b', 'k/x^2',
     'sqrt(abs(x))/(1+x^2)', 'exp(-x)cos(3x)', '(x-1)(x+2)/4',
+    '(sin(x))^2', '3(cos(2x+1))^2-1', 'sec(x)', '2 csc(x)', 'cot(x)',
   ];
   for (const t of texts) sameMaths(t, toPlain(toLatex(t)));
 });

@@ -1464,13 +1464,23 @@
     const gs = contentStems(given).join(' ');
     return !!gs && gs === contentStems(alt).join(' ');
   }
+  /** Flux Flashcards' rule for signs and numbers (flux-flash-core.js, on the same page): 'yes', 'no' or 'words'. */
+  function signs(given, expected) {
+    const F = window.FluxFlash;
+    return F && F.signs ? F.signs(given, expected, true) : 'words';
+  }
+  function sameChoice(v, right) { return v === right || (norm(v) === norm(right) && signs(v, right) !== 'no'); }
   /**
    * accepted: the answer and its other names. others: other terms from the
    * same notes that look or sound alike, so that naming a different term is
    * never passed as a spelling slip or as part of the answer.
    */
-  function checkTerm(given, accepted, others) {
-    const rivals = (others || []).filter((o) => o && !accepted.some((a) => norm(a) === norm(o)));
+  function checkTerm(given, accepted0, others) {
+    const fit = accepted0.map((a) => signs(given, a));
+    if (fit.includes('yes')) return { verdict: 'correct', score: 1 };
+    // A different sign or number is a different answer, however alike the words are.
+    const accepted = accepted0.filter((a, i) => fit[i] !== 'no');
+    const rivals = (others || []).filter((o) => o && !accepted0.some((a) => norm(a) === norm(o)));
     if (accepted.some((alt) => sameAnswer(given, alt) || sameWords(given, alt))) return { verdict: 'correct', score: 1 };
     const rival = rivals.find((o) => sameAnswer(given, o));
     if (rival) return { verdict: 'incorrect', score: 0, note: '“' + rival.trim() + '” is a different term in your notes.' };
@@ -1482,12 +1492,12 @@
     const nearest = rivals.reduce((m, o) => Math.min(m, slips(given, o)), Infinity);
     if (best && best.d < nearest) return { verdict: 'close', score: 1, note: 'Check the spelling: ' + best.alt.trim() };
     if (nearest < Infinity) return { verdict: 'incorrect', score: 0 };
-    const main = accepted[0] || '';
+    const main = accepted0[0] || '';
     const want = contentStems(main).filter((st) => !STOP.has(st));
     if (want.length > 1) {
       const have = new Set(contentStems(given));
       const hit = want.filter((st) => have.has(st)).length;
-      if (hit) return { verdict: 'partial', score: Math.round(hit / want.length * 100) / 100, note: 'Part of it: the full answer is “' + main.trim() + '”.' };
+      if (hit && (hit < want.length || fit[0] !== 'no')) return { verdict: 'partial', score: Math.round(hit / want.length * 100) / 100, note: 'Part of it: the full answer is “' + main.trim() + '”.' };
     }
     return { verdict: 'incorrect', score: 0 };
   }
@@ -1508,7 +1518,7 @@
       (question.pairs || []).forEach((p) => {
         const v = typeof g[p.conceptId] === 'string' ? g[p.conceptId] : '';
         if (v) answered++;
-        const ok = !!v && norm(v) === norm(p.term);
+        const ok = !!v && sameChoice(v, p.term);
         perConcept[p.conceptId] = ok;
         if (ok) right++;
       });
@@ -1519,7 +1529,7 @@
     const g = String(given == null ? '' : given).trim();
     if (!g) return { verdict: 'empty', score: 0 };
     if (question.type === 'mc' || question.type === 'mcdef') {
-      return g === question.answer || norm(g) === norm(question.answer) ? { verdict: 'correct', score: 1 } : { verdict: 'incorrect', score: 0 };
+      return sameChoice(g, question.answer) ? { verdict: 'correct', score: 1 } : { verdict: 'incorrect', score: 0 };
     }
     if (question.type === 'tf') {
       const v = norm(g);

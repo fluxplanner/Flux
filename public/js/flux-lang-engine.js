@@ -1231,8 +1231,11 @@
             this same table and can never drift out of step with what the
             conjugator returns
 
-     This is the list a school course actually asks for. Anything not in it is
-     treated as weak, which for German is true far more often than not. */
+     This is the list a school course actually asks for. A prefixed verb
+     (beschreiben, vorschlagen) is worked out from its base by deStrong and
+     deSeparable below, so it needs a line here only when it differs from that
+     base. Anything else is treated as weak, and conjugate() says so unless
+     the verb is one of DE_WEAK. */
   var DE_STRONG = {
     sein: { du: '', prat: 'war', pp: 'gewesen', aux: 's', en: 'to be' },
     // "hat", not "hatte" — the weak -te is added below, and storing the whole
@@ -1342,6 +1345,62 @@
     schwimmen: { du: '', prat: 'schwamm', pp: 'geschwommen', aux: 's', en: 'to swim' },
     bekommen: { du: '', prat: 'bekam', pp: 'bekommen', aux: 'h', en: 'to get, receive' },
 
+    blasen: { du: 'bläs', prat: 'blies', pp: 'geblasen', aux: 'h', en: 'to blow' },
+    braten: { du: 'brät', prat: 'briet', pp: 'gebraten', aux: 'h', en: 'to fry, roast' },
+    graben: { du: 'gräb', prat: 'grub', pp: 'gegraben', aux: 'h', en: 'to dig' },
+    saufen: { du: 'säuf', prat: 'soff', pp: 'gesoffen', aux: 'h', en: 'to drink (animals), booze' },
+    backen: { du: 'bäck', prat: 'back', pp: 'gebacken', aux: 'h', weak: true, en: 'to bake' },
+    mahlen: { du: '', prat: 'mahl', pp: 'gemahlen', aux: 'h', weak: true, en: 'to grind' },
+    messen: { du: 'miss', prat: 'maß', pp: 'gemessen', aux: 'h', en: 'to measure' },
+    fressen: { du: 'friss', prat: 'fraß', pp: 'gefressen', aux: 'h', en: 'to eat (of animals)' },
+    befehlen: { du: 'befiehl', prat: 'befahl', pp: 'befohlen', aux: 'h', en: 'to command' },
+    bergen: { du: 'birg', prat: 'barg', pp: 'geborgen', aux: 'h', en: 'to rescue, recover' },
+    erschrecken: { du: 'erschrick', prat: 'erschrak', pp: 'erschrocken', aux: 's', en: 'to be startled' },
+    verderben: { du: 'verdirb', prat: 'verdarb', pp: 'verdorben', aux: 'h', en: 'to spoil' },
+    stechen: { du: 'stich', prat: 'stach', pp: 'gestochen', aux: 'h', en: 'to sting, prick' },
+    werben: { du: 'wirb', prat: 'warb', pp: 'geworben', aux: 'h', en: 'to advertise' },
+    schmelzen: { du: 'schmilz', prat: 'schmolz', pp: 'geschmolzen', aux: 's', en: 'to melt' },
+    'erlöschen': { du: 'erlisch', prat: 'erlosch', pp: 'erloschen', aux: 's', en: 'to go out (of a fire)' },
+    'gebären': { du: '', prat: 'gebar', pp: 'geboren', aux: 'h', en: 'to give birth to' },
+    heben: { du: '', prat: 'hob', pp: 'gehoben', aux: 'h', en: 'to lift' },
+    'schwören': { du: '', prat: 'schwor', pp: 'geschworen', aux: 'h', en: 'to swear' },
+    'erwägen': { du: '', prat: 'erwog', pp: 'erwogen', aux: 'h', en: 'to consider' },
+    'hängen': { du: '', prat: 'hing', pp: 'gehangen', aux: 'h', en: 'to hang, be hanging' },
+    schreien: { du: '', prat: 'schrie', pp: 'geschrien', aux: 'h', pratForms: ['schrie', 'schriest', 'schrie', 'schrien', 'schriet', 'schrien'], en: 'to shout' },
+    meiden: { du: '', prat: 'mied', pp: 'gemieden', aux: 'h', en: 'to avoid' },
+    reiben: { du: '', prat: 'rieb', pp: 'gerieben', aux: 'h', en: 'to rub' },
+    treiben: { du: '', prat: 'trieb', pp: 'getrieben', aux: 'h', en: 'to drive, do (sport)' },
+    weisen: { du: '', prat: 'wies', pp: 'gewiesen', aux: 'h', en: 'to point, show' },
+    preisen: { du: '', prat: 'pries', pp: 'gepriesen', aux: 'h', en: 'to praise' },
+    scheiden: { du: '', prat: 'schied', pp: 'geschieden', aux: 'h', en: 'to separate, divorce' },
+    verzeihen: { du: '', prat: 'verzieh', pp: 'verziehen', aux: 'h', en: 'to forgive' },
+    gleichen: { du: '', prat: 'glich', pp: 'geglichen', aux: 'h', en: 'to resemble' },
+    schleichen: { du: '', prat: 'schlich', pp: 'geschlichen', aux: 's', en: 'to creep' },
+    streichen: { du: '', prat: 'strich', pp: 'gestrichen', aux: 'h', en: 'to paint, cross out' },
+    entweichen: { du: '', prat: 'entwich', pp: 'entwichen', aux: 's', en: 'to escape' },
+    'reißen': { du: '', prat: 'riss', pp: 'gerissen', aux: 'h', en: 'to tear' },
+    'schmeißen': { du: '', prat: 'schmiss', pp: 'geschmissen', aux: 'h', en: 'to chuck' },
+    gleiten: { du: '', prat: 'glitt', pp: 'geglitten', aux: 's', en: 'to glide' },
+    schreiten: { du: '', prat: 'schritt', pp: 'geschritten', aux: 's', en: 'to stride' },
+    kneifen: { du: '', prat: 'kniff', pp: 'gekniffen', aux: 'h', en: 'to pinch' },
+    'gießen': { du: '', prat: 'goss', pp: 'gegossen', aux: 'h', en: 'to pour, water' },
+    'genießen': { du: '', prat: 'genoss', pp: 'genossen', aux: 'h', en: 'to enjoy' },
+    kriechen: { du: '', prat: 'kroch', pp: 'gekrochen', aux: 's', en: 'to crawl' },
+    schieben: { du: '', prat: 'schob', pp: 'geschoben', aux: 'h', en: 'to push' },
+    'betrügen': { du: '', prat: 'betrog', pp: 'betrogen', aux: 'h', en: 'to cheat, deceive' },
+    klingen: { du: '', prat: 'klang', pp: 'geklungen', aux: 'h', en: 'to sound' },
+    sinken: { du: '', prat: 'sank', pp: 'gesunken', aux: 's', en: 'to sink' },
+    stinken: { du: '', prat: 'stank', pp: 'gestunken', aux: 'h', en: 'to stink' },
+    zwingen: { du: '', prat: 'zwang', pp: 'gezwungen', aux: 'h', en: 'to force' },
+    schwingen: { du: '', prat: 'schwang', pp: 'geschwungen', aux: 'h', en: 'to swing' },
+    schlingen: { du: '', prat: 'schlang', pp: 'geschlungen', aux: 'h', en: 'to wind, gulp' },
+    dringen: { du: '', prat: 'drang', pp: 'gedrungen', aux: 's', en: 'to penetrate' },
+    ringen: { du: '', prat: 'rang', pp: 'gerungen', aux: 'h', en: 'to wrestle' },
+    gelingen: { du: '', prat: 'gelang', pp: 'gelungen', aux: 's', en: 'to succeed, work out' },
+    misslingen: { du: '', prat: 'misslang', pp: 'misslungen', aux: 's', en: 'to fail, go wrong' },
+    'überwinden': { du: '', prat: 'überwand', pp: 'überwunden', aux: 'h', en: 'to overcome' },
+    spinnen: { du: '', prat: 'spann', pp: 'gesponnen', aux: 'h', en: 'to spin, be crazy' },
+
     bringen: { du: '', prat: 'brach', pp: 'gebracht', aux: 'h', weak: true, en: 'to bring' },
     denken: { du: '', prat: 'dach', pp: 'gedacht', aux: 'h', weak: true, en: 'to think' },
     kennen: { du: '', prat: 'kann', pp: 'gekannt', aux: 'h', weak: true, en: 'to know (a person)' },
@@ -1355,7 +1414,12 @@
      "ich tworte an" with total confidence — the exact failure this engine
      exists to prevent. Every entry below is a real verb whose base is either
      in DE_STRONG or regular, and the auxiliary is stored per verb because it
-     does not always survive the prefix: stehen takes haben, aufstehen sein. */
+     does not always survive the prefix: stehen takes haben, aufstehen sein.
+     A verb missing here is split only when what follows the prefix is itself a
+     verb Flux knows (see deSeparable): "tworten" is not, so antworten stays
+     whole.
+
+       apart  written as two words: ich fahre Rad, Rad gefahren */
   var DE_SEPARABLE = {
     aufstehen: { p: 'auf', base: 'stehen', aux: 's', en: 'to get up' },
     anfangen: { p: 'an', base: 'fangen', aux: 'h', en: 'to begin' },
@@ -1401,6 +1465,31 @@
     anschauen: { p: 'an', base: 'schauen', aux: 'h', en: 'to look at' },
     umsehen: { p: 'um', base: 'sehen', aux: 'h', en: 'sich: to look around' },
     einbilden: { p: 'ein', base: 'bilden', aux: 'h', en: 'sich: to imagine' },
+    kennenlernen: { p: 'kennen', base: 'lernen', aux: 'h', en: 'to get to know' },
+    radfahren: { p: 'Rad', base: 'fahren', aux: 's', apart: true, en: 'to cycle' },
+    vorschlagen: { p: 'vor', base: 'schlagen', aux: 'h', en: 'to suggest' },
+    aufgeben: { p: 'auf', base: 'geben', aux: 'h', en: 'to give up' },
+    ausgeben: { p: 'aus', base: 'geben', aux: 'h', en: 'to spend (money)' },
+    aufschreiben: { p: 'auf', base: 'schreiben', aux: 'h', en: 'to write down' },
+    abwaschen: { p: 'ab', base: 'waschen', aux: 'h', en: 'to wash up' },
+    'zurückrufen': { p: 'zurück', base: 'rufen', aux: 'h', en: 'to call back' },
+    herunterladen: { p: 'herunter', base: 'laden', aux: 'h', en: 'to download' },
+    hochladen: { p: 'hoch', base: 'laden', aux: 'h', en: 'to upload' },
+    // The auxiliary is not the one the base takes.
+    abbiegen: { p: 'ab', base: 'biegen', aux: 's', en: 'to turn off (a road)' },
+    einziehen: { p: 'ein', base: 'ziehen', aux: 's', en: 'to move in' },
+    wegziehen: { p: 'weg', base: 'ziehen', aux: 's', en: 'to move away' },
+    ausbrechen: { p: 'aus', base: 'brechen', aux: 's', en: 'to break out' },
+    einbrechen: { p: 'ein', base: 'brechen', aux: 's', en: 'to break in' },
+    ausscheiden: { p: 'aus', base: 'scheiden', aux: 's', en: 'to be eliminated' },
+    zusammenbrechen: { p: 'zusammen', base: 'brechen', aux: 's', en: 'to collapse' },
+    'zusammenstoßen': { p: 'zusammen', base: 'stoßen', aux: 's', en: 'to collide' },
+    umkehren: { p: 'um', base: 'kehren', aux: 's', en: 'to turn back' },
+    // über and unter are normally inseparable; these two split.
+    untergehen: { p: 'unter', base: 'gehen', aux: 's', en: 'to sink, set (of the sun)' },
+    unterbringen: { p: 'unter', base: 'bringen', aux: 'h', en: 'to accommodate' },
+    // Hung something up is regular (aufgehängt); only "to be hanging" is strong.
+    'aufhängen': { p: 'auf', base: 'hängen', aux: 'h', weakBase: true, en: 'to hang up' },
   };
 
   /* Weak verbs that still take sein in the Perfekt: travel and change of
@@ -1408,10 +1497,93 @@
      the drill would have marked "ich bin gereist" wrong and taught "ich habe
      gereist". */
   var DE_WEAK_SEIN = ['reisen', 'wandern', 'folgen', 'begegnen', 'landen', 'klettern',
-    'segeln', 'joggen', 'passieren', 'stolpern', 'eilen'];
+    'segeln', 'joggen', 'passieren', 'stolpern', 'eilen', 'spazieren', 'verreisen', 'stürzen', 'rutschen',
+    'rasen', 'scheitern', 'platzen', 'gelangen', 'explodieren'];
 
   // No ge- in the participle after any of these: besucht, verkauft, erklärt.
-  var DE_INSEPARABLE = /^(be|emp|ent|er|ge|miss|über|unter|ver|zer)/;
+  var DE_INSEPARABLE = /^(be|emp|ent|er|ge|hinter|miss|über|unter|ver|wider|zer)/;
+  // um-, durch- and wieder- normally separate. These do not: ich wiederhole, wiederholt.
+  var DE_INSEPARABLE_LIST = ['wiederholen', 'umarmen', 'umfassen', 'umgeben', 'umringen', 'umkreisen',
+    'durchsuchen', 'durchqueren', 'durchschauen'];
+  // The first letters only look like a prefix (or like -ieren): gebetet, geerbt, geschmiert.
+  var DE_KEEPS_GE = ['beten', 'beben', 'beichten', 'beugen', 'bellen', 'betteln', 'bessern', 'erben', 'ernten',
+    'erden', 'entern', 'geizen', 'missen', 'schmieren', 'zieren'];
+
+  /* Regular verbs a school course uses. The rule already conjugates them; the
+     list is here so that Flux can tell a verb it has checked from one it is
+     guessing at, and so a separable verb can be built on them (einstellen). */
+  var DE_WEAK = ('achten ändern ärgern antworten arbeiten atmen baden basteln bauen beantworten bedeuten beeilen begleiten '
+    + 'begrüßen bemerken benutzen bereiten berichten beschäftigen bestellen besuchen bewegen bezahlen bilden blicken brauchen buchen '
+    + 'danken dauern decken dienen drehen drucken drücken duschen enden entdecken entfernen entschuldigen entspannen entwickeln '
+    + 'erholen erinnern erkälten erklären erlauben erreichen erwarten erzählen fassen fehlen feiern folgen fordern fragen freuen frühstücken fühlen '
+    + 'führen füllen fürchten füttern gehören gewöhnen glauben gratulieren grüßen gucken handeln hassen heilen heiraten hoffen holen hören husten '
+    + 'jagen kämmen kämpfen kaufen kehren kleben kleiden klingeln klopfen kochen kosten kriegen kühlen kümmern küssen lächeln lachen leben '
+    + 'legen lehren leisten leiten lernen lieben liefern loben löschen lösen machen malen meinen melden merken mieten nähen nutzen '
+    + 'öffnen ordnen packen parken passen pflanzen pflegen planen probieren prüfen putzen rasieren rauchen räumen reden regen regnen '
+    + 'reichen reinigen retten richten ruhen sagen sammeln schalten schämen schauen schenken schicken schmecken schmücken schneien setzen sorgen sparen '
+    + 'speichern spielen spülen stecken stellen stimmen stoppen stören strafen studieren suchen tanzen tauschen teilen testen töten träumen '
+    + 'trennen trocknen üben übernachten überraschen überlegen übersetzen unterrichten unterstützen verbessern verbreiten verdienen vereinbaren verkaufen '
+    + 'verleiden verletzen vermieten vermissen verspäten versuchen verwenden wachen wagen wählen warnen warten wechseln wecken weinen wirken wohnen wundern wünschen '
+    + 'zahlen zählen zeichnen zeigen zelten zerstören zweifeln').split(' ').concat(DE_WEAK_SEIN, DE_INSEPARABLE_LIST, DE_KEEPS_GE)
+    .filter(function (v) { return v !== 'umgeben'; });
+
+  // Two verbs in one spelling. The form shown is the everyday one; the note gives the other.
+  var DE_TWO_WAYS = {
+    schaffen: 'to manage is regular (schaffte, geschafft); to create is strong (schuf, geschaffen)',
+    'hängen': 'to be hanging is strong (hing, gehangen); to hang something up is regular (hängte, gehängt)',
+    senden: 'to broadcast is regular (sendete, gesendet); to send is often sandte, gesandt',
+    wenden: 'also wandte, gewandt',
+    schmelzen: 'melting something takes haben: hat geschmolzen',
+    erschrecken: 'to startle someone is regular (erschreckte, hat erschreckt)',
+  };
+
+  var DE_SEP_PREFIXES = ['zusammen', 'herunter', 'hinunter', 'zurück', 'heraus', 'herein', 'hervor', 'hinaus', 'hinein',
+    'vorbei', 'voraus', 'weiter', 'wieder', 'nieder', 'herum', 'durch', 'statt', 'teil', 'fern', 'fest', 'fort', 'hoch',
+    'nach', 'frei', 'dar', 'auf', 'aus', 'bei', 'ein', 'her', 'hin', 'los', 'mit', 'vor', 'weg', 'ab', 'an', 'um', 'zu'];
+  // Inseparable verbs of movement and change that take sein: ist entstanden, but hat verstanden.
+  var DE_INSEP_SEIN = ['entstehen', 'entgehen', 'entkommen', 'entfallen', 'entlaufen', 'entfliehen', 'entspringen', 'vergehen',
+    'verfallen', 'verfliegen', 'versinken', 'versterben', 'verbleiben', 'verkommen', 'zergehen', 'zerfallen', 'zerspringen',
+    'zerfließen', 'erscheinen', 'ertrinken', 'erfrieren', 'gefrieren', 'geraten', 'missraten', 'erwachsen', 'widerfahren'];
+
+  /** The principal parts of a strong verb, listed or built from its base: beschreiben → be + schreiben. */
+  function deStrong(verb) {
+    if (Object.prototype.hasOwnProperty.call(DE_STRONG, verb)) return DE_STRONG[verb];
+    if (DE_WEAK.indexOf(verb) !== -1) return null;
+    var m = verb === 'umgeben' ? ['um', 'um'] : DE_INSEPARABLE.exec(verb);
+    var base = m && DE_STRONG[verb.slice(m[1].length)];
+    if (!base) return null;
+    var p = m[1];
+    return {
+      du: base.du ? p + base.du : '', prat: p + base.prat, weak: base.weak,
+      // The prefix takes the place of ge-: geschrieben, beschrieben.
+      pp: p + base.pp.replace(/^ge/, ''),
+      pratForms: base.pratForms && base.pratForms.map(function (f) { return p + f; }),
+      aux: DE_INSEP_SEIN.indexOf(verb) !== -1 ? 's' : 'h',
+    };
+  }
+  /** Irregular present forms, carried through a prefix: vermögen → vermag. */
+  function dePresentIrreg(verb) {
+    if (DE_PRESENT_IRREG[verb]) return DE_PRESENT_IRREG[verb].slice();
+    var m = DE_INSEPARABLE.exec(verb);
+    var base = m && DE_PRESENT_IRREG[verb.slice(m[1].length)];
+    return base ? base.map(function (f) { return m[1] + f; }) : null;
+  }
+  function deSeparable(verb) {
+    if (Object.prototype.hasOwnProperty.call(DE_SEPARABLE, verb)) return DE_SEPARABLE[verb];
+    if (DE_WEAK.indexOf(verb) !== -1 || deStrong(verb)) return null;
+    for (var i = 0; i < DE_SEP_PREFIXES.length; i++) {
+      var p = DE_SEP_PREFIXES[i], base = verb.slice(p.length);
+      if (verb.slice(0, p.length) !== p) continue;
+      var strong = deStrong(base);
+      if (strong) return { p: p, base: base, aux: strong.aux };
+      if (DE_WEAK.indexOf(base) !== -1) return { p: p, base: base, aux: DE_WEAK_SEIN.indexOf(base) !== -1 ? 's' : 'h' };
+    }
+    return null;
+  }
+  /** Checked verbs: listed, built from a listed base, or -ieren (always regular). */
+  function deKnown(verb) {
+    return DE_WEAK.indexOf(verb) !== -1 || !!DE_TWO_WAYS[verb] || !!deStrong(verb) || !!deSeparable(verb) || /[^aeiouäöü]ieren$/.test(verb);
+  }
 
   /** Stem: drop -en, or just the -n of tun / sammeln / ändern. */
   function deStem(verb) {
@@ -1428,8 +1600,9 @@
   function deSibilant(stem) { return /(s|ß|z|x)$/.test(stem); }
 
   function dePresentForms(verb) {
-    if (DE_PRESENT_IRREG[verb]) return { forms: DE_PRESENT_IRREG[verb].slice(), note: 'irregular' };
-    var strong = DE_STRONG[verb];
+    var irregular = dePresentIrreg(verb);
+    if (irregular) return { forms: irregular, note: 'irregular' };
+    var strong = deStrong(verb);
     var stem = deStem(verb);
     var changed = strong && strong.du ? strong.du : stem;
     var eln = /eln$/.test(verb), ern = /ern$/.test(verb);
@@ -1454,8 +1627,8 @@
     return { forms: [ich, du, er, verb, ihr, verb], note: note };
   }
 
-  function dePratForms(verb) {
-    var strong = DE_STRONG[verb];
+  function dePratForms(verb, weak) {
+    var strong = weak ? null : deStrong(verb);
     if (strong && strong.pratForms) return { forms: strong.pratForms.slice(), note: 'irregular' };
     if (!strong) {
       var stem = deStem(verb);
@@ -1482,18 +1655,19 @@
     };
   }
 
-  function dePastParticiple(verb) {
+  function dePastParticiple(verb, weak) {
     var reflexiveBase = deReflexiveBase(verb);
     if (reflexiveBase) return dePastParticiple(reflexiveBase);
-    var sep = DE_SEPARABLE[verb];
+    var sep = deSeparable(verb);
     // The prefix sits in front of whatever the base does: auf + gestanden.
-    if (sep) return sep.p + dePastParticiple(sep.base);
-    var strong = DE_STRONG[verb];
+    if (sep) return sep.p + (sep.apart ? ' ' : '') + dePastParticiple(sep.base, sep.weakBase);
+    var strong = weak ? null : deStrong(verb);
     if (strong) return strong.pp;
     var stem = deStem(verb);
     var tail = (deNeedsE(stem) ? stem + 'e' : stem) + 't';
     // -ieren verbs and the inseparable prefixes never take ge-.
-    if (/ieren$/.test(verb) || DE_INSEPARABLE.test(verb)) return tail;
+    if (DE_KEEPS_GE.indexOf(verb) === -1
+      && (/ieren$/.test(verb) || DE_INSEPARABLE.test(verb) || DE_INSEPARABLE_LIST.indexOf(verb) !== -1)) return tail;
     return 'ge' + tail;
   }
 
@@ -1537,7 +1711,7 @@
     if (reflexiveBase) return deReflexive(reflexiveBase, tense);
     // Every German infinitive ends in -n. Saying so beats conjugating "haus".
     if (verb.slice(-1) !== 'n') throw new Error('German infinitives end in -en or -n. Try sprechen, fahren or arbeiten.');
-    var sep = DE_SEPARABLE[verb];
+    var sep = deSeparable(verb);
     if (sep) {
       /* Conjugate the base, then put the prefix where the tense wants it: at
          the end of the clause for the present and Präteritum (ich stehe auf),
@@ -1548,16 +1722,16 @@
         var sPp = dePastParticiple(verb);
         return {
           forms: sAux.map(function (a) { return a + ' ' + sPp; }),
-          note: 'takes ' + (sep.aux === 's' ? 'sein' : 'haben') + ' — the prefix joins the participle',
+          note: 'takes ' + (sep.aux === 's' ? 'sein' : 'haben') + (sep.apart ? ', participle "' + sPp + '"' : ' — the prefix joins the participle'),
         };
       }
       if (tense === 'future') {
         return {
-          forms: DE_PRESENT_IRREG.werden.map(function (w) { return w + ' ' + verb; }),
-          note: 'werden + infinitive — the prefix stays attached',
+          forms: DE_PRESENT_IRREG.werden.map(function (w) { return w + ' ' + (sep.apart ? sep.p + ' ' + sep.base : verb); }),
+          note: 'werden + infinitive — ' + (sep.apart ? 'written as two words' : 'the prefix stays attached'),
         };
       }
-      var r = tense === 'past' ? dePratForms(sep.base) : dePresentForms(sep.base);
+      var r = tense === 'past' ? dePratForms(sep.base, sep.weakBase) : dePresentForms(sep.base);
       return {
         forms: r.forms.map(function (f) { return f + ' ' + sep.p; }),
         note: 'separable — "' + sep.p + '" goes to the end of the clause',
@@ -1565,7 +1739,7 @@
     }
 
     if (tense === 'perfect') {
-      var strong = DE_STRONG[verb];
+      var strong = deStrong(verb);
       var takesSein = strong ? strong.aux === 's' : DE_WEAK_SEIN.indexOf(verb) !== -1;
       var auxForms = takesSein ? DE_PRESENT_IRREG.sein : DE_PRESENT_IRREG.haben;
       var pp = dePastParticiple(verb);
@@ -1635,6 +1809,15 @@
     if (r.alts) out.alts = r.alts;
     // French être verbs: the participle agrees with the subject (allée, allés).
     if (r.agree) out.agree = true;
+    if (l === 'de') {
+      var dePlain = deReflexiveBase(v) || v;
+      if (DE_TWO_WAYS[dePlain]) out.note += '. Two meanings: ' + DE_TWO_WAYS[dePlain];
+      // Said out loud: the regular rule is right for most verbs, and wrong for every strong one not listed.
+      if (!deKnown(dePlain)) {
+        out.unchecked = true;
+        out.note = '"' + dePlain + '" is not in our checked list, so this is the regular pattern and may be wrong. Check it in a dictionary.';
+      }
+    }
     return out;
   }
 
@@ -1669,7 +1852,7 @@
     if (NAMES[l]) return NAMES[l];
     var list;
     if (l === 'fr') list = frKnownNames();
-    else if (l === 'de') list = Object.keys(DE_STRONG).concat(Object.keys(DE_PRESENT_IRREG), Object.keys(DE_SEPARABLE), DE_WEAK_SEIN, DE_REFL_ACCENTED);
+    else if (l === 'de') list = Object.keys(DE_STRONG).concat(Object.keys(DE_PRESENT_IRREG), Object.keys(DE_SEPARABLE), DE_WEAK, DE_REFL_ACCENTED);
     else {
       list = Object.keys(ES_IRREGULAR).concat(Object.keys(ES_YO), Object.keys(ES_PRET_STEM), Object.keys(ES_PRET_STEM_J),
         Object.keys(ES_FUT_STEM), Object.keys(ES_PP), Object.keys(ES_SUBJ_IRREG), Object.keys(ES_COMPOUND), Object.keys(ES_IU_ACCENT));
@@ -1690,7 +1873,19 @@
     }
     var n = namesOf(l);
     if (n.set[v] || fold(v) !== v) return v;
-    return n.bare[v] || v;
+    return n.bare[v] || (l === 'de' && deUnaccented(v, n)) || v;
+  }
+  /** abschliessen → abschließen, zuruckrufen → zurückrufen: a prefixed verb typed without its accents. */
+  function deUnaccented(v, n) {
+    if (deKnown(v)) return null;
+    var prefixes = DE_SEP_PREFIXES.concat(['be', 'emp', 'ent', 'er', 'ge', 'hinter', 'miss', 'über', 'unter', 'ver', 'wider', 'zer']);
+    for (var i = 0; i < prefixes.length; i++) {
+      var p = prefixes[i], typed = fold(p);
+      if (v.slice(0, typed.length) !== typed) continue;
+      var rest = v.slice(typed.length), whole = p + (n.set[rest] ? rest : n.bare[rest] || rest);
+      if (whole !== v && deKnown(whole)) return whole;
+    }
+    return null;
   }
   /** Spanish participle, compounds included. */
   function esPastParticiple(v) {
@@ -1764,7 +1959,7 @@
       var l = langOf(lang);
       var v = resolve(l, clean(verb));
       v = reflexiveBaseOf(l, v) || v;
-      return !!namesOf(l).set[v] || (l === 'fr' && frAcute(v));
+      return !!namesOf(l).set[v] || (l === 'fr' && frAcute(v)) || (l === 'de' && deKnown(v));
     },
     /** The table's spelling of a verb typed without accents, else the verb as typed. */
     resolve: function (lang, verb) { var l = langOf(lang); return resolve(l, clean(verb)); },

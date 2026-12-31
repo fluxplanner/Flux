@@ -125,7 +125,7 @@
 <link rel="preload" href="public/fonts/jetbrains-mono-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Flux CSS — 139 per-page stylesheets bundled into one minified file in exact cascade order (see scripts/web-bundle-manifest.json "css"; rebuild: npm run build:web). Google Fonts stays a separate <link> above. -->
 <!-- NB: Flux Pulse layout intentionally NOT loaded (pulse-layout.css + pulse-perf.css removed — caused lag). -->
-<link rel="stylesheet" href="public/bundles/flux.2a130674.css">
+<link rel="stylesheet" href="public/bundles/flux.c5668f90.css">
 <!-- Scroll story on the sign-in screen (kept out of the bundle: landing pages load it too). -->
 <link rel="stylesheet" href="public/css/flux-scroll-story.css?v=cb163716">
 <!-- The bundle already hides #app, but if it fails to load without JS the
@@ -2453,8 +2453,8 @@
              so a rename would quietly lose six features' settings. -->
         <button type="button" class="stab" role="tab" aria-selected="false" id="stab-appearance" aria-controls="spane-appearance" onclick="switchStab('appearance',this)">Layout</button>
         <button type="button" class="stab" role="tab" aria-selected="false" id="stab-account" aria-controls="spane-account" onclick="switchStab('account',this)">Account</button>
-        <!-- Shown by flux-reminders.js only while a reminder feature
-             (push, calendar feed or the chat bots) is switched on. -->
+        <!-- Shown by flux-reminders.js once it knows what it can offer:
+             push, calendar feed, the chat bots or the calendar file. -->
         <button type="button" class="stab" role="tab" aria-selected="false" id="stab-reminders" aria-controls="spane-reminders" onclick="switchStab('reminders',this)" hidden>Reminders</button>
         <!-- `data` id kept for the same reason as `appearance`:
              flux-email-task-inbox and flux-automation-hooks both call
@@ -2727,7 +2727,7 @@
             <li><strong>Never sold</strong> or used for advertising.</li>
             <li><strong>Not shared with your school</strong>, teachers or counselors unless you choose to, for example by joining a class or turning on sharing with your counselor.</li>
             <li><strong>Kept apart from other accounts.</strong> The database only lets your own account read your planner. Flux’s owner runs that database and could reach it to fix a fault or follow the law.</li>
-            <li><strong>Yours to delete.</strong> Delete my data, on this page, removes your planner from this device and from your account.</li>
+            <li><strong>Yours to delete.</strong> Delete my data, under Your data above, removes your planner from this device and from your account.</li>
             <li><strong>AI sees what you ask it about.</strong> When you use an AI feature, your question goes to an outside AI company with the notes or planner details it needs to answer. Details in the Privacy Policy.</li>
           </ul>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
@@ -3061,8 +3061,8 @@
 <!-- Load scripts: motion catalog (Anime.js v4 + 21st-style CSS pairs), then main animations -->
 <!-- Bundled: 197 per-file scripts collapsed into 3 (see scripts/build-web-bundles.mjs + web-bundle-manifest.json; run npm run build:web to rebuild) -->
 <script type="module" src="public/bundles/flux-vendor.c8811171.js"></script>
-<script defer src="public/bundles/flux-core.3b5381a6.js"></script>
-<script defer src="public/bundles/flux-features.41ede9e2.js"></script>
+<script defer src="public/bundles/flux-core.636c042c.js"></script>
+<script defer src="public/bundles/flux-features.10486f35.js"></script>
 <!-- flux-pulse-layout.js + flux-pulse-perf.js REMOVED (Pulse layout retired) -->
 
 <!-- Feedback modal (vanilla; Radix/shadcn-style dialog pattern) -->

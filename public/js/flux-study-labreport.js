@@ -25,6 +25,14 @@
     return String(Number(v.toPrecision(4)));
   }
 
+  /* A typed number: "9,81" is 9.81 and "1,200" is 1200. Blank is 0 (an uncertainty
+     left out); the caller refuses a blank value. NaN for anything else. */
+  function num(x) {
+    const s = String(x == null ? '' : x).trim();
+    if (/^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ''));
+    return Number(/^[+-]?\d*,\d+(e[+-]?\d+)?$/i.test(s) ? s.replace(',', '.') : s);
+  }
+
   /* ── Uncertainty propagation (pure; tested in test/unit/lab-report.test.mjs) ──
      The rules IB and most school courses use:
        + and −        add the absolute uncertainties
@@ -32,13 +40,16 @@
        Aⁿ             multiply the percentage uncertainty by |n|
      Returns { value, abs, pct, steps[] } or { error }. */
   function propagate(op, A, dA, B, dB, n) {
-    const a = Number(A), da = Math.abs(Number(dA) || 0), b = Number(B), db = Math.abs(Number(dB) || 0);
+    const a = num(A), b = num(B), da = Math.abs(num(dA)), db = Math.abs(num(dB));
+    if (!Number.isFinite(da)) return { error: 'The uncertainty in A is not a number.' };
+    if (op !== 'pow' && !Number.isFinite(db)) return { error: 'The uncertainty in B is not a number.' };
     if (A === '' || A == null || !Number.isFinite(a)) return { error: 'Enter a value for A.' };
     const pctOf = (v, d) => (v === 0 ? null : Math.abs(d / v) * 100);
     if (op === 'pow') {
-      const p = Number(n);
+      const p = num(n);
       if (n === '' || n == null || !Number.isFinite(p)) return { error: 'Enter the power n.' };
       const value = Math.pow(a, p);
+      if (!Number.isFinite(value)) return { error: 'A to that power has no real value.' };
       const pa = pctOf(a, da);
       if (pa == null) return { error: 'A is zero, so it has no percentage uncertainty to scale.' };
       const pct = Math.abs(p) * pa;

@@ -34,6 +34,10 @@
     [1938, '1938'], [1945, '1945'], [1960, '1960'], [1994, '1994'], [2010, '2010'],
   ];
 
+  // Slider steps with a label under them. The stops are not evenly spaced in time,
+  // so each label sits under its own stop.
+  const TICKS = [0, 8, 15, YEARS.length - 1];
+
   // Key events. Shown when they fall in the era around the selected stop.
   const EVENTS = [
     [-3100, 'Upper and Lower Egypt unified; writing develops in Mesopotamia'],
@@ -187,7 +191,10 @@
           .fhm .views{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
           .fhm .views button{padding:6px 12px;font-size:13px}
           .fhm .views button.sel{outline:2px solid #d8a657}
-          .fhm .ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--fsh-mut)}
+          .fhm .ticks{position:relative;height:16px;margin:0 8px;font-size:11px;color:var(--fsh-mut)}
+          .fhm .ticks span{position:absolute;white-space:nowrap;transform:translateX(-50%)}
+          .fhm .ticks span:first-child{transform:translateX(-8px)}
+          .fhm .ticks span:last-child{transform:translateX(calc(-100% + 8px))}
           .fhm ul{margin:6px 0 0;padding-left:0;list-style:none}
           .fhm li{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.15);font-size:14px}
           .fhm li b{min-width:76px;color:#d8a657}
@@ -196,7 +203,7 @@
         <p class="sub" style="color:var(--fsh-mut);font-size:12px;margin:0 0 10px">Drag the slider to watch borders and empires change. Tap a region to name it.</p>
         <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><span class="yr" id="fhmYear"></span><span id="fhmPicked" style="font-size:14px;color:var(--fsh-ink-2)"></span></div>
         <input type="range" id="fhmSlider" min="0" max="${YEARS.length - 1}" step="1" value="${idx}" aria-label="Year">
-        <div class="ticks"><span>3000 BCE</span><span>1 CE</span><span>1500</span><span>2010</span></div>
+        <div class="ticks">${TICKS.map((i) => `<span style="left:${(i / (YEARS.length - 1) * 100).toFixed(1)}%">${yrLabel(YEARS[i][0])}</span>`).join('')}</div>
         <div class="views" id="fhmViews">${Object.keys(VIEWS).map((v) => `<button type="button" class="fsh-btn ghost" data-view="${v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>
         <div style="position:relative"><svg id="fhmMap" role="img" aria-label="Historical world map"></svg>
           <div id="fhmStatus" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--fsh-mut);pointer-events:none"></div></div>

@@ -32,7 +32,7 @@
     }
   }
   $$('[data-min]').forEach(function (b) { b.addEventListener('click', function () { var m = +b.getAttribute('data-min'); $('#cdMin').value = m; $('#cdSec').value = 0; cdSet(m * 60000); }); });
-  ['#cdMin', '#cdSec'].forEach(function (s) { $(s).addEventListener('input', function () { cdSet(((+$('#cdMin').value || 0) * 60 + Math.min(59, +$('#cdSec').value || 0)) * 1000); }); });
+  ['#cdMin', '#cdSec'].forEach(function (s) { $(s).addEventListener('input', function () { cdSet((Math.max(0, +$('#cdMin').value || 0) * 60 + Math.max(0, +$('#cdSec').value || 0)) * 1000); }); });
   $('#cdGo').addEventListener('click', function () {
     if (cd.run) { cd.left = cd.end - Date.now(); cd.run = false; }
     else { if (cd.left <= 0) cd.left = cd.total; cd.end = Date.now() + cd.left; cd.run = cd.left > 0; $('#cdSay').textContent = ''; beep(660, .05, .05); }

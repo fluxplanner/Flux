@@ -675,11 +675,28 @@
       }).join('') + '</tbody></table></div>';
   }
 
-  function resetReadingForm() {
+  function tickAfterMeds() {
     var p = person();
-    $('readingForm').reset();
-    $('when').value = localInput(new Date());
     $('afterMeds').checked = !!(p && p.meds.some(function (m) { return takenToday(p, m.id); }));
+  }
+  /* "When" means now until someone sets it, so a page left open since
+     yesterday does not file this morning's reading under yesterday. */
+  var whenSet = false;
+  function freshWhen() {
+    if (whenSet) return;
+    var now = localInput(new Date()), was = $('when').value;
+    if (was === now) return;
+    $('when').value = now;
+    if (was.slice(0, 10) !== now.slice(0, 10)) tickAfterMeds();
+  }
+  $('when').addEventListener('input', function () { whenSet = true; });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') freshWhen(); });
+  setInterval(freshWhen, 30e3);
+
+  function resetReadingForm() {
+    $('readingForm').reset();
+    whenSet = false; $('when').value = localInput(new Date());
+    tickAfterMeds();
     $('readingErr').hidden = true;
   }
 
@@ -722,7 +739,7 @@
       var p = person(); if (!p) return;
       forget(el.dataset.id);
       p.doses = p.doses.filter(function (x) { return x.id !== el.dataset.id; });
-      save(); render();
+      save(); render(); tickAfterMeds();
     },
     'remove-med': function (el) {
       var p = person(); if (!p) return;
@@ -912,6 +929,9 @@
       acct.who = null;
       if (state.people.length && confirm('Also remove the readings from this device? They stay in your Flux account.')) {
         state.people = []; state.gone = []; state.selected = null;
+        // Nothing of theirs is left here, so whoever uses this next keeps
+        // their own readings when they sign in.
+        setSyncMeta({});
         saveLocal(); render(); resetReadingForm();
         $('addPersonForm').hidden = false;
       }

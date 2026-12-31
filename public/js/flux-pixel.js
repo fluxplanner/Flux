@@ -1060,6 +1060,37 @@
         });
       }
       var saveTimer = null;
+      // The drawing as this tab last read or saved it.
+      var saved = JSON.stringify(doc), goneTold = false;
+      /**
+       * Save what changed here, and only that, over the stored drawing: it may
+       * be open in another tab too. One deleted there stays deleted.
+       */
+      function saveDoc() {
+        var mine = JSON.stringify(doc);
+        if (mine === saved) return true;
+        var store = readStore(), at = store.docs.findIndex(function (d) { return d.id === doc.id; });
+        if (at < 0) {
+          if (!goneTold) toast('This drawing was deleted in another tab, so changes here are not saved.', 'warn');
+          goneTold = true;
+          return false;
+        }
+        var L = window.FluxPixelLive, base = JSON.parse(saved), cur = store.docs[at], out = doc;
+        if (L && JSON.stringify(cur) !== saved) {
+          out = Object.assign({}, cur);
+          Object.keys(Object.assign({}, base, doc)).forEach(function (k) {
+            if (JSON.stringify(base[k]) === JSON.stringify(doc[k])) return;
+            if (k === 'items') out.items = L.apply(cur.items, L.diff(L.index(base.items), base.items.map(function (it) { return it.id; }), doc.items));
+            else if (doc[k] === undefined) delete out[k];
+            else out[k] = doc[k];
+          });
+        }
+        out.updated = Date.now();
+        store.docs[at] = out;
+        if (!writeStore(store)) return false;
+        saved = JSON.stringify(doc);
+        return true;
+      }
 
       host.innerHTML = '<div class="px-editor">'
         + '<div class="px-top">'
@@ -1427,7 +1458,7 @@
         // Rebuilding the options panel would steal focus from a box being typed in.
         if (touched && !(document.activeElement && props.contains(document.activeElement))) drawProps();
         clearTimeout(saveTimer);
-        saveTimer = setTimeout(function () { saveTimer = null; putDoc(doc); }, 350);
+        saveTimer = setTimeout(saveDoc, 350);
       }
       function drawPeers(list, status) {
         var badge = $('[data-act="livename"]', host), btn = $('[data-act="share"]', host);
@@ -1452,7 +1483,7 @@
       function shareLive() {
         var L = window.FluxPixelLive;
         if (!L) { toast('Sharing could not load. Try refreshing.', 'warn'); return; }
-        if (!doc.live) { doc.live = L.newRoomId(); doc.liveDirty = true; putDoc(doc); startLive(); }
+        if (!doc.live) { doc.live = L.newRoomId(); doc.liveDirty = true; saveDoc(); startLive(); }
         var url = L.linkFor(doc.live);
         var done = function () { toast('Link copied. Anyone with it can draw on this page with you, live.'); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { window.prompt('Send this link to draw together', url); });
@@ -1464,7 +1495,7 @@
         if (live) live.changed();
         clearTimeout(saveTimer);
         saveTimer = setTimeout(function () {
-          if (putDoc(doc)) { var s = $('.px-saved', host); if (s) { s.textContent = 'Saved'; clearTimeout(s._t); s._t = setTimeout(function () { s.textContent = ''; }, 1200); } }
+          if (saveDoc()) { var s = $('.px-saved', host); if (s) { s.textContent = 'Saved'; clearTimeout(s._t); s._t = setTimeout(function () { s.textContent = ''; }, 1200); } }
         }, 350);
       }
       /* Every step remembers what it was, so undo can say what it took back. */
@@ -2252,7 +2283,7 @@
       if (window.FluxHub) window.FluxHub.mountAll();
       // Saving waits a moment after each change; closing or reloading the page in that moment must not lose it.
       function flush() {
-        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; putDoc(doc); }
+        clearTimeout(saveTimer); saveDoc();
         if (live) { live.close(); live = null; }
       }
       window.addEventListener('pagehide', flush);
@@ -2267,7 +2298,7 @@
         window.removeEventListener('pageshow', onShow);
         if (live) { live.close(); live = null; }
         if (editing) closeText(true);
-        clearTimeout(saveTimer); putDoc(doc);
+        clearTimeout(saveTimer); saveDoc();
         document.removeEventListener('keydown', onKey);
         document.removeEventListener('keyup', onKeyUp);
         window.removeEventListener('blur', onBlur);

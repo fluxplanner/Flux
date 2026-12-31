@@ -38,17 +38,19 @@
   });
   $('#spSay').addEventListener('click', function () { if (cur) { if (canSpeak) say(cur); else T.toast('This browser has no voice to read with.'); } });
   $('#spHint').addEventListener('click', function () { if (cur) $('#spPrompt').textContent = 'Hint: ' + hint(cur); });
+  // Curly and straight apostrophes are the same key to a student: don’t = don't.
+  function same(s) { return String(s || '').normalize('NFC').toLowerCase().replace(/[‘’ʼ`]/g, "'"); }
   $('#spForm').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!cur) return;
     var a = $('#spAns').value.trim();
-    if (a.toLowerCase() === cur.toLowerCase()) {
+    if (same(a) === same(cur)) {
       if (!missed[cur]) right++;
       $('#spOut').innerHTML = '<span class="ft-good">Right: ' + T.esc(cur) + '</span>';
       next();
     } else {
       missed[cur] = true; q.push(cur);
-      var diff = cur.split('').map(function (ch, i) { return a[i] && a[i].toLowerCase() === ch.toLowerCase() ? T.esc(ch) : '<mark>' + T.esc(ch) + '</mark>'; }).join('');
+      var diff = cur.split('').map(function (ch, i) { return a[i] && same(a[i]) === same(ch) ? T.esc(ch) : '<mark>' + T.esc(ch) + '</mark>'; }).join('');
       $('#spOut').innerHTML = '<span class="ft-err">Not quite.</span> It is spelled <strong>' + diff + '</strong> — the highlighted letters are where yours went wrong. It will come back.';
       next();
     }

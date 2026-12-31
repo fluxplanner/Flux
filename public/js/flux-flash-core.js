@@ -92,6 +92,12 @@
     return ivl;
   }
 
+  /** Every card comes back at least once before the exam. */
+  function beforeExam(ivl, now, opts) {
+    var left = opts.examAt ? Math.floor((opts.examAt - now) / DAY) : 0;
+    return left >= 1 ? Math.min(ivl, left) : ivl;
+  }
+
   /**
    * What each of the four answers would do to a card, without changing it.
    * Returns { 1: s, 2: s, 3: s, 4: s } where each s is the card's next `s`
@@ -126,7 +132,7 @@
           if (g === EASY) n.S = s.S * W[16];
           n.state = 'review';
           n.ivl = days(n.S, opts);
-          if (g === EASY) n.ivl = Math.max(n.ivl, days(s.S, opts) + 1);
+          if (g === EASY) n.ivl = beforeExam(Math.max(n.ivl, days(s.S, opts) + 1), now, opts);
           n.due = now + n.ivl * DAY;
         }
         out[g] = n;
@@ -155,10 +161,7 @@
     ivls[HARD] = Math.min(ivls[HARD], ivls[GOOD]);
     ivls[GOOD] = Math.max(ivls[GOOD], ivls[HARD] + 1);
     ivls[EASY] = Math.max(ivls[EASY], ivls[GOOD] + 1);
-    if (opts.examAt) {
-      var left = Math.floor((opts.examAt - now) / DAY);
-      if (left >= 1) [HARD, GOOD, EASY].forEach(function (g) { ivls[g] = Math.min(ivls[g], left); });
-    }
+    [HARD, GOOD, EASY].forEach(function (g) { ivls[g] = beforeExam(ivls[g], now, opts); });
     [HARD, GOOD, EASY].forEach(function (g) { out[g].ivl = ivls[g]; out[g].due = now + ivls[g] * DAY; });
     return out;
   }
@@ -223,11 +226,20 @@
   /* ── Answer checking ────────────────────────────────────────────────── */
 
   function stripAccents(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  /** Brackets hold extras, unless the answer is all in them, like the point (3, 4). */
+  function outside(s) {
+    var t = s.replace(/\([^)]*\)/g, ' ');
+    return /[\p{L}\p{N}]/u.test(t) ? t : s;
+  }
+  /** Marks written on the letters that are left out in everyday Arabic and Hebrew. */
+  var POINTS = /[\u064B-\u065F\u0670\u0591-\u05C7]/g;
   function norm(s, keepAccents) {
-    var t = String(s == null ? '' : s).toLowerCase().replace(/\([^)]*\)/g, ' ');
-    if (!keepAccents) t = stripAccents(t);
+    var full = String(s == null ? '' : s).toLowerCase().normalize('NFC');
+    var t = outside(full);
+    if (!keepAccents) t = stripAccents(t).replace(POINTS, '');
+    // \p{M}: vowel signs in Hindi, Thai and others are part of the word.
     return t.replace(/\baluminium\b/g, 'aluminum').replace(/\bsulph/g, 'sulf').replace(/\bcaesium\b/g, 'cesium')
-      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+      .replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim()
       .replace(/^(the|a|an|to|el|la|los|las|le|les|un|une|der|die|das) /, '');
   }
   function lev(a, b) {
@@ -245,23 +257,115 @@
     }
     return prev[n];
   }
+  /** What comes after the slash in a unit: km/h, mg/dL. */
+  var UNDER = /^(?:[a-z]|hr|min|sec|ms|mol|k?m|cm|mm|kg|mg|[md]l)[²³]?$/i;
+  var SUPER = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻', SUB = '₀₁₂₃₄₅₆₇₈₉₊₋', PLAIN = '0123456789+-';
+  /** One way of writing each sign and number: "x²" is x^2, "Ca²⁺" is Ca2+, "−.50" is -0.50, "10 000" is 10000. */
+  function tidy(s) {
+    return String(s == null ? '' : s).normalize('NFC')
+      .replace(/[⁰¹²³⁴-⁹⁺⁻]+/g, function (m) {
+        var t = m.split('').map(function (c) { return PLAIN[SUPER.indexOf(c)]; }).join('');
+        return (/[+-]$/.test(t) ? '' : '^') + t;
+      })
+      .replace(/[₀-₉₊₋]/g, function (c) { return PLAIN[SUB.indexOf(c)]; })
+      .replace(/[\u2010-\u2015\u2212]/g, '-')
+      .replace(/\b(?:minus|negative)\s+(?=[\d.])/gi, '-')
+      .replace(/(^|[^\d])\.(?=\d)/g, '$10.')
+      .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
+      .replace(/\b\d{1,3}(?:[ \u00a0\u202f]\d{3})+\b/g, function (m) { return m.replace(/\D/g, ''); })
+      // 1.50 is 1.5, 05 is 5. Not 1.2.10, which is no number.
+      .replace(/(^|[^\d.])0+(?=\d)/g, '$1')
+      .replace(/(^|[^\d.])(\d+)\.(\d+)(?!\d|\.\d)/g, function (m, pre, whole, part) { part = part.replace(/0+$/, ''); return pre + whole + (part ? '.' + part : ''); })
+      .replace(/(\d)\s+to\s+(?=\d)/gi, '$1-')
+      .replace(/\^(\d*[+-])(?![\p{L}\d(])/gu, '$1')
+      .trim().replace(/[.,;!?]+$/, '');
+  }
+  function symbols(s) { return s.replace(/[×·∙]/g, '*').replace(/÷/g, '/'); }
+  /**
+   * Maths, where a sign is the answer: "x-y", "-5", "km/h", "1914-1918".
+   * Written with every sign kept, or null for ordinary words.
+   */
+  function maths(s) {
+    var t = symbols(tidy(s).toLowerCase());
+    var words = t.replace(/\b(?:sin|cos|tan|log|sqrt|mol)\b/g, '');
+    if (/\p{L}{3}/u.test(words) || !/[+\-*\/^=<>±√≤≥]/.test(t) || !/[\p{L}\p{N}]/u.test(t)) return null;
+    // A hyphen joins words too ("co-op", "a-t-il"): alone, it is a minus only next to digits or single letters.
+    if (!/[+*\/^=<>±√≤≥]/.test(t) && !/\d/.test(t) && /\p{L}{2}/u.test(words)) return null;
+    // "m*a" is "ma".
+    return t.replace(/[\s°]+/g, '').replace(/([\p{L}\d)])\*(?=[\p{L}(])/gu, '$1');
+  }
+  /** The numbers in an answer, signs included: a wrong number is never a slip of the pen. */
+  function numbers(s) {
+    // The dash of a range (1914-1918) is not a minus.
+    return (s.replace(/(\d)\s*-\s*(?=\d)/g, '$1 ').match(/(?:(?:^|[\s(])-)?\d+(?:\.\d+)?/g) || [])
+      .map(function (n) { return n.replace(/[\s(]/g, ''); });
+  }
+  /** The charge at the end of a formula: "2+" in Ca2+. */
+  function charge(s) { return (s.replace(/\s+/g, '').match(/\d*[+-]+$/) || [''])[0]; }
+  /** Na, HCO3-, CH3COO-: a formula, not a word or a prefix like "pre-". */
+  function isFormula(s) {
+    var t = s.replace(/\s+/g, '').replace(/[+-]+$/, '');
+    return /^[A-Z][\p{L}\d()]*$/u.test(t) && (t.length <= 2 || /\d/.test(t) || /.[A-Z]/.test(t));
+  }
+  /**
+   * Do the signs and numbers of an answer fit the expected one?
+   *   'yes'    it is the same answer, written the same way
+   *   'no'     a sign or a number is different, so it is wrong
+   *   'words'  nothing against it: compare it as words
+   * anyOrder: "July 28, 1914" fits "28 July 1914" (never for "(3, 4)" or "3:1").
+   * Flux Tutor marks with this too.
+   */
+  function signs(given, expected, anyOrder) {
+    var g = tidy(given), e = tidy(expected);
+    // 3,14 is how much of Europe writes 3.14.
+    if (/\d\.\d/.test(e) && /^-?\d+,\d+(?:\s*[^\d\s,]+)?$/.test(g)) g = g.replace(',', '.');
+    var flat = function (s) { return s.toLowerCase().replace(/\s+/g, ' '); };
+    if (g && flat(g) === flat(e)) return 'yes';
+    if (!g) return String(given || '').trim() === String(expected || '').trim() ? 'yes' : 'no';
+    var eM = maths(e), gM = maths(g);
+    // U-235, B12: the hyphen is part of a name, not a minus.
+    if (/^[A-Z]\p{L}?[- ]?\d+$/u.test(e)) {
+      var name = function (s) { return s.toLowerCase().replace(/[-\s]/g, ''); };
+      if (name(g) === name(e)) return 'yes';
+      eM = null;
+    }
+    if (eM && eM === gM) return 'yes';
+    if (gM && !eM && gM.replace(/^\+/, '') === e.toLowerCase().replace(/[\s°]+/g, '')) return 'yes';
+    if (eM || gM) return 'no';
+    if (isFormula(e) && charge(e) !== charge(g)) return 'no';
+    var ops = function (s) { return (symbols(s).match(/[+*\/^=<>±√≤≥]/g) || []).join(''); };
+    if (ops(g) && ops(e) && ops(g) !== ops(e)) return 'no';
+    var list = function (s) { var n = numbers(s); return (anyOrder && /\p{L}/u.test(e) ? n.sort() : n).join(' '); };
+    return list(g) === list(e) || list(outside(g)) === list(outside(e)) ? 'words' : 'no';
+  }
   /** Every acceptable answer: "big / large; huge" accepts each. */
   function alternatives(ans) {
     var whole = String(ans || '');
     // " or " only splits short answers: in a sentence it is part of the meaning.
-    var re = whole.split(/\s+/).length <= 6 ? /\s*(?:\/|;|\bor\b|\n)\s*/i : /\s*(?:\/|;|\n)\s*/;
-    var parts = whole.split(re).filter(Boolean);
+    var re = whole.split(/\s+/).length <= 6 ? /\s*(?:\0|;|\bor\b|\n)\s*/i : /\s*(?:\0|;|\n)\s*/;
+    // "big / large" and "he/she" are choices; "1/2" and "km/h" are one answer.
+    var marked = whole.replace(/\s+\/\s*|\s*\/\s+/g, '\0')
+      .replace(/([^\s\/\0]+)\/(?=([^\s\/\0]+))/g, function (m, a, b) { return /\d/.test(a + b) || /^[a-z]$/i.test(a) || UNDER.test(b) ? m : a + '\0'; });
+    var parts = marked.split(re).filter(Boolean);
     return [whole].concat(parts.length > 1 ? parts : []);
   }
 
   /**
-   * Is `given` an answer to `expected`?
-   *   correct  exactly, ignoring case, punctuation, a leading article and
-   *            anything in brackets
-   *   accent   right apart from accents (counted right, with a note)
-   *   typo     a letter or two out (counted right, with a note)
-   *   wrong
+   * World War II, Vitamin D, NADPH, iron(II): one letter off in a numeral, a
+   * label or an abbreviation is a different thing, never a spelling slip.
    */
+  function sameLabels(given, alt) {
+    if (/\s/.test(alt) && !/\p{Ll}/u.test(alt)) return true; // a card written in capitals
+    var words = function (s) { return s.split(/[^\p{L}\p{N}]+/u).filter(Boolean); };
+    var has = words(given.toUpperCase());
+    return words(alt.replace(/^\s*A\s+/, '')).every(function (w) { return !/^[A-Z]{1,6}$/.test(w) || has.indexOf(w) >= 0; });
+  }
+  /** iron(III) is not iron(II), though brackets are otherwise optional. */
+  function sameState(given, alt) {
+    var roman = function (s) { return (s.match(/\([ivx]+\)/gi) || []).join('').toUpperCase(); };
+    return !roman(given) || !roman(alt) || roman(given) === roman(alt);
+  }
+
   var ELEMENTS = ' H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og ';
   /* Symbols that are also ordinary words: only a symbol when the card asks for that element. */
   var WORD_SYMBOLS = { He: 'helium', Be: 'beryllium', In: 'indium', As: 'arsenic', At: 'astatine', No: 'nobelium', I: 'iodine', Es: 'einsteinium', Am: 'americium',
@@ -277,25 +381,36 @@
     }
     return parts.length > 1 && /\d|[a-z]/.test(s) || /\d/.test(s);
   }
+
+  /**
+   * Is `given` an answer to `expected`?
+   *   correct  exactly, ignoring case, punctuation, a leading article and
+   *            anything in brackets
+   *   accent   right apart from accents (counted right, with a note)
+   *   typo     a letter or two out (counted right, with a note)
+   *   wrong
+   */
   function check(given, expected, prompt) {
-    var g = norm(given, true), gA = norm(given, false);
-    if (!gA) return { verdict: 'wrong', ok: false };
+    var said = String(given == null ? '' : given).trim();
+    if (!said) return { verdict: 'wrong', ok: false };
+    // Exactly what is on the card is right, whatever it is made of (∞, →).
+    if (said === String(expected == null ? '' : expected).trim()) return { verdict: 'correct', ok: true };
     // Co is cobalt and CO is carbon monoxide: in a symbol the capitals are the answer.
-    var sym = String(expected || '').trim();
-    if (isChemical(sym, prompt)) {
-      var typed = String(given).replace(/\s+/g, '');
-      if (typed === sym) return { verdict: 'correct', ok: true };
-      return typed.toLowerCase() === sym.toLowerCase()
-        ? { verdict: 'case', ok: false, note: 'Capitals matter in symbols: ' + sym } : { verdict: 'wrong', ok: false };
+    var sym = tidy(expected), typed = tidy(given).replace(/\s+/g, '');
+    if (isChemical(sym, prompt) && typed !== sym && typed.toLowerCase() === sym.toLowerCase()) {
+      return { verdict: 'case', ok: false, note: 'Capitals matter in symbols: ' + String(expected).trim() };
     }
+    var g = norm(given, true), gA = norm(given, false);
     var best = { verdict: 'wrong', ok: false };
     alternatives(expected).some(function (alt) {
       var e = norm(alt, true), eA = norm(alt, false);
-      if (!eA) return false;
+      var fit = signs(given, alt);
+      if (fit === 'yes') { best = { verdict: 'correct', ok: true }; return true; }
+      if (fit === 'no' || !gA || !eA || !sameState(said, alt)) return false;
       if (g === e) { best = { verdict: 'correct', ok: true }; return true; }
       if (gA === eA) { best = { verdict: 'accent', ok: true, note: 'Watch the accents: ' + alt.trim() }; return false; }
       var allow = eA.length >= 12 ? 2 : eA.length >= 5 ? 1 : 0;
-      if (allow && best.verdict === 'wrong' && lev(gA, eA) <= allow) {
+      if (allow && best.verdict === 'wrong' && lev(gA, eA) <= allow && sameLabels(said, alt)) {
         best = { verdict: 'typo', ok: true, note: 'Nearly — it is spelt ' + alt.trim() };
       }
       return false;
@@ -345,6 +460,9 @@
     return m;
   }
 
+  /** "• ", "- ", "3. " or "3)" in front of a line. Not the 1776 of a date, nor the 3 of "3D". */
+  var BULLET = /^(?:[•*]\s*|[-–—]\s+|\(?\d{1,3}[.)](?!\d)\s*)+/;
+
   /** The separator most lines agree on, or null. */
   function detectSep(lines) {
     var best = null, bestN = 0;
@@ -364,6 +482,14 @@
    * opts.cards: 'newline' (default) | 'semicolon' | 'blank' | custom string
    */
   function parseImport(text, opts) {
+    var cards = readCards(text, opts), top = cards[0];
+    // The heading row of our own CSV export is not a card.
+    if (!(cards.length > 1 && /^term$/i.test(top.term) && /^definition$/i.test(top.def))) return cards;
+    var rest = cards.slice(1);
+    rest.loose = cards.loose;
+    return rest;
+  }
+  function readCards(text, opts) {
     opts = opts || {};
     text = String(text || '').replace(/\r\n?/g, '\n').trim();
     if (!text) return [];
@@ -418,7 +544,7 @@
       }
       if (re === DASH) m = mathsDash(c, m);
       var at = m.index;
-      cards.push({ term: c.slice(0, at).replace(/^(?:[•*]\s*|[-–]\s+|\d+[.)]\s+)+/, '').trim(), def: c.slice(at + m[0].length).trim() });
+      cards.push({ term: c.slice(0, at).replace(BULLET, '').trim(), def: c.slice(at + m[0].length).trim() });
     });
     cards = cards.filter(function (c) { return c.term && c.def; });
     cards.loose = loose;
@@ -493,6 +619,23 @@
     });
     return shuffle(tiles, rnd);
   }
+  /**
+   * Do tiles i and j go together? Two cards may share a definition (ser and
+   * estar are both "to be") or a term: either tile is then right, and the two
+   * alike swap cards, so that what is left can still be matched.
+   */
+  function matchPair(tiles, i, j) {
+    var a = tiles[i], b = tiles[j];
+    if (a.side === b.side) return false;
+    if (a.key === b.key) return true;
+    var alike = function (x, y) { return String(x.text).trim() === String(y.text).trim(); };
+    return [[a, b], [b, a]].some(function (p) {
+      var twin = tiles.filter(function (t) { return t.key === p[0].key && t.side === p[1].side; })[0];
+      if (!twin || !alike(twin, p[1])) return false;
+      twin.key = p[1].key; p[1].key = p[0].key;
+      return true;
+    });
+  }
 
   /* ── Share links ────────────────────────────────────────────────────── */
 
@@ -545,18 +688,30 @@
     if (!o) return null;
     return (list || []).filter(function (d) { return !d.deleted && (d.id === o || (d.origin && d.origin.id === o)); })[0] || null;
   }
-  function termKey(s) { return norm(s, true); }
+  /**
+   * Terms that are the same card. Signs, brackets and accents count (Na and
+   * Na+, iron(II) and iron(III)), and so do capitals in a short term (Co and
+   * CO): a card taken for another would have its definition overwritten.
+   */
+  function termKey(s) {
+    var t = tidy(s).replace(/\s+/g, ' ');
+    if (t.length > 3) t = t.toLowerCase().replace(/^(?:the|a|an) (?=.)/, '');
+    return t || String(s == null ? '' : s).trim();
+  }
   /** What a returned copy would change: cards it adds, and cards whose definition it rewrote. */
   function diffDecks(mine, theirs) {
-    var byTerm = {};
-    (mine.cards || []).forEach(function (c) { byTerm[termKey(c.term)] = c; });
+    var byTerm = Object.create(null);
+    (mine.cards || []).forEach(function (c) { var k = termKey(c.term); (byTerm[k] = byTerm[k] || []).push(c); });
     var added = [], changed = [];
-    (theirs.cards || []).forEach(function (c) {
-      var k = termKey(c.term);
-      if (!k) return;
-      var m = byTerm[k];
-      if (!m) added.push(c);
-      else if (String(m.def).trim() !== String(c.def).trim()) changed.push({ card: m, def: c.def });
+    // Cards that are the same in both first: one term may have several cards.
+    (theirs.cards || []).filter(function (c) {
+      var k = termKey(c.term), of = byTerm[k] || [];
+      var same = of.filter(function (m) { return String(m.def).trim() === String(c.def).trim(); })[0];
+      if (same) byTerm[k] = of.filter(function (m) { return m !== same; });
+      return k && !same;
+    }).forEach(function (c) {
+      var m = (byTerm[termKey(c.term)] || []).shift();
+      if (m) changed.push({ card: m, def: c.def }); else added.push(c);
     });
     return { added: added, changed: changed };
   }
@@ -635,14 +790,81 @@
     try { if (ls) ls.setItem(STORE, JSON.stringify(st)); } catch (e) { return false; }
     return true;
   }
-  function decks() { return readStore().decks.filter(function (d) { return !d.deleted; }); }
+  /*
+   * Two tabs can have the same deck open. Each deck read from the store
+   * remembers how it was then, so putDeck can write only what this tab
+   * changed over whatever another tab has saved since.
+   */
+  var asRead = new WeakMap();
+  function decks() {
+    var st = readStore(), ls = storage(), raw = null;
+    try { raw = ls && ls.getItem(STORE); } catch (e) {}
+    var list = st.decks.filter(function (d) { return !d.deleted; });
+    if (raw) list.forEach(function (d) { asRead.set(d, { store: raw }); });
+    return list;
+  }
+  function baseOf(deck) {
+    var b = asRead.get(deck);
+    if (!b) return null;
+    return b.deck ? JSON.parse(b.deck) : JSON.parse(b.store).decks.filter(function (d) { return d.id === deck.id; })[0] || null;
+  }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  /** `latest`, with the fields changed between `base` and `mine` written over it. */
+  function carry(base, mine, latest) {
+    // Maps, not out[k] = ...: decks can come from a share link, so names and ids are not ours to trust.
+    var out = new Map(Object.entries(latest));
+    Object.keys(Object.assign({}, base, mine)).forEach(function (k) {
+      if (same(base[k], mine[k])) return;
+      if (mine[k] === undefined) out.delete(k); else out.set(k, mine[k]);
+    });
+    return Object.fromEntries(out);
+  }
+  function byId(cards) {
+    return new Map((cards || []).map(function (c) { return [c.id, c]; }));
+  }
+  function carryDeck(base, mine, latest) {
+    var B = byId(base.cards), M = byId(mine.cards), L = byId(latest.cards), cards = [];
+    latest.cards.forEach(function (c) {
+      if (M.has(c.id)) cards.push(B.has(c.id) ? carry(B.get(c.id), M.get(c.id), c) : M.get(c.id));
+      else if (!B.has(c.id)) cards.push(c);
+    });
+    // Mine that the other tab does not have: new here, or rewritten here since it was deleted there.
+    mine.cards.forEach(function (c) {
+      var b = B.get(c.id);
+      if (!L.has(c.id) && (!b || b.term !== c.term || b.def !== c.def)) cards.push(c);
+    });
+    var out = carry(base, mine, latest);
+    out.cards = cards;
+    return out;
+  }
+  /** Bring `deck` up to date in place: Learn holds on to its cards. */
+  function adopt(deck, now) {
+    var M = byId(deck.cards);
+    function fill(to, from) {
+      Object.keys(to).forEach(function (k) { if (!(k in from)) delete to[k]; });
+      return Object.assign(to, from);
+    }
+    var cards = now.cards.map(function (c) { return M.has(c.id) ? fill(M.get(c.id), c) : c; });
+    fill(deck, now).cards = cards;
+  }
   function getDeck(id) { return decks().filter(function (d) { return d.id === id; })[0] || null; }
-  function putDeck(deck) {
-    var st = readStore();
+  /**
+   * Save a deck. `from`: the deck that `deck` is a tidied copy of (the
+   * editor's). False when it could not be saved, or when another tab has
+   * deleted it since it was read: saving must not bring it back.
+   */
+  function putDeck(deck, from) {
+    var st = readStore(), base = baseOf(from || deck);
+    var i = st.decks.findIndex(function (d) { return d.id === deck.id; }), cur = st.decks[i];
+    if (base && (!cur || cur.deleted)) return false;
     deck.updated = Date.now();
-    var i = st.decks.findIndex(function (d) { return d.id === deck.id; });
+    var mine = JSON.stringify(deck);
+    if (base && !same(cur, base)) { adopt(deck, carryDeck(base, deck, cur)); deck.updated = Date.now(); }
     if (i >= 0) st.decks[i] = deck; else st.decks.unshift(deck);
-    return writeStore(st);
+    if (!writeStore(st)) return false;
+    asRead.set(deck, { deck: JSON.stringify(deck) });
+    if (from) asRead.set(from, { deck: mine });
+    return true;
   }
   function removeDeck(id) {
     var st = readStore();
@@ -696,6 +918,21 @@
     });
     return { days: days, updated: Math.max((a && a.updated) || 0, (b && b.updated) || 0) };
   }
+  /**
+   * Bring decks back from a backup file. Returns how many are here as a
+   * result. A deck deleted since is put back: that is what a backup is for,
+   * and its newer deletion mark would otherwise win. A deck studied or edited
+   * since keeps its newer copy.
+   */
+  function restoreDecks(list) {
+    var have = readStore().decks, now = Date.now();
+    var good = (list || []).filter(function (d) { return d && d.id && !d.deleted && Array.isArray(d.cards); }).map(function (d) {
+      var here = have.filter(function (x) { return x.id === d.id; })[0];
+      return here && here.deleted ? Object.assign({}, d, { updated: Math.max(now, (here.updated || 0) + 1) }) : d;
+    });
+    writeStore({ v: 1, decks: mergeDecks(have, good) });
+    return good.filter(function (d) { return getDeck(d.id); }).length;
+  }
   var PUSHED = 'flux_flash_pushed_at';
   function newest(list) {
     return (list || []).reduce(function (m, d) { return Math.max(m, (d && d.updated) || 0); }, 0);
@@ -743,9 +980,9 @@
     retrievability: retrievability, intervalFor: intervalFor,
     preview: preview, review: review, fmtWait: fmtWait,
     isDue: isDue, isNew: isNew, progress: progress, queue: queue, dueCount: dueCount,
-    check: check, norm: norm, lev: lev,
+    check: check, signs: signs, norm: norm, lev: lev,
     parseImport: parseImport, detectSep: detectSep, SEPS: SEPS,
-    buildTest: buildTest, gradeTest: gradeTest, matchTiles: matchTiles,
+    buildTest: buildTest, gradeTest: gradeTest, matchTiles: matchTiles, matchPair: matchPair,
     sharePayload: sharePayload, fromSharePayload: fromSharePayload,
     creator: creator, relatedDeck: relatedDeck, diffDecks: diffDecks, mergeInto: mergeInto,
     encodeShare: encodeShare, decodeShare: decodeShare,
@@ -755,6 +992,6 @@
     decks: decks, getDeck: getDeck, putDeck: putDeck, removeDeck: removeDeck,
     readStore: readStore, writeStore: writeStore,
     readStats: readStats, logReview: logReview, streak: streak,
-    mergeDecks: mergeDecks, getCloudSlice: getCloudSlice, applyFromCloud: applyFromCloud,
+    mergeDecks: mergeDecks, restoreDecks: restoreDecks, getCloudSlice: getCloudSlice, applyFromCloud: applyFromCloud,
   };
 })();
