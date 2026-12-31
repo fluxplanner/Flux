@@ -65,7 +65,7 @@
       if (stored) out.add(String(stored).replace(/^https?:\/\//, "").replace(/\/.*$/, ""));
     } catch (_) {}
     out.add(HOME_CANVAS_HOST);
-    // From the signed-in Google account's email domain:
+    // From the account's email domain, when it has a real one:
     try {
       const email =
         (currentUser && currentUser.email) ||
@@ -74,6 +74,8 @@
       const at = email.indexOf("@");
       if (at > 0) {
         const domain = email.slice(at + 1).toLowerCase();
+        // users.fluxplanner.app is only the sign-in name's ending, not a school.
+        if (/(^|\.)fluxplanner\.app$/.test(domain)) return Array.from(out).filter(Boolean);
         const parts = domain.split(".");
         // Strip the public TLD parts so "students.foo.edu" → "foo"
         const root = parts.length >= 2 ? parts[parts.length - 2] : parts[0];

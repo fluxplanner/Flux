@@ -507,6 +507,10 @@
     }
     if (n.fromPage != null && n.toPage != null && n.toPage < n.fromPage) return fail('frlEntryMsg', 'frlEntryTo', 'The "to" page is before the "from" page.');
     var pages = C.entryPages(n);
+    var book = C.live(cur().books).find(function (b) { return b.id === bookId; });
+    if (book && book.totalPages && Math.max(n.toPage || 0, n.fromPage || 0, pages || 0) > book.totalPages) {
+      return fail('frlEntryMsg', n.toPage != null ? 'frlEntryTo' : 'frlEntryPages', book.title + ' has ' + book.totalPages + ' pages. Check the page numbers, or change the total under Books.');
+    }
     if (!pages && !n.minutes) return fail('frlEntryMsg', 'frlEntryMin', 'Fill in the pages you read, the minutes, or both.');
     var editing = ui.editing.entry;
     var title = '';

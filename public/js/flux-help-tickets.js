@@ -55,11 +55,7 @@
 
   /* US crisis lines. These are shown on every urgent ticket and on the
    * rate-limit refusal — anywhere a student might otherwise hit a dead end. */
-  const CRISIS_RESOURCES = [
-    { action: 'Call or text 988', detail: 'Suicide & Crisis Lifeline — free, confidential, 24/7' },
-    { action: 'Text HOME to 741741', detail: 'Crisis Text Line — 24/7' },
-    { action: 'Call 911', detail: "If you're in immediate danger" },
-  ];
+  const CRISIS_RESOURCES = window.FluxSupport.LINES;
 
   const STATUS_LABELS = {
     open: 'Open',

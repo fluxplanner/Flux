@@ -324,7 +324,7 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    line-height: 1;
+    line-height: 1.3;
   }
   .topbar-mob-av{
     width: 34px; height: 34px;

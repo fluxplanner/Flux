@@ -14,7 +14,7 @@
  *   3. requestReset(name), called by the sign-in screen's "Forgot your
  *      password?" step.
  *
- * Nothing is stored in the browser. Every button here carries a class: the
+ * The browser keeps one thing: when someone last chose Later. Every button here carries a class: the
  * planner turns a class-less button into a primary pill.
  */
 (function () {
@@ -140,12 +140,27 @@
   /* ── 4. Asking accounts that have no email yet ───────────────────────── */
 
   var promptedFor = '';
+  var LATER_KEY = 'flux_recovery_later_v1';
+  var ASK_AGAIN_MS = 7 * 864e5;
+
+  function laterAt(userId) {
+    try { return Number((JSON.parse(localStorage.getItem(LATER_KEY) || '{}') || {})[userId]) || 0; } catch (e) { return 0; }
+  }
+
+  function rememberLater(userId) {
+    try {
+      var all = JSON.parse(localStorage.getItem(LATER_KEY) || '{}') || {};
+      all[userId] = Date.now();
+      localStorage.setItem(LATER_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
 
   /**
    * Called on every sign-in and app open. Accounts made before an email was
    * required (and any sign-up whose email did not save) get a dialog asking
-   * for one. It has no "later" button: the email is required. If Flux cannot
-   * be reached the dialog is not shown, so an outage never locks anyone out.
+   * for one. "Later" closes it and it asks again after a week, so a student in
+   * the middle of a lesson can get to their planner. If Flux cannot be reached
+   * the dialog is not shown.
    */
   function promptIfMissing(userId) {
     if (!userId || promptedFor === userId) return;
@@ -164,20 +179,22 @@
       var r = await call('status', null, true);
       if (!r.ok) return;
       if (r.email) syncBar(r);
-      else showAddEmail();
+      else if (Date.now() - laterAt(userId) >= ASK_AGAIN_MS) showAddEmail();
     }, 4000);
   }
 
-  /** `current` is the address being replaced; without it the dialog cannot be skipped. */
+  /** `current` is the address being replaced; without it this is the first-time question, which Later puts off. */
   function showAddEmail(current) {
     var ov = modal(current ? 'Change your email' : 'Add an email to your account',
-      '<p class="frc-text">' + (current ? '' : 'Flux now needs an email for every account. ') +
-        'It is only used to reset your password and to tell you if it changes — never for anything else.</p>' +
+      '<p class="frc-text">' + (current ? '' : 'If you forget your password, Flux can email you a link to set a new one. ') +
+        'The address is only used to reset your password and to tell you if it changes.' +
+        (current ? '' : ' Without one, only the person who runs Flux can get you back in.') + '</p>' +
       '<label class="frc-field">Email<input type="email" class="frc-input" id="frcEmail" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>' +
       '<label class="frc-field">Your Flux password<input type="password" class="frc-input" id="frcPw" autocomplete="current-password"></label>' +
       '<div class="frc-msg" id="frcMsg" role="status" aria-live="polite"></div>' +
       '<div class="frc-foot">' +
-        (current ? '<button type="button" class="frc-btn frc-btn--ghost" id="frcCancel">Cancel</button>' : '') +
+        (current ? '<button type="button" class="frc-btn frc-btn--ghost" id="frcCancel">Cancel</button>'
+          : '<button type="button" class="frc-btn frc-btn--ghost" id="frcLater">Later</button>') +
         '<button type="button" class="frc-btn frc-btn--primary" id="frcSave">Save email</button></div>');
     var msg = ov.querySelector('#frcMsg');
     var btn = ov.querySelector('#frcSave');
@@ -199,8 +216,10 @@
       if (r.sent) note('Check your email', 'We sent a link to ' + email + '. Click it to confirm the address. If it is not in your inbox, look in your spam folder.');
       else closeModal();
     }
+    function later() { rememberLater(promptedFor); closeModal(); }
+    if (!current) ov.querySelector('#frcLater').addEventListener('click', later);
     btn.addEventListener('click', submit);
-    ov.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submit(); } });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (current) closeModal(); else later(); } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submit(); } });
     try { ov.querySelector(signupEmail && !current ? '#frcPw' : '#frcEmail').focus(); } catch (e) {}
   }
 

@@ -110,7 +110,9 @@
       let cy = top + h + 12;
       if (cy + ch > vh - 12) cy = top - ch - 12;
       if (cy < 12) cy = Math.max(12, Math.min(vh - ch - 12, top + 16));
-      const cx = Math.max(12, Math.min(vw - cw - 12, left + w / 2 - cw / 2));
+      // Over a big graph it goes in the corner, clear of the axes in the middle.
+      const over = cy > top && cy < top + h;
+      const cx = Math.max(12, Math.min(vw - cw - 12, over ? left + w - cw - 16 : left + w / 2 - cw / 2));
       card.style.top = cy + 'px';
       card.style.left = cx + 'px';
       layer.querySelector('.fgt-next').focus();

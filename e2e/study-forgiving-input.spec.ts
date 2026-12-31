@@ -33,7 +33,8 @@ test.describe('Study tools: forgiving input', () => {
     await expect((await search(page, 'conjugate')).filter({ hasText: 'Conjugator' })).toHaveCount(3);
 
     // Words apart in the keywords, and a swapped pair of letters.
-    await expect((await search(page, 'molar mass calculator')).filter({ hasText: 'Chem Calculators' })).toHaveCount(1);
+    await expect((await search(page, 'molar mass calculator')).filter({ hasText: 'Molar mass' })).toHaveCount(1);
+    await expect((await search(page, 'molar mass')).filter({ hasText: 'Solar system' })).toHaveCount(0);
     await expect((await search(page, 'periodic tabel')).filter({ hasText: 'Periodic Table' })).toHaveCount(1);
 
     // Clicking a hit still opens the tool.

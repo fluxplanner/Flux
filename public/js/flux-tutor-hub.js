@@ -87,6 +87,8 @@
     try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (_) { return false; }
   }
   const LEVELS = ['HL', 'SL'];
+  /** The IB does not accept an extended essay in TOK or an ab initio language. TOK also has no level. */
+  const canEe = (s) => !s.name.startsWith('MYP ') && !s.name.includes('ab initio') && s.id !== 'tok';
   function normProfile(raw) {
     const p = raw && typeof raw === 'object' ? raw : {};
     const ids = IB ? new Set(IB.subjects().map((s) => s.id)) : new Set();
@@ -101,7 +103,7 @@
       subjects: (Array.isArray(p.subjects) ? p.subjects : []).filter((s) => s && ids.has(s.id)).slice(0, 12)
         .map((s) => ({ id: s.id, level: LEVELS.includes(s.level) ? s.level : 'SL' })),
       session: /^\d{4}-(05|11)$/.test(p.session) ? p.session : '',
-      ee: ids.has(p.ee) ? p.ee : '',
+      ee: ids.has(p.ee) && canEe(IB.subjects().find((s) => s.id === p.ee)) ? p.ee : '',
       xp: Math.max(0, Math.min(1e7, Math.round(Number(p.xp) || 0))),
       steps: p.steps && typeof p.steps === 'object' ? Object.keys(p.steps).reduce((o, k) => { if (/^[a-zA-Z-]{2,20}$/.test(k) && p.steps[k] === true) o[k] = true; return o; }, {}) : {},
       answered: map(p.answered),
@@ -125,7 +127,10 @@
 
   /* ── XP and levels ──────────────────────────────────────────────────── */
 
-  const XP = { right: 10, tried: 3, step: 25, daily: 40, exam: 60, ai: 5 };
+  /* Only for work that was marked right: nothing for opening a unit, a wrong
+     answer, or talking to Flux AI. A paper and the Daily 5 pay for the share
+     that was right. */
+  const XP = { right: 10, daily: 40, exam: 60 };
   /** Level n starts at 60·n·(n−1) XP: 0, 120, 360, 720, … */
   function levelOf(xp) {
     let n = 1;
@@ -161,11 +166,11 @@
     if (!id || p.steps[id]) return;
     p.steps[id] = true;
     saveProfile();
-    gain(XP.step);
   }
   /**
-   * What the study screens report. kind: 'answer' { right } | 'exam' | 'ai'
-   * | 'studied' | 'step' { step }. Counts questions and gives XP.
+   * What the study screens report. kind: 'answer' { right } | 'exam' { share }
+   * (0 to 1 of the marks) | 'marked' (Flux AI marked an answer) | 'studied' |
+   * 'step' { step }. Counts questions and gives XP.
    */
   function track(kind, data) {
     const d = data || {};
@@ -173,10 +178,10 @@
     if (kind === 'answer') {
       bump(p.answered, 1);
       if (d.right) bump(p.right, 1);
-      gain(d.right ? XP.right : XP.tried);
+      gain(d.right ? XP.right : 0);
       if (sumMap(p.answered) >= 10) step('ten');
-    } else if (kind === 'exam') gain(XP.exam);
-    else if (kind === 'ai') { gain(XP.ai); step('ai'); }
+    } else if (kind === 'exam') gain(Math.round(XP.exam * Math.max(0, Math.min(1, Number(d.share) || 0))));
+    else if (kind === 'marked') step('ai');
     else if (kind === 'studied') step('first');
     else if (kind === 'step') step(d.step);
   }
@@ -431,14 +436,14 @@
       + Object.keys(groups).map((g) => '<p class="ft-setup-group">' + esc(g) + '</p><div class="ft-subj-grid">' + groups[g].map((s) => {
         const on = chosen.has(s.id);
         return '<div class="ft-subj-opt"><label class="ft-check ft-check--plain"><input type="checkbox" name="subject" value="' + esc(s.id) + '"' + (on ? ' checked' : '') + '> <span>' + esc(s.name.replace(/^MYP /, '')) + '</span></label>'
-          + (p.programme === 'DP' ? '<select class="ft-select ft-select--mini" name="level-' + esc(s.id) + '" aria-label="Level for ' + esc(s.name) + '">' + LEVELS.map((l) => '<option' + ((chosen.get(s.id) || 'SL') === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' : '')
+          + (p.programme === 'DP' && !/theory of knowledge|\bTOK\b/i.test(s.name) ? '<select class="ft-select ft-select--mini" name="level-' + esc(s.id) + '" aria-label="Level for ' + esc(s.name) + '">' + LEVELS.map((l) => '<option' + ((chosen.get(s.id) || 'SL') === l ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' : '')
           + '</div>';
       }).join('') + '</div>').join('')
       + '</fieldset>'
       + '<div class="ft-grid">'
       + '<div class="ft-field"><label class="ft-label" for="ftSession">Exam session</label><select class="ft-select" id="ftSession" name="session"><option value="">Not sure yet</option>' + sessionOptions(p.session) + '</select></div>'
       + (p.programme === 'DP' ? '<div class="ft-field"><label class="ft-label" for="ftEe">Extended essay subject</label><select class="ft-select" id="ftEe" name="ee"><option value="">Not chosen yet</option>'
-        + IB.subjects().filter((s) => !/^MYP /.test(s.name)).map((s) => '<option value="' + esc(s.id) + '"' + (p.ee === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select></div>' : '')
+        + IB.subjects().filter(canEe).map((s) => '<option value="' + esc(s.id) + '"' + (p.ee === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select></div>' : '')
       + '</div>'
       + '<div class="ft-row"><button type="submit" class="ft-btn ft-btn--big">' + (first ? 'Start studying' : 'Save') + '</button>'
       + (first ? '<button type="button" class="ft-btn ft-btn--quiet" data-hub="skip-setup">Skip for now</button>' : '') + '</div>'
@@ -658,7 +663,7 @@
 
   function dailyView() {
     const d = ui.daily;
-    const head = '<header><h1 class="ft-h1" id="ftScreenTitle" tabindex="-1">Daily 5</h1><p class="ft-lead">Five quick questions from your study sets, weakest terms first. A new five every day, worth ' + XP.daily + ' XP.</p></header>';
+    const head = '<header><h1 class="ft-h1" id="ftScreenTitle" tabindex="-1">Daily 5</h1><p class="ft-lead">Five quick questions from your study sets, weakest terms first. A new five every day, worth up to ' + XP.daily + ' XP.</p></header>';
     if (!d) return head + '<p class="ft-help" role="status">Picking today\'s questions…</p>';
     if (d.empty) return head + '<div class="ft-empty"><p><strong>No study sets yet.</strong> Open a unit in <a href="#bank">the question bank</a> or <a href="#library">add your notes</a>, and the Daily 5 fills from them.</p></div>';
     if (d.i >= d.qs.length) {
@@ -729,7 +734,7 @@
       if (!(p.daily && p.daily.day === today() && p.daily.done)) {
         p.daily = { day: today(), done: true, right: d.right };
         saveProfile();
-        gain(XP.daily);
+        gain(Math.round(XP.daily * d.right / d.qs.length));
       }
     }
     rerender();
@@ -809,6 +814,10 @@
   function msgHtml(m) {
     if (m.role === 'user') return '<div class="ft-msg ft-msg--me"><p>' + esc(m.text) + '</p></div>';
     if (m.role === 'error') return '<div class="ft-msg ft-msg--err">' + aiErrorHtml(m.err) + '</div>';
+    if (m.role === 'support') {
+      return '<div class="ft-msg ft-msg--err ft-msg--support" tabindex="-1">' + window.FluxSupport.html()
+        + '<div class="ft-row"><button type="button" class="ft-link-btn" data-hub="chat-schoolwork" data-q="' + esc(m.q) + '">This is about schoolwork. Ask Flux Tutor</button></div></div>';
+    }
     const passages = m.passages || [];
     const paras = AI.parseChat(m.text, passages.length);
     const body = paras.map((para) => {
@@ -843,11 +852,22 @@
     });
     return hits.sort((a, b) => b.score - a.score).slice(0, 6);
   }
-  async function sendChat(text) {
+  /** `asked`: the student read the support card and said this is schoolwork. */
+  async function sendChat(text, asked) {
     const q = String(text || '').trim().slice(0, 1200);
     if (!q || ui.chatBusy || !aiReady()) return;
     const c = ui.chat;
-    c.msgs.push({ role: 'user', text: q });
+    /* A student who says they are in danger gets people, not a tutor: nothing
+       goes to the AI, nothing is saved to the thread, no XP. */
+    if (!asked && window.FluxSupport.concerning(q)) {
+      c.msgs.push({ role: 'user', text: q, unsaved: true }, { role: 'support', q });
+      rerender();
+      api.announce('Help is available right now. Call or text 988.');
+      const card = document.querySelector('#ftChatLog .ft-msg--support:last-child');
+      if (card) { card.focus({ preventScroll: true }); card.scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
+    if (!asked) c.msgs.push({ role: 'user', text: q });
     ui.chatBusy = true;
     c.streaming = '';
     rerender();
@@ -856,7 +876,7 @@
     let passages = await retrieve(q, c.subject);
     if (passages.length < 2 && last && last.passages && last.passages.length) passages = last.passages;
     c.passages = passages;
-    const history = c.msgs.slice(0, -1).filter((m) => m.role !== 'error');
+    const history = c.msgs.slice(0, -1).filter((m) => (m.role === 'user' || m.role === 'assistant') && !m.unsaved);
     let paint = 0;
     try {
       const reply = await AI.chat(history, passages, q, { programme: profile().programme, subject: subjectName(c.subject) }, (t) => {
@@ -865,7 +885,6 @@
         paint = setTimeout(() => { paint = 0; if (current.view === 'chat' && ui.chatBusy) { const log = document.getElementById('ftChatLog'); if (log) { const at = log.scrollHeight - log.scrollTop - log.clientHeight < 40; log.innerHTML = c.msgs.map(msgHtml).join('') + msgHtml({ role: 'assistant', text: c.streaming, passages, live: true }); if (at) log.scrollTop = log.scrollHeight; } } }, 60);
       });
       c.msgs.push({ role: 'assistant', text: reply || 'I could not write an answer to that. Try asking it another way.', passages });
-      track('ai');
     } catch (e) {
       c.msgs.push({ role: 'error', err: { code: e.code, message: e.message } });
     }
@@ -874,7 +893,7 @@
     ui.chatBusy = false;
     const all = chats();
     if (!c.id) c.id = 'c' + Date.now().toString(36);
-    const keep = c.msgs.filter((m) => m.role !== 'error');
+    const keep = c.msgs.filter((m) => (m.role === 'user' || m.role === 'assistant') && !m.unsaved);
     const at = all.threads.findIndex((t) => t.id === c.id);
     const thread = { id: c.id, subject: c.subject, at: new Date().toISOString(), msgs: keep };
     if (at >= 0) all.threads[at] = thread; else all.threads.push(thread);
@@ -958,7 +977,6 @@
         c.items = c.items.slice(-12);
         if (!writeLs(COURSE_KEY, c)) { c.items = c.items.slice(-3); writeLs(COURSE_KEY, c); }
         step('draft');
-        track('ai');
       }
     } catch (e) { st.err = { code: e.code, message: e.message }; }
     st.busy = false;
@@ -1124,6 +1142,10 @@
       case 'mis-close': ui.mist.open = ''; rerender(); break;
       case 'mis-fixed': fixMistake(b.dataset.set, b.dataset.id); break;
       case 'chat-quick': sendChat(b.dataset.q); break;
+      case 'chat-schoolwork':
+        ui.chat.msgs = ui.chat.msgs.filter((m) => m.role !== 'support' && !m.unsaved).concat({ role: 'user', text: b.dataset.q });
+        sendChat(b.dataset.q, true);
+        break;
       case 'chat-new': ui.chat = { subject: ui.chat.subject, id: '', msgs: [], streaming: '', passages: [] }; rerender(); break;
       case 'course-open': {
         const x = courseList().items.find((i) => i.id === b.dataset.id);
@@ -1135,7 +1157,7 @@
       case 'oral-mark': (async () => {
         const st = ui.oral;
         st.busy = true; rerender();
-        try { st.result = await AI.oralMark(AI.COMPONENTS.find((c) => c.id === st.comp), st.turns); track('ai'); } catch (er) { st.err = { code: er.code, message: er.message }; }
+        try { st.result = await AI.oralMark(AI.COMPONENTS.find((c) => c.id === st.comp), st.turns); } catch (er) { st.err = { code: er.code, message: er.message }; }
         st.busy = false; rerender();
       })(); break;
       case 'signout': AI.signOut(); api.toast('Signed out of Flux Tutor on this device.'); rerender(); break;

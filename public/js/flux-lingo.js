@@ -294,7 +294,18 @@
       var typed = q.value.trim().toLowerCase();
       var verb = r.verb;
       if (state.lang === 'fr' && /^(se |s'|s’)/.test(typed) && r.why !== 'form') verb = (/^[aeiouyéèêh]/.test(verb) ? "s'" : 'se ') + verb;
+      // "fuimos" is ir and ser: name the other verbs it could be. Ir and irse are one verb here.
+      var plainVerb = function (v) { return v.replace(/^(se |s'|s’)/, '').replace(/([aei]r)se$/, '$1'); };
+      var also = !r.hit ? [] : results.filter(function (o) {
+        return o.why === 'form' && o.hit && o.hit.form === r.hit.form && plainVerb(o.verb) !== plainVerb(r.verb);
+      });
       show(verb, r.hit);
+      var head = also.length && verbEl.querySelector('.lg-vh');
+      if (head) {
+        head.insertAdjacentHTML('afterend', '<p class="lg-also">“' + esc(r.hit.form) + '” is also a form of ' + also.map(function (o) {
+          return '<button type="button" class="lg-linkbtn" data-verb="' + esc(o.verb) + '">' + esc(o.verb) + '</button>' + (o.gloss ? ' (' + esc(o.gloss) + ')' : '');
+        }).join(' and ') + '.</p>');
+      }
     }
     q.addEventListener('input', suggest);
     q.addEventListener('keydown', function (e) {

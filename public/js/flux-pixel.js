@@ -623,11 +623,19 @@
       bg: 'grid',
       items: [
         { id: uid(), type: 'text', x: 80, y: 60, text: 'Heating water with a Bunsen burner', size: 44, color: c, bold: true },
-        { id: uid(), type: 'stamp', sid: 'flask', x: 640, y: 250, w: 260, h: 300, color: '#2563eb', width: 4 },
-        { id: uid(), type: 'stamp', sid: 'burner', x: 680, y: 600, w: 180, h: 240, color: c, width: 4 },
-        { id: uid(), type: 'label', x1: 770, y1: 470, x2: 1050, y2: 420, text: 'Water', size: 30, color: c, width: 3 },
-        { id: uid(), type: 'label', x1: 770, y1: 640, x2: 1050, y2: 640, text: 'Flame', size: 30, color: '#ea580c', width: 3 },
-        { id: uid(), type: 'label', x1: 715, y1: 285, x2: 420, y2: 230, text: 'Conical flask', size: 30, color: c, width: 3 },
+        // Flask on gauze on a tripod, burner underneath: students copy this into write-ups.
+        // The tripod is lines, not the stamp, whose back leg would run through the flame.
+        { id: uid(), type: 'stamp', sid: 'flask', x: 650, y: 198, w: 240, h: 260, color: '#2563eb', width: 4 },
+        { id: uid(), type: 'line', x1: 630, y1: 442, x2: 910, y2: 442, color: '#6b7280', width: 7 },
+        { id: uid(), type: 'line', x1: 590, y1: 454, x2: 950, y2: 454, color: c, width: 5 },
+        { id: uid(), type: 'line', x1: 610, y1: 454, x2: 570, y2: 838, color: c, width: 5 },
+        { id: uid(), type: 'line', x1: 930, y1: 454, x2: 970, y2: 838, color: c, width: 5 },
+        { id: uid(), type: 'stamp', sid: 'burner', x: 690, y: 548, w: 160, h: 316, color: c, width: 4 },
+        { id: uid(), type: 'label', x1: 790, y1: 402, x2: 1050, y2: 350, text: 'Water', size: 30, color: c, width: 3 },
+        { id: uid(), type: 'label', x1: 905, y1: 440, x2: 1080, y2: 440, text: 'Gauze', size: 30, color: c, width: 3 },
+        { id: uid(), type: 'label', x1: 955, y1: 700, x2: 1080, y2: 700, text: 'Tripod', size: 30, color: c, width: 3 },
+        { id: uid(), type: 'label', x1: 762, y1: 625, x2: 480, y2: 560, text: 'Flame', size: 30, color: '#ea580c', width: 3 },
+        { id: uid(), type: 'label', x1: 750, y1: 253, x2: 480, y2: 220, text: 'Conical flask', size: 30, color: c, width: 3 },
         { id: uid(), type: 'arrow', x1: 1080, y1: 260, x2: 1080, y2: 140, color: '#dc2626', width: 5 },
         { id: uid(), type: 'text', x: 1110, y: 170, text: 'Steam rises', size: 28, color: '#dc2626' },
         { id: uid(), type: 'hl', pts: [[400, 905], [700, 905]], color: '#ca8a04', width: 26 },
@@ -715,13 +723,13 @@
           return '<button type="button" class="px-new-btn" data-new="' + b[0] + '"><span class="px-paper px-paper--' + b[0] + '"></span>' + esc(b[1]) + '</button>';
         }).join('') + '<button type="button" class="px-new-btn" data-fig-new><span class="px-paper px-paper--fig">' + ICON.figure + '</span>Flux Figures</button>'
         + '</div></div></section>'
+        + '<p class="px-note"><b>Drawings are saved in this browser only.</b> They do not follow you to another computer, even when you are signed in. Export a PNG or SVG to take one with you.</p>'
         + (list.length ? '<h2 class="px-h2">Your drawings</h2><div class="px-grid">' + list.map(function (d) {
           return '<div class="px-card"><a class="px-thumb" href="#/d/' + encodeURIComponent(d.id) + '" aria-label="Open ' + esc(d.title) + '">' + docSVG(d) + '</a>'
             + '<div class="px-card-foot"><div><b>' + esc(d.title) + '</b><span>' + new Date(d.updated).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + d.items.length + ' item' + (d.items.length === 1 ? '' : 's') + '</span></div>'
             + '<button type="button" class="px-icon" data-del="' + esc(d.id) + '" aria-label="Delete ' + esc(d.title) + '" title="Delete">' + ICON.trash + '</button></div></div>';
         }).join('') + '</div>' : '<div class="px-empty"><h2>No drawings yet</h2><p>Pick a page above to start, or open the example to see what Flux Pixel can do.</p></div>')
-        + '<div class="px-foot"><button type="button" class="px-link" data-example>Open the example drawing</button></div>'
-        + '<p class="px-note">Drawings are saved in this browser. Export a PNG or SVG to keep a copy anywhere.</p>';
+        + '<div class="px-foot"><button type="button" class="px-link" data-example>Open the example drawing</button></div>';
       host.onclick = function (e) {
         var t = e.target.closest('[data-new],[data-del],[data-example],[data-fig-new]');
         if (!t) return;

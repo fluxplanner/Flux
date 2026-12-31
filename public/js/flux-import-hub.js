@@ -54,7 +54,8 @@
     });
 
     if (!isEducator()) {
-      list.push({
+      // Only when the photo reader is on the page: it is off while Flux AI is paused.
+      if (document.getElementById('schoolScheduleFile')) list.push({
         icon: '📷', title: 'Class schedule (photo or PDF)',
         desc: 'Upload a picture or PDF of your timetable — Flux reads it into classes.',
         run: function () { close(); if (!clickInput('schoolScheduleFile')) { go('school'); toast('Open School Info to import your schedule.', 'info'); } },

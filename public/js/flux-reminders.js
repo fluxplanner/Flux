@@ -42,7 +42,10 @@
   const calendarOn = () => flag('enable_ical_subscribe') && !!window.FluxIcalSubscribe;
   const telegramOn = () => flag('enable_chat_bots') && !!CONFIG.telegramBot;
   const discordOn = () => flag('enable_chat_bots') && !!CONFIG.discordInvite;
-  const anyOn = () => pushOn() || calendarOn() || telegramOn() || discordOn();
+  /* While the live calendar link is off, a calendar file still works: it needs
+     no server and no other account. */
+  const fileOn = () => !calendarOn() && !!window.FluxIcalSubscribe?.downloadIcs;
+  const anyOn = () => pushOn() || calendarOn() || telegramOn() || discordOn() || fileOn();
 
   function isIOSBrowserTab() {
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
@@ -113,6 +116,11 @@
     token ? '<div class="ssub flux-rem-hint">Google Calendar: open calendar.google.com → Other calendars → + → From URL, and paste the link.</div>' : '');
   }
 
+  function calendarFileRow() {
+    return row('📅 Calendar file', 'Puts your open tasks in Apple, Google or Outlook Calendar, each with an alert the day before. No other account needed. It is a copy from today, so download it again after you add tasks.',
+      '<button type="button" class="btn-sec" data-rem="calendar-file">Download</button>');
+  }
+
   function telegramRow() {
     return row('✈️ Telegram', links.telegram
       ? 'Connected. Message the Flux bot <b>/due</b> any time to see your week.'
@@ -158,10 +166,11 @@
       const rows = [];
       if (pushOn()) rows.push(await pushRow());
       if (calendarOn()) rows.push(calendarRow());
+      if (fileOn()) rows.push(calendarFileRow());
       if (telegramOn()) rows.push(telegramRow());
       if (discordOn()) rows.push(discordRow());
       mount.innerHTML = `<h3>Reminders</h3>
-        <p class="ssub flux-rem-lede">Get a heads-up before things are due. Flux sends at most one reminder a day, after school, and only when something is due today or tomorrow. Turn on as many as you like.</p>
+        <p class="ssub flux-rem-lede">Get a heads-up before things are due.${pushOn() || telegramOn() || discordOn() ? ' Flux sends at most one reminder a day, after school, and only when something is due today or tomorrow.' : ''}${rows.length > 1 ? ' Use whichever suits you.' : ''}</p>
         ${user()?.id ? rows.join('') : '<p class="ssub">Sign in to set up reminders.</p>'}`;
     } finally {
       rendering = false;
@@ -187,6 +196,8 @@
           await navigator.clipboard?.writeText(window.FluxIcalSubscribe.feedUrl(token));
           toast('Calendar link copied', 'success');
         }
+      } else if (kind === 'calendar-file') {
+        window.FluxIcalSubscribe.downloadIcs();
       } else if (kind === 'telegram') {
         const code = await newCode('telegram');
         // The bot receives "/start CODE" and links this chat.

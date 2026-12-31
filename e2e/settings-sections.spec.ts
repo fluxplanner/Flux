@@ -29,7 +29,10 @@ test.describe('Settings sections', () => {
     await expect(page.locator('#settings.panel.active')).toBeVisible();
   });
 
-  test('has seven sections, each with a pane behind it', async ({ page }) => {
+  test('has eight sections, each with a pane behind it', async ({ page }) => {
+    // Reminders shows itself a moment after Settings opens (flux-reminders.js).
+    // It always has something to offer: the calendar file needs no server.
+    await expect(page.locator('#stab-reminders')).toBeVisible();
     const wiring = await page.evaluate(() =>
       [...document.querySelectorAll('#settings .stab')].map((btn) => {
         const onclick = btn.getAttribute('onclick') || '';
@@ -43,12 +46,9 @@ test.describe('Settings sections', () => {
       }),
     );
 
-    // Reminders (flux-reminders.js) is in the page but hidden until one of its
-    // features — push, calendar feed or the chat bots — is switched on. All are
-    // off in this scenario, so it must not show.
-    expect(wiring.filter((w) => w.hidden).map((w) => w.label)).toEqual(['Reminders']);
+    expect(wiring.filter((w) => w.hidden).map((w) => w.label)).toEqual([]);
 
-    expect(wiring.filter((w) => !w.hidden).map((w) => w.label)).toEqual([
+    expect(wiring.map((w) => w.label)).toEqual([
       // "Look" was eleven cards doing three jobs, so it is three sections now:
       // what the app looks like, what makes it readable, and where things sit.
       'Theme',
@@ -60,6 +60,7 @@ test.describe('Settings sections', () => {
       // the spec, and a section reappearing is as much a regression as one
       // going missing.
       'Account',
+      'Reminders',
       'Your data & info',
       'Help',
       'About',

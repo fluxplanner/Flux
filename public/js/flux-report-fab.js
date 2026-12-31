@@ -39,10 +39,21 @@
     document.body.appendChild(b);
   }
 
+  /* On a computer with the sidebar open the button is a row in the sidebar,
+     above the account card: floating there it covered Settings. */
+  function dock(b) {
+    var side = document.getElementById('sidebar');
+    var foot = side && side.querySelector('.sidebar-footer');
+    var inSide = !!foot && window.innerWidth > 768 && !document.body.classList.contains('sidebar-collapsed') && side.offsetWidth > 0;
+    if (inSide && b.nextElementSibling !== foot) foot.parentNode.insertBefore(b, foot);
+    else if (!inSide && b.parentNode !== document.body) document.body.appendChild(b);
+  }
+
   function sync() {
     var b = document.getElementById(BTN_ID);
     if (!b) return;
     b.style.display = loggedOutOrSplash() ? 'none' : '';
+    dock(b);
   }
 
   function boot() {
@@ -55,6 +66,10 @@
         try { new MutationObserver(sync).observe(login, { attributes: true, attributeFilter: ['style', 'class'] }); } catch (e) {}
       }
     }
+    if (window.MutationObserver) {
+      try { new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    }
+    window.addEventListener('resize', sync);
     document.addEventListener('flux-auth-changed', sync);
     setInterval(sync, 4000); // cheap safety net for state changes we don't observe
   }
